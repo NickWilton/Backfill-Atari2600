@@ -25,6 +25,23 @@ lMask   = tmp+4
 lSlot   = tmp+5
 lCell   = tmp+6                 ; index into the tile map page
 
+; Copies the sprite shapes and status bar into cartridge RAM, once at power-on
+        subroutine
+PowerOn lda PAGE+3
+        ldx #ARTSIZE-1
+.shape  lda ArtRom,x
+        sta JackArt-WP,x
+        dex
+        cpx #$FF
+        bne .shape
+        lda PAGE+0
+        ldx #59
+.hud    lda HudTest,x
+        sta HUD-WP,x
+        dex
+        bpl .hud
+        rts
+
         subroutine
 LoadLevel
         lda #<LevelTest
@@ -83,7 +100,33 @@ LoadLevel
         stx lCell
 .same   cmp #ROWS
         bne .row
+        ldy #0                  ; after the map: Jack's tile, then up to four guards
+        lda (ptr),y
+        sta startCol
+        iny
+        lda (ptr),y
+        sta startRow
+        iny
+        ldx #0
+.guard  lda (ptr),y
+        bmi .last
+        asl
+        asl
+        sta guardX,x
+        iny
+        lda (ptr),y
+        sty tmp
+        tay
+        lda LineOf,y
+        sta guardY,x
+        ldy tmp
+        iny
+        inx
+        cpx #MAXGUARDS
+        bne .guard
+.last   stx guards
         rts
+LineOf  .byte 0,12,24,36,48,60,72,84,96,108,120,132,144,156
 
 RowPage .byte 1,1,1,1,1,1,1,2,2,2,2,2,2,2
 
@@ -110,4 +153,5 @@ NextTile
         bne .bit
         rts
 
+        include "art.inc"
         include "levels.inc"

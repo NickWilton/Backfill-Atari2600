@@ -21,7 +21,9 @@ PlanRows
         dex
         bpl .flat
 
-        ldx #GUARDS-1
+        ldx guards
+        beq .none
+        dex
 .guard  ldy guardY,x
         lda RowOf,y
         sta tmp
@@ -48,7 +50,7 @@ PlanRows
         ldx tmp+2
         dex
         bpl .guard
-        rts
+.none   rts
 
 MoveLo  .byte <(move0-1),<(move1-1),<(move2-1),<(move3-1),<(move4-1),<(move5-1),<(move6-1),<(move7-1)
 MoveHi  .byte >(move0-1),>(move1-1),>(move2-1),>(move3-1),>(move4-1),>(move5-1),>(move6-1),>(move7-1)

@@ -45,11 +45,13 @@ if __name__ == '__main__':
         # Order must match JackArt, GuardArt, JackCol, GuardCol in defs.asm
         byte(f, 'ArtRom', [b for s in JACK.values() for b in rows(s)]
              + [b for m in (False, True) for s in GUARD.values() for b in rows(s, m)] + JACK_COL + GUARD_COL)
+        text = 'LV07 0750 X3'
+        cols = [[(GLYPH[text[c * 2]][r // 2] << 5 | GLYPH[text[c * 2 + 1]][r // 2] << 1) for r in range(9, -1, -1)] for c in range(6)]
+        byte(f, 'HudTest', [b for c in cols for b in c])
         for i, n in enumerate(JACK): f.write(f'JACK_{n.upper()} = {i * 11}\n')
     with open(os.path.join(ROOT, 'build/tables.inc'), 'w') as f:
         byte(f, 'GuardPos', [guard_x(24 + i) for i in range(113)])
         byte(f, 'RowOf', [y // 12 for y in range(168)])
         byte(f, 'RowPart', [y % 12 for y in range(168)])
-        text = 'LV07 0750 X3'
-        cols = [[(GLYPH[text[c * 2]][r // 2] << 5 | GLYPH[text[c * 2 + 1]][r // 2] << 1) for r in range(9, -1, -1)] for c in range(6)]
-        byte(f, 'HudTest', [b for c in cols for b in c])
+        at = [0xF400 + (n // 6) * 256 + 172 + 14 * (n % 6) if n < 24 else 0xF900 + 14 * (n - 24) for n in range(28)]
+        byte(f, 'PatLo', [v & 255 for v in at]); byte(f, 'PatHi', [v >> 8 for v in at])   # as PFTAB in defs.asm

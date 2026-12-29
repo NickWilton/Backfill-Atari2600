@@ -27,6 +27,7 @@ HMOVE   = $2A
 HMCLR   = $2B
 SWCHA   = $0280
 SWCHB   = $0282
+INPT4   = $0C
 INTIM   = $0284
 TIM64T  = $0296
 
@@ -55,6 +56,15 @@ PFTAB6  = $F900                 ; the last four background tables
 NUDGE   = $F900+56              ; fine position of the guard sprite for each row
 HUD     = $F900+70              ; status bar, 6 columns of 10 lines
 ROWBUF  = $F900+130             ; one row of background bytes while a level loads
+MAXHOLES = 12
+HOLEC   = $F900+158             ; holes: column, row, time left
+HOLER   = HOLEC+MAXHOLES
+HOLET   = HOLER+MAXHOLES
+MAXEDITS = 6
+EDLO    = HOLET+MAXHOLES        ; waiting background edits: address, AND, OR
+EDHI    = EDLO+MAXEDITS
+EDAND   = EDHI+MAXEDITS
+EDOR    = EDAND+MAXEDITS
 ; Page 3 holds the sprite shapes and their colours, copied from ROM at power-on
 JackArt  = $F900
 GuardArt = JackArt+66
@@ -67,8 +77,19 @@ TILEMAP = $F900
 ROWS    = 14
 COLS    = 28
 MAPX    = 24                    ; first pixel of the map
-GUARDS  = 3
+MAXGUARDS = 4
 SPRH    = 11                    ; sprite height
+
+; Tiles
+T_EMPTY = 0
+T_STONE = 1
+T_BED   = 2
+T_LADDER = 3
+T_ROPE  = 4
+T_EMBER = 5
+T_FALSE = 6
+T_EXIT  = 7                     ; the exit ladder, hidden until every ember is collected
+T_HOLE  = 8
 
 CREAM   = $2E
 CLAY1   = $36
@@ -87,17 +108,31 @@ saveS   ds 1
 hudRow  ds 1
 hudTmp  ds 1
 jackX   ds 1                    ; 0-108, pixels from the left of the map
-jackY   ds 1                    ; 0-157, scanline of the top of the sprite
+jackY   ds 1                    ; 0-156, scanline of the top of the sprite
 jackArt ds 1                    ; offset into JackArt
-jackDir ds 1                    ; 0 right, 8 left (REFP0 value)
-guardX  ds 4
-guardY  ds 4
-guardArt ds 4                   ; offset into GuardArt
-guardDir ds 4
-oldJack ds 1                    ; where each sprite was last drawn
-oldGuard ds 4
-guardClimb ds 1                 ; test ROM only: climbing direction
-hold    ds 1                    ; test ROM only: nonzero stops all movement
+jackFlip ds 1                   ; 8 to draw him mirrored
+jackDir ds 1                    ; 0 facing right, 8 left
+jackCol ds 1
+jackRow ds 1
+jackDead ds 1                   ; counts down after he is caught
+runAcc  ds 1
+climbAcc ds 1
+fireOld ds 1
+digTime ds 1                    ; counts down while he digs
+digSide ds 1
+digCol  ds 1
+digRow  ds 1
+startCol ds 1
+startRow ds 1
+edits   ds 1                    ; background edits waiting
+holeNow ds 1
+hold    ds 1                    ; nonzero stops all movement
+guards  ds 1                    ; how many guards this level has
+guardX  ds MAXGUARDS
+guardY  ds MAXGUARDS
+guardArt ds MAXGUARDS           ; offset into GuardArt
+oldGuard ds MAXGUARDS           ; where each sprite was last drawn
+oldJack ds 1
 varsEnd
 ; Where the screen code goes at the end of each tile row: 15 return addresses.
 ; It pulls them off the stack with RTS, so this must end at $FF.

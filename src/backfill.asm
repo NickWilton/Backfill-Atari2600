@@ -17,10 +17,11 @@ BOTTIME = 32
         org $0800
         rorg $F000
         include "hud.asm"
-        include "testgame.asm"
+        include "game.asm"
+        include "player.asm"
+        include "map.asm"
         include "plan.asm"
         include "tables.inc"
-        include "art.inc"
         echo "bank 1 free:", $F800-*
         ds $F800-*,$EA
         rend
@@ -52,6 +53,7 @@ start   sei
         sta CTRLPF              ; mirrored background
         jsr ClearShapes
         lda BANK+0
+        jsr PowerOn
         jsr LoadLevel
         lda BANK+1
         jsr GameInit
@@ -67,6 +69,9 @@ main    lda #2
         sta VSYNC
         lda #TOPTIME
         sta TIM64T
+        lda RAM1K
+        lda PAGE+0
+        jsr ApplyEdits
         jsr Paint               ; leaves the 1 KB RAM mapped
         lda BANK+1
         jsr PlaceJack

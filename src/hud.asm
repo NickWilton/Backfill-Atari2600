@@ -60,7 +60,7 @@ HudLine lda HUD,y
 ; Puts sprite 0 at Jack's position. Takes two scanlines.
         subroutine
 PlaceJack
-        lda jackDir
+        lda jackFlip
         sta REFP0
         lsr                     ; 8 -> 4
         lsr                     ; 2
@@ -69,7 +69,7 @@ PlaceJack
         adc jackX               ; mirrored shapes sit 3 pixels further right
         clc
         adc #JACKFIX
-        ldy jackDir
+        ldy jackFlip
         beq .set
         sec
         sbc #1

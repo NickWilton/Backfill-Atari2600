@@ -62,7 +62,9 @@ Paint   lda RAM1K
         inx
         dey
         bpl .wipe0
-        ldx #GUARDS-1
+        ldx guards
+        beq .noOld
+        dex
 .old    stx tmp
         lda #157
         sec
@@ -77,6 +79,7 @@ Paint   lda RAM1K
         ldx tmp
         dex
         bpl .old
+.noOld
 
         lda #>JackArt
         sta ptr+1
@@ -101,7 +104,9 @@ Paint   lda RAM1K
         dey
         bpl .draw0
 
-        ldx #GUARDS-1
+        ldx guards
+        beq .none
+        dex
 .guard  stx tmp
         lda #>GuardArt
         sta ptr+1
@@ -128,5 +133,32 @@ Paint   lda RAM1K
         ldx tmp
         dex
         bpl .guard
-        lda PAGE+0
+.none   lda PAGE+0
         rts
+
+; Makes the queued background changes. Needs the 1 KB RAM and page 0.
+        subroutine
+ApplyEdits
+        ldx edits
+        beq .none
+        ldy #0
+.edit   dex
+        lda EDLO,x
+        sta ptr
+        sta ptr2
+        lda EDHI,x
+        sta ptr+1
+        sec
+        sbc #>W                 ; the write address
+        cmp #$F5                ; page 0's write port is only one page below
+        bne .big
+        lda #>(PFTAB6-WP)
+.big    sta ptr2+1
+        lda (ptr),y
+        and EDAND,x
+        ora EDOR,x
+        sta (ptr2),y
+        txa
+        bne .edit
+        stx edits
+.none   rts
