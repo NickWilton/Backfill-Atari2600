@@ -36,6 +36,15 @@ void bf_tia_poke(unsigned addr, unsigned value, unsigned line, unsigned clock) {
   if (logging) pokes.push_back({int32_t(addr), int32_t(value), int32_t(line), int32_t(clock)});
 }
 
+// Called from the hooked CartridgeE7. The cartridge RAM has separate addresses for reading and writing, and using the
+// wrong one spoils data on a real cartridge. An indexed store reads its address just before it writes there: harmless.
+static int wrongPort = 0, readAt = -1;
+void bf_port(int kind, unsigned addr) {              // 0 a read where only writes belong, 1 a proper write, 2 a write where only reads belong
+  if (readAt >= 0 && !(kind == 1 && int(addr) == readAt)) ++wrongPort;
+  readAt = kind == 0 ? int(addr) : -1;
+  if (kind == 2) ++wrongPort;
+}
+
 // Stella's libretro file layer asks the front end for the ROM through this
 uInt32 libretro_read_rom(void* data) {
   memcpy(data, st->getROM(), st->getROMSize());
@@ -68,7 +77,8 @@ int bf_load(const char* path) {
   delete st; memset(stick, 0, sizeof stick); memset(panel, 0, sizeof panel); watched[0] = -1;
   st = new StellaLIBRETRO();
   st->setROM(path, rom.data(), rom.size());
-  return st->create(false) ? 1 : 0;
+  const bool ok = st->create(false); wrongPort = 0; readAt = -1;
+  return ok ? 1 : 0;
 }
 
 int bf_pc() { return st->osystem().console().system().m6502().PC; }
@@ -112,6 +122,10 @@ void bf_switches(int select, int reset, int blackWhite, int hard, int rightHard)
   memcpy(panel, now, sizeof panel);
   hold();
 }
+
+int bf_wrong_port() { return wrongPort + (readAt >= 0); }
+int bf_peek(int addr) { return st->osystem().console().system().peek(uint16_t(addr)); }
+void bf_poke(int addr, int value) { st->osystem().console().system().poke(uint16_t(addr), uint8_t(value)); }
 
 void bf_step() { tia().updateScanlineByStep(); }
 void bf_input() { hold(); st->updateInput(); }              // bf_frame does this itself; bf_step doesn't

@@ -66,6 +66,8 @@ def test_the_busiest_moments_never_make_a_frame_run_long():
     for run in range(part, 8, parts):
         rnd = random.Random(run); gap = '.' * 14 + '*' + '.' * 6 + 'H' + '.' * 6; floor = '#' * 14 + '*' + '#' * 6 + 'H' + '#' * 6
         s = Stage([gap, gap, floor] * 4 + [gap.replace('H', '.')], (14, 0), [(6 + 5 * i, 1 + 3 * i, (run + i) % 4 if i == 1 else STOKER) for i in range(4)]); c = s.c; c.watch(); m = c.lib.bf_cartram(); y = c.symbols
+        if run > 3: c.poke3('GRUN', 99); c.poke3('GCLIMB', 255)      # the fastest they get, after level 24 with the difficulty switch on A
+        c.mute = run % 2 == 1; c.switches()                          # half of it with all the sound effects instead of the theme
         at = lambda col, row: 1024 + 256 * (1 + row // 7) + (row % 7) * 28 + col
         page0 = lambda n, i: 1024 + (y[n] & 255) + i
         holes = [(col, row) for row in (2, 5, 8, 11) for col in rnd.sample([1, 4, 9, 12, 16, 18, 24, 26], 3)]; got = 0
@@ -80,3 +82,4 @@ def test_the_busiest_moments_never_make_a_frame_run_long():
             before = c.peek('embers'); c.joy(rnd.choice(('L', 'R', 'D', '', 'F')) if f % 180 < 90 else rnd.choice(('U', 'D', 'R', 'F', 'DF'))); lines = c.frame(); above, below = c.done_at(); got += c.peek('embers') < before
             assert lines == 262 and above <= LATEST[0] and below <= LATEST[1], f'run {run} frame {f}: {lines} lines, done at {above} and {below}'
         assert got > 40, f'only {got} embers picked up'
+        assert c.lib.bf_wrong_port() == 0, f'run {run}: {c.lib.bf_wrong_port()} uses of the cartridge memory through the wrong address'
