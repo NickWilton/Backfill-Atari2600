@@ -42,7 +42,14 @@ FARCALLS = $F7E0
         ldx BANK+0
         rts
         endm
+        mac farscene            ; bank 6 -> 3
+        lda BANK+3
+        jsr Scene
+        lda BANK+6
+        rts
+        endm
 FarBetween = FARCALLS
+FarScene   = FARCALLS-10
 FarPlan    = FARCALLS
 FarSound   = FARCALLS+10
 FarTick    = FARCALLS+20
@@ -97,6 +104,7 @@ MoveUp  dec jackY
         rowfree G
         rowscans G,gRow,gCol,rOff,rCol
         include "tables2.inc"
+        farfromjack
         echo "bank 2 free:", FarPlan-*
         ds FarPlan-*,$EA
         farplan
@@ -112,7 +120,10 @@ MoveUp  dec jackY
         include "kinds.inc"
         mapreading T
         rowscans T,tRow,tCol,gCol,tCol
-        echo "bank 3 free:", $F800-*
+        include "scene.asm"
+        echo "bank 3 free:", FarScene-*
+        ds FarScene-*,$EA
+        farscene
         ds $F800-*,$EA
         rend
 
@@ -140,8 +151,9 @@ MoveUp  dec jackY
         ds $F100-*,$EA          ; the logo must start a page
         include "front.inc"
         include "front.asm"
-        echo "bank 6 free:", FARCALLS-*
-        ds FARCALLS-*,$EA
+        echo "bank 6 free:", FarScene-*
+        ds FarScene-*,$EA
+        farscene
         farbetween
         farsound
         fartick

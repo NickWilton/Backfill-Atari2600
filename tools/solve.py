@@ -4,7 +4,8 @@
 
 Best-first search in three orders at once: soonest finish, a greedier version of that, and fewest
 embers left. A move is one tile of running, climbing or falling, a dig, or a short wait. What is
-left to do is estimated from walking distances to the remaining embers, digging included."""
+left to do is estimated from walking distances to the remaining embers, digging included.
+If the level has a recording already, every point of it that still works is a place to start from too."""
 import ctypes as C, heapq, multiprocessing as mp, os, signal, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, 'harness')]
 import build_levels, replay
@@ -29,10 +30,20 @@ def facts(c, frames):
     return dict(frames=frames, done=False, at=(p('jackY') + 6) // 12 * COLS + (p('jackX') + 2) // 4, half=p('jackY') % 12 > 2, loot=loot,
                 holes=tuple(i for i, v in enumerate(t) if v in (HOLE, PLUG)), guards=guards, embers=p('embers'))
 
-def work(level, jobs, results):
+def work(level, known, jobs, results):
     c = replay.begin(level); size = c.lib.bf_state_size(); room = C.create_string_buffer(size)
     def save(): c.lib.bf_save(room, size); return room.raw
-    results.put(('start', save(), facts(c, 0)))
+    starts = [([], save(), facts(c, 0))]
+    for keys, n in ((k, min(TILE, n - i)) for k, n in known for i in range(0, n, TILE)):
+        c.joy(keys)
+        for _ in range(n):
+            c.frame()
+            if c.peek('jackDead'): break
+        now = facts(c, n)
+        if not now: break
+        starts.append(([(keys, n)], None if now['done'] else save(), now))
+        if now['done']: break
+    results.put(('start', starts))
     for number, state, digs in iter(jobs.get, None):
         out = []
         for keys in MOVES if digs else STEPS:
@@ -74,11 +85,22 @@ def solve(level, workers, limit, greeds=(1.5, 4), crowd=60):
     rows = build_levels.tiles(build_levels.read(build_levels.path(level))); dist = Distances(rows); t = time.time()
     exit_top = min(r * COLS + c for r in range(ROWS) for c in range(COLS) if rows[r][c] == '^')
     ctx = mp.get_context('spawn'); jobs, results = ctx.Queue(), ctx.Queue()
-    team = [ctx.Process(target=work, args=(level, jobs, results), daemon=True) for _ in range(workers)]
+    known = replay.read(replay.keys_path(level)) if os.path.exists(replay.keys_path(level)) else []
+    team = [ctx.Process(target=work, args=(level, [] if i else known, jobs, results), daemon=True) for i in range(workers)]
     for w in team: w.start()
     try:
-        starts = [results.get(timeout=60) for _ in team]; _, state, now = starts[0]
+        starts = max((results.get(timeout=60)[1] for _ in team), key=len); _, state, now = starts[0]
         nodes = [(None, [], 0, now)]; states = {0: state}; heaps = [[(0, 0)] for _ in range(3)]; turn = 0; seen = set(); crowds = {}; flying = tried = 0; best = now
+        add = lambda spent, h, now, state, me: (states.__setitem__(me, state), [heapq.heappush(heap, (order, me)) for heap, order in zip(heaps, (spent + greeds[0] * h, spent + greeds[1] * h, now['embers'] * 1e5 + h + spent * .2))])
+        def way(n):
+            path = []
+            while n is not None: path[:0] = nodes[n][1]; n = nodes[n][0]
+            return path
+        for played, state, now in starts[1:]:
+            me = len(nodes); spent = nodes[-1][2] + now['frames']; nodes.append((me - 1, played, spent, now))
+            if now['done']: return way(me), spent, 0, time.time() - t, now
+            h = estimate(dist, now, exit_top)
+            if h is not None: add(spent, h, now, state, me)
         while (states or flying) and time.time() - t < limit:
             while states and flying < workers * 2:
                 turn += 1; heap = heaps[turn % 3]
@@ -88,10 +110,7 @@ def solve(level, workers, limit, greeds=(1.5, 4), crowd=60):
             number, out = results.get(timeout=60); flying -= 1; tried += 1
             for played, state, now in out:
                 spent = nodes[number][2] + now['frames']; nodes.append((number, played, spent, now)); me = len(nodes) - 1
-                if now['done']:
-                    path, n = [], me
-                    while n is not None: path[:0] = nodes[n][1]; n = nodes[n][0]
-                    return path, spent, tried, time.time() - t, best
+                if now['done']: return way(me), spent, tried, time.time() - t, best
                 best = min(best, now, key=lambda x: x['embers'])
                 key = now['at'], now['half'], now['loot'], now['holes'], now['guards']
                 place = now['at'], now['half'], now['loot'], len(now['holes'])
@@ -99,8 +118,7 @@ def solve(level, workers, limit, greeds=(1.5, 4), crowd=60):
                 h = estimate(dist, now, exit_top)
                 if h is None: continue
                 seen.add(key); crowds[place] = again = crowds.get(place, 0) + 1; h += 25 * again      # been here before: later
-                states[me] = state
-                for heap, order in zip(heaps, (spent + greeds[0] * h, spent + greeds[1] * h, now['embers'] * 1e5 + h + spent * .2)): heapq.heappush(heap, (order, me))
+                add(spent, h, now, state, me)
         return None, 0, tried, time.time() - t, best
     finally:
         for w in team: w.terminate()

@@ -111,7 +111,7 @@ As a result guards spread out and cut Jack off instead of bunching up. This is t
 
 **Holes** stay open for about 5 seconds, then refill one course at a time over the last second, so you can see it coming. **(call)**
 
-**Guards in holes** are stuck for about 3 seconds, then climb out. Jack can run across a trapped guard's head. If the hole closes first, the guard is destroyed and returns at the top when a row is free. If it closes on Jack, he loses a life. **(call)**
+**Guards in holes** are stuck for about 3 seconds, then climb out. Jack can run across a trapped guard's head. If the hole closes first, the guard is destroyed and returns at the top when a row is free, in the half of the screen Jack isn't in **(Nick, after step 10)** and at least 10 columns from him **(call)**. If it closes on Jack, he loses a life. **(call)**
 
 **Kinds of guard (Nick, during step 9; the details are calls).** All follow the same rules and share the same sprite, so the no-flicker rule still holds. Each has his own colours.
 
@@ -119,8 +119,8 @@ As a result guards spread out and cut Jack off instead of bunching up. This is t
 |---|---|---|---|---|
 | Stoker, purple | 1 | 13 frames a tile | 13 frames a row | |
 | Hothead, red | 5 | 10.5 (Jack: 10) | 26 | lose him on a ladder |
-| Watchman, green | 6 | 13, charging 10.5 | 13 | walks his own floor from end to end, and charges when Jack is on it with nothing in between. Off his floor he hunts like a Stoker |
-| Heavy, grey | 7 | 19 | 18 | out of a hole after 1.25 seconds instead of 3 |
+| Watchman, green | 6 | 13, charging 8 **(Nick: faster than the Hothead)** | 13 | walks his own floor from end to end, and charges when Jack is on it with nothing in between. Off his floor he hunts like a Stoker |
+| Heavy, grey | 7 | 19 | 18 | out of a hole, climb included, in exactly 1 second **(Nick)** instead of a little over 3 |
 
 Only Stokers and Hotheads pick up embers: the memory the picture is drawn from has room for six sets of guard colours, not eight. A Watchman keeps his row for good, so he also keeps the other guards from passing. No level puts one on the top two rows, where destroyed guards come back.
 
@@ -203,6 +203,8 @@ Nick's consoles are PAL, so there is a second ROM, `backfill-pal60.a26`: the sam
 ## Left to the builder
 
 Code layout, table placement, how guards choose routes, exact speeds and timings (tuned by playing), final sprite frames, level layouts and jingles. The title graphic is the usual 48 pixels wide, so the eight letters of BACKFILL get 6 pixels each.
+
+**The title (Nick asked for a new one with more kinds of Stoker, after step 10; the scene is a call):** a slice of the boilerworks in the game's own bricks, ladders and embers. At the top Jack digs, watches and cheers while the bricks close over a Stoker. Below, a Hothead, a Watchman and a Heavy walk up and down a floor each, each at his own speed. The Hothead carries an ember on the way back.
 
 ## Open question
 

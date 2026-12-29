@@ -29,7 +29,16 @@ LOGO = {
  'I': '####. .##.. .##.. .##.. .##.. .##.. .##.. .##.. .##.. ####.',
  'L': '##... ##... ##... ##... ##... ##... ##... ##... ##... #####'}
 LOGO_COL = [0xAC, 0xAA, 0xA8, 0x8A, 0x88, 0x68, 0x66, 0x36, 0x2A, 0x2E]    # teal strata down to the embers
-CAPS = [(0xAA, 0xA4), (0x8A, 0x84), (0x8A, 0x84), (0x68, 0x62), (0x68, 0x62)]
+# The title: a slice of the boilerworks in the game's own rows of twelve lines. Left half, the right one is its mirror image.
+# Jack and the first Stoker belong to the top row, with a hole in the middle (the last column); the others walk the open rows.
+SCENE = ['H###############',
+         'H....*......*...',
+         '#######H########',
+         '..*....H....*...',
+         '###########H####',
+         '....*...*..H....',
+         '================']
+SCENE_CAPS = [(0xAA, 0xA4), None, (0x8A, 0x84), None, (0x68, 0x62), None, (0x68, 0x62)]
 # The background, for defs.asm: line highlights and clay, the status bar, and the light and dark brick caps by depth
 BACK = dict(CREAM=0x2E, CLAY1=0x36, CLAY2=0x34, CLAY3=0x32, CLAY4=0x30, HUDCOL=0x0C,
             TEAL=0xAA, TEALDARK=0xA4, BLUE=0x8A, BLUEDARK=0x84, VIOLET=0x68, VIOLETDARK=0x62)
@@ -86,8 +95,17 @@ if __name__ == '__main__':
             strip = [''.join(LOGO[ch].split()[r] + '.' for ch in 'BACKFILL')[c * 8:c * 8 + 8] for r in range(10)]
             byte(f, 'Logo' if c == 0 else f'Logo{c}', [int(strip[l // 3].replace('#', '1').replace('.', '0'), 2) for l in range(29, -1, -1)])
         byte(f, 'LogoCol', tv([LOGO_COL[l // 3] for l in range(29, -1, -1)]))
-        course = lambda cap: [cap[0], 0, cap[1], cap[1], 0, 0x36, 0x34, 0, 0x32, 0x30, 0, 0]
-        byte(f, 'StrataCol', tv([course(CAPS[l // 12])[l % 12] for l in range(60)]))
+        # Lines 0-10 of a row; line 11 is always blank. Tiles light the same patterns there as in the game (TileLines in levels.asm)
+        pattern = [0, 1, 2, 2, 3, 4, 4, 5, 6, 6, 3]; lit = {'.': 0, '#': 0x55, '=': 0x7F, 'H': 0x2A, '*': 0x70}
+        colour = lambda cap: [cap[0], 0x2E, cap[1], cap[1], 0x2E, 0x36, 0x34, 0x2E, 0x32, 0x30, 0x2E]
+        half = lambda row, reg: [sum((lit[row[8 * reg + c]] >> p & 1) << (c if reg else 7 - c) for c in range(8)) for p in pattern]      # PF1, then PF2
+        cols, pf = [tv(colour(cap or (0, 0))) for cap in SCENE_CAPS], [[half(r, reg) for r in SCENE] for reg in (0, 1)]
+        byte(f, 'TopCol', cols[0]); byte(f, 'TopPF1', pf[0][0]); byte(f, 'TopPF2', pf[1][0])
+    with open(os.path.join(OUT, 'glyphs.inc'), 'w') as f:
         glyphs = [GLYPH[ch][::-1] for ch in '0123456789LX HI']
         byte(f, 'Times5', [5 * i for i in range(15)])
         byte(f, 'GlyphL', [v << 5 for g in glyphs for v in g]); byte(f, 'GlyphR', [v << 1 for g in glyphs for v in g])
+    flat = lambda rows: [v for r in rows for v in r]
+    with open(os.path.join(OUT, 'scene.inc'), 'w') as f:            # bank 3
+        byte(f, 'SceneCol', flat(cols[1:])); byte(f, 'ScenePF1', flat(pf[0][1:])); byte(f, 'ScenePF2', flat(pf[1][1:]))
+        byte(f, 'SceneTint', tv([v for pair in TINTS[1:] for t in pair if t for v in t])); byte(f, 'SceneNone', [0] * 11)      # Hothead, with an ember, Watchman, Heavy

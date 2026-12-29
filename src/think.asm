@@ -254,11 +254,11 @@ GuardThink
         cmp tCol
         bcs .patrol
         pha
-        lda GRUN
-        jsr Hotter
+        lda #CHARGE
         sta RUNSP-WP,x
         pla
         bpl .set
+        ds 4                    ; not used. If what follows moves, every level needs a new recording
 .patrol lda GRUN
         sta RUNSP-WP,x
         lda guardX,x

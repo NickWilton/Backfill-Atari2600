@@ -11,9 +11,30 @@ PULSESLOW  = 23                 ; boiler pulse: events between beats, 15 events 
 PULSEFAST  = 4                  ; when a hole is about to close
 THUDROWS   = 30                 ; lines fallen, less the first step or two: three rows
 SOONTICKS  = 75                 ; that is, within 2.5 seconds
-FULLROWS   = 60                 ; lines in the title's strata
 BLANKLINES = 170                ; above the status bar
-TITLEREST  = 31                 ; the same, below the title's strata
+TITLEREST  = 20                 ; the same, below the title's floors
+TITLETOP   = 8                  ; and above and below the logo
+TITLEGAP   = 9
+DIGS       = 32                 ; on the title: the frames Jack digs for, and when the hole starts to close
+CLOSES     = 176
+
+; Which way Jack stands on the title -> Y: he digs, watches, and cheers when the bricks come back.
+; It fills a gap: what follows runs during play, and if that moves, every level needs a new recording
+        subroutine
+JackPose
+        ldy #JACK_DIG
+        lda frame
+        cmp #DIGS
+        bcc .done
+        ldy #ART_STAND
+        cmp #CLOSES
+        bcc .done
+        and #8
+        beq .done
+        ldy #ART_HANG
+.done   rts
+        ds JackPose+27-*,0
+        include "glyphs.inc"
 
         subroutine
 .later  rts
@@ -446,7 +467,7 @@ Interlude
 Title   jsr KeepBest
         lda #14                 ; I
         sta LOOPS-WP
-        lda #1
+        lda #$80                ; the first frame of the title: everybody starts at the left
         sta TITLE-WP
         jsr Show
 .level  ldx START
@@ -545,7 +566,7 @@ Digits  lda PAGE+0
         lda TEXT+4,x
         rts
 
-; One whole frame, in step with the game's own: A = 1 the title, A = 0 only the status bar.
+; One whole frame, in step with the game's own: A = 1 the title ($80 its first frame), A = 0 only the status bar.
 ; Returns below the picture with BOTTIME to spare.
         subroutine
 Show    sta ptr+1
@@ -571,7 +592,7 @@ Show    sta ptr+1
 .hole   ldx #SPRH               ; a hole in the top course that keeps filling back in
         lda frame
         sec
-        sbc #176
+        sbc #CLOSES
         bcc .open
         lsr
         lsr
@@ -582,6 +603,8 @@ Show    sta ptr+1
         bpl .open
         ldx #0
 .open   stx ptr                 ; how many lines of it are open
+        clc
+        jsr FarScene            ; the title's other Stokers walk on
         lda PAGE+0
 .top    lda INTIM
         bne .top
@@ -605,79 +628,73 @@ Show    sta ptr+1
 
         subroutine
 DrawTitle
-        ldx #26
+        ldx #TITLETOP
 .above  sta WSYNC
         dex
         bne .above
         jsr DrawLogo
+        jsr JackPose
         lda PAGE+3              ; the sprite shapes
-        sta WSYNC               ; 18 lines, with Jack standing on the bricks
+        sta WSYNC
         sta HMCLR
+        lda #$F0
+        sta HMP0
         lda #$10
-        sta HMP1                ; 8
-        lda #8
-        sta REFP0               ; 13: he looks left, at the hole
-        ldx #4                  ; 15
+        sta HMP1                ; 13
+        ldx #5                  ; 15
 .wait   dex
-        bne .wait               ; 34
-        sta tmp                 ; 37
-        sta RESP1               ; 40: the Stoker, in the hole
-        sta RESP0               ; 43
+        bne .wait               ; 39
+        nop                     ; 41
+        sta RESP0               ; 44: Jack, left of the hole in the middle
+        sta RESP1               ; 47: the Stoker in it
         sta WSYNC
         sta HMOVE
-        ldx #4
+        ldx #TITLEGAP
 .gap    sta WSYNC
         dex
         bne .gap
-        ldx #0
 .jack   sta WSYNC
-        lda JackArt+JACK_DIG,x
+        lda JackArt,y
         sta GRP0
         lda JackCol,x
         sta COLUP0
+        iny
         inx
         cpx #SPRH
         bne .jack
         sta WSYNC
-        lda #$FF
-        sta PF1
         ldx #0
         stx GRP0
+        ldy #22                 ; the Stoker looks at Jack and struggles
+        lda frame
+        and #16
+        beq .hole
+        ldy #33
 .hole   sta WSYNC
-        lda StrataCol,x         ; 4
+        lda TopCol,x
         sta COLUPF              ; 7
-        lda GuardCol,x          ; 11
-        sta COLUP1              ; 14
-        ldy #$FF                ; 16
-        lda #0                  ; 18
-        cpx ptr                 ; 21
+        lda TopPF1,x
+        sta PF1                 ; 14
+        lda TopPF2,x
+        cpx ptr                 ; the bricks close over him from below
         bcs .full
-        ldy #$F3                ; 25
-        lda GuardArt,x          ; 29: the bricks close over him from below
-.full   sty PF2                 ; 32
-        sta GRP1                ; 35
+        and #$7F
+.full   sta PF2                 ; 28
+        lda GuardCol,x
+        sta COLUP1              ; 35
+        lda #0
+        bcs .hide
+        lda GuardArt,y
+.hide   sta GRP1                ; 46
+        iny
         inx
         cpx #SPRH
         bne .hole
-.line   sta WSYNC
-        lda StrataCol,x
-        sta COLUPF
-        lda #$FF
-        cpx #24                 ; one brick is missing from the third course
-        bcc .solid
-        cpx #36
-        bcs .solid
-        lda #$7F
-.solid  sta PF2
-        lda #0
-        sta GRP1
-        inx
-        cpx #FULLROWS
-        bne .line
         sta WSYNC
         lda #0
-        sta PF1
-        sta PF2
-        sta REFP0
+        sta COLUPF
+        sta GRP1
+        sec
+        jsr FarScene            ; the floors below
         lda PAGE+0
         rts

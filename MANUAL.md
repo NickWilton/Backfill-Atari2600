@@ -16,18 +16,18 @@ Plug a joystick into the left port. Collect every ember. When the last one is in
 
 A level doesn't start until you move, so take your time to look at it. Jack waves so you can find him. When the exit opens the music speeds up: time to go.
 
-**Holes** close again after five seconds. Listen for the ticking just before. A Stoker who falls into one is stuck for about three seconds (a Heavy for much less), and you can walk across his head. If the hole closes on him he is destroyed, and a new one drops in at the top. If it closes on Jack, you lose a life.
+**Holes** close again after five seconds. Listen for the ticking just before. A Stoker who falls into one is stuck for about three seconds (a Heavy for much less), and you can walk across his head. If the hole closes on him he is destroyed, and a new one drops in at the top, on the other side of the screen from Jack. If it closes on Jack, you lose a life.
 
 ## The Stokers
 
-They never share a row: when one is in another's way he waits and looks around. There are four kinds:
+They never share a row: when one is in another's way he waits and looks around. There are four kinds, and the title shows them all, in this order from the top:
 
 | | |
 |---|---|
 | **Stoker** (purple) | The ordinary kind. A little slower than Jack. |
 | **Hothead** (red, from level 5) | Runs almost as fast as Jack but is slow on ladders. Climb to lose him. |
-| **Watchman** (green, from level 6) | Walks up and down his own floor and ignores you, until you step onto it. Then he charges. |
-| **Heavy** (grey, from level 7) | Slow, but out of a hole in little more than a second. |
+| **Watchman** (green, from level 6) | Walks up and down his own floor and ignores you, until you step onto it. Then he charges, faster than Jack can run. Get off his floor. |
+| **Heavy** (grey, from level 7) | Slow, but out of a hole in exactly one second. |
 
 Stokers and Hotheads pick up embers they walk over, one each, and drop them when they fall into a hole. One who is carrying an ember has a golden belly. A Watchman knocked off his floor hunts you like the others until he is back on it.
 

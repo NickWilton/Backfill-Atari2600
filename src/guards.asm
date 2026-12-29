@@ -6,8 +6,9 @@
 ; along a ladder to the next place he can step off, so that he never stops halfway.
 
 TRAPTIME  = 180                 ; frames stuck in a hole
-HEAVYTIME = 75                  ; a Heavy
+HEAVYTIME = 42                  ; a Heavy: with the climb he is out after 60 frames, exactly one second
 GONETIME  = 60                  ; frames before a destroyed guard may return
+COMEBACK  = 10                  ; and at least this many columns from Jack
 DECIDETIME = 11                 ; the longest decision, in 64-cycle timer steps (long drops check for themselves)
 COLLECTTIME = 20                ; picking up an ember, and planning the next picture after it
 SPARETOP  = 3                   ; timer steps that decisions leave unused, above and below the picture
@@ -588,7 +589,8 @@ Trapped lda guardHas,x
         jmp GSetTile
 .rts    rts
 
-; A destroyed guard looks for a way back in along the top row
+; A destroyed guard looks for a way back in along the top row, in the half that Jack isn't in.
+; Mind the length: if what follows moves, every level needs a new recording
         subroutine
 Return  lda spare               ; only above the picture: below it the rows are already planned
         cmp #SPARETOP
@@ -599,16 +601,16 @@ Return  lda spare               ; only above the picture: below it the rows are 
         lsr
         lsr
         lsr
-        cmp #COLS
+        lsr
+        cmp #COLS/2
         bcs .rts
-        sta gCol
-        sta rCol
+        ldy jackCol
+        cpy #COLS/2
+        bcs .side
+        adc #COLS/2
+.side   sta gCol
         sec
-        sbc jackCol
-        bcs .pos
-        eor #$FF
-        adc #1
-.pos    cmp #4                  ; never on top of Jack
+        jsr FarFromJack
         bcc .rts
         ldx gCol
         ldy #0
@@ -634,6 +636,19 @@ Return  lda spare               ; only above the picture: below it the rows are 
         lda #G_FALL
         sta guardState,x
 .rts    rts
+
+; The rest of it, where there is room: A = the column -> rCol, carry clear if that is too near Jack. Carry is set on the way in
+        mac farfromjack
+        subroutine
+FarFromJack
+        sta rCol
+        sbc jackCol
+        bcs .pos
+        eor #$FF
+        adc #1
+.pos    cmp #COMEBACK
+        rts
+        endm
 
 ; Column and row of guard X -> gCol, gRow, and in X, Y ready for GGetTile
         subroutine

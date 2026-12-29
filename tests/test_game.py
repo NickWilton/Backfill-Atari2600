@@ -141,14 +141,38 @@ def test_level_start_and_level_clear_have_tunes():
     c.poke('hold', 0); c.poke('embers', 0); c.poke('exitCol', 0); c.poke('exitRow', 255); c.poke('guards', 0)
     c.lib.bf_cartram()[1280] = LADDER; c.poke('jackX', 0); c.poke('jackY', 0); c.joy('U'); frames(c, 4); c.joy(); assert loud(c, 60) > 30
 
+def seen(rows, art, tint):
+    """Where a complete sprite is on the screen, every line of it in its own colour: [(x, y, which drawing)]."""
+    out = []
+    for y in range(len(rows) - 11):
+        if tint[1] not in rows[y + 1] or tint[-1] not in rows[y + 10]: continue
+        for x in range(8, 150):
+            if tint[1] not in rows[y + 1][x:x + 5]: continue
+            for name, shape in art.items():
+                if all([v == tint[r] for v in rows[y + r][x:x + 5]] == [ch == '#' for ch in line] for r, line in enumerate(shape)): out.append((x, y, name))
+    return out
+GUARDS = {(n, way): [l[::way] for l in s.split()] for n, s in build_art.GUARD.items() for way in (1, -1)}      # 1 looks right
+JACKS = {n: s.split() for n, s in build_art.JACK.items()}
+
 def test_the_title_shows_jack_beside_a_stoker_the_bricks_close_over():
-    c = boot(); most = 0; fewest = 999; jack = set()
+    c = boot(); robot = set(); poses = set()
     for _ in range(256):
-        frames(c); rows = c.screen(); logo = 53 + next(y for y in range(99) if any(rows[y][60:100])) - 24    # last line of the logo
-        hole = [rows[y][56:64] for y in range(logo + 18, logo + 32)]; beside = [rows[y][65:75] for y in range(logo + 6, logo + 19)]
-        robot = sum(v in build_art.GUARD_COL for r in hole for v in r); most = max(most, robot); fewest = min(fewest, robot)
-        jack.add(sum(v in build_art.JACK_COL for r in beside for v in r))
-    assert most > 30 and fewest == 0, (most, fewest); assert min(jack) > 20, jack
+        frames(c); rows = c.screen(); floor = 11 + seen(rows, JACKS, build_art.JACK_COL)[0][1]
+        (x, y, pose), = seen(rows, JACKS, build_art.JACK_COL); poses.add(pose); assert 60 < x < 72, x           # the hole is in the middle, 76 to 83
+        robot.add(sum(v in build_art.GUARD_COL for r in rows[floor:floor + 14] for v in r[74:86]))
+    assert max(robot) > 30 and 0 in robot, robot; assert poses == {'Dig', 'Run1', 'Hang'}, poses                 # digs, watches, cheers
+
+def test_the_title_shows_the_other_kinds_of_stoker_on_their_rounds():
+    c = boot(); height = {}; walked = {}
+    for kind in (HOTHEAD, WATCHMAN, HEAVY):
+        places = []
+        for _ in range(900):
+            frames(c); rows = c.screen(); looks = [t for t in build_art.TINTS[kind] if t]
+            (x, y, (_, way)), = [at for t in looks for at in seen(rows[60:], GUARDS, t)]; places.append((x, way)); height.setdefault(kind, y); assert height[kind] == y
+        steps = [b[0] - a[0] for a, b in zip(places, places[1:])]; walked[kind] = sum(map(abs, steps)); ends = min(places)[0], max(places)[0]
+        assert set(steps) == {-1, 0, 1} and all(b[1] == (step or a[1]) or b[0] in ends for step, a, b in zip(steps, places, places[1:])), 'looks the way he walks'
+        assert min(x for x, _ in places) < 26 and max(x for x, _ in places) > 130, 'from one end of his floor to the other'
+    assert height[HOTHEAD] < height[WATCHMAN] < height[HEAVY] and walked[HOTHEAD] > walked[WATCHMAN] > walked[HEAVY] > 100, (height, walked)
 
 def landing(fall, rows=None):
     """Which sound Jack makes after falling this many rows, and how many frames after he lands."""

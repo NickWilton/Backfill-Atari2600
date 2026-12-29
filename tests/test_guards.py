@@ -70,6 +70,15 @@ def test_a_returning_guard_is_drawn_straight_away():
     assert drawn and drawn[0][2] == art, 'he should look the same for this test to mean anything'
     d = difference(seen(c), picture(None, jack, drawn, background_from(read_tables(c)))); assert not d, d
 
+def test_a_returning_guard_comes_in_on_the_other_side_from_jack():
+    for jack in (0, 7, 13, 14, 20, 27):
+        s = Stage(FLOOR, (jack, 0), [(2, 0)]); c = s.c; seen_at = set()
+        for go in range(24):
+            s.put(jack, 0); s.put_guard(0, 2, 0, 'G_GONE', 1 + go % 5); c.poke('guardY', 0xF0); c.poke('guardLo', 15); c.poke('guardHi', 15); c.poke('runAcc', go * 11)
+            s.until('', lambda: s.state() != 'G_GONE', 60); seen_at.add(int(s.guard()[0]))
+        assert all((col > 13) != (jack > 13) and abs(col - jack) >= 10 for col in seen_at), f'Jack in column {jack}, guard back in {sorted(seen_at)}'
+        assert len(seen_at) >= 4, f'always the same places: {sorted(seen_at)}'
+
 def test_returning_waits_until_the_top_row_is_free():
     rows = ['.' * 28, '=' * 27 + '.'] + ['.' * 28] * 9 + ['#' * 28, '=' * 28]
     s = Stage(rows, (4, 10), [(14, 10), (10, 0)]); s.put_guard(1, 10, 0, 'G_TRAPPED', 0xFE)
@@ -203,15 +212,16 @@ def climbing(kind):
     rows = ['.' * 28] + ['##H' + '#' * 25] + ['..H' + '.' * 25] * 4 + ['#' * 28]
     s = Stage(rows, (12, 0), [(2, 5, kind)]); s.until('', lambda: s.guard()[1] < 5, 100); return s.until('', lambda: s.guard()[1] == 0, 400)
 def stuck(kind):
-    s = Stage(FLOOR, (10, 0), [(2, 0, kind)]); s.run('L', 1); s.put(10, 0); trap(s, 9, 600); return s.until('', lambda: s.guard()[1] < 1, 300)
+    """Frames from landing in a hole to standing on top of it."""
+    s = Stage(FLOOR, (10, 0), [(2, 0, kind)]); s.run('L', 1); s.put(10, 0); trap(s, 9, 600); return s.until('', lambda: s.guard()[1] == 0, 300)
 
 def test_a_hothead_nearly_keeps_up_with_jack_but_climbs_slowly():
     assert 102 <= crossing(HOTHEAD) <= 108 and climbing(HOTHEAD) >= 115, (crossing(HOTHEAD), climbing(HOTHEAD))
     assert 125 <= crossing(STOKER) <= 145 and climbing(STOKER) <= 72, 'the ordinary Stoker has changed'
 
-def test_a_heavy_is_slow_but_soon_out_of_a_hole():
+def test_a_heavy_is_slow_but_out_of_a_hole_in_exactly_one_second():
     assert crossing(HEAVY) >= 165 and climbing(HEAVY) >= 85, (crossing(HEAVY), climbing(HEAVY))
-    assert 70 <= stuck(HEAVY) <= 90 and stuck(HOTHEAD) >= 175, (stuck(HEAVY), stuck(HOTHEAD))
+    assert stuck(HEAVY) == 60 and stuck(HOTHEAD) >= 190, (stuck(HEAVY), stuck(HOTHEAD))
 
 WATCH = ['.' * 28, '###H####################H###', '...H....................H...', '###H####################H###', '...H....................H...', '#' * 28]
 def test_a_watchman_walks_his_own_floor_while_jack_is_elsewhere():
@@ -227,10 +237,16 @@ def test_a_watchman_stays_out_of_gaps_he_could_fall_into():
 
 def test_a_watchman_charges_when_jack_steps_onto_his_floor_and_calms_down_after():
     s = Stage(WATCH, (26, 0), [(2, 2, WATCHMAN)]); s.run('', 30); s.put(26, 2); s.until('', lambda: s.guard()[0] >= 8, 400)
-    n = s.until('', lambda: s.guard()[0] >= 18, 400); assert n <= 108, f'ten tiles took {n} frames'
+    n = s.until('', lambda: s.guard()[0] >= 18, 400); assert 76 <= n <= 86, f'ten tiles took {n} frames'
     s.put(26, 0); s.run('', 60); at = s.guard()
     for _ in range(500): s.run('', 1); assert s.guard()[1] == 2, 'followed Jack off his floor'
     speeds = {abs(b - a) for a, b in [(s.guard()[0], (s.run('', 60), s.guard()[0])[1]) for _ in range(6)]}; assert max(speeds) <= 5, f'still running: {speeds}'
+
+def test_jack_cannot_outrun_a_charging_watchman_but_has_time_to_get_off_his_floor():
+    def ran(kind):
+        """How many tiles Jack runs, with a head start of three, before he is caught. 22 is the end of the floor."""
+        s = Stage(LONG, (5, 0), [(2, 0, kind)]); s.until('R', lambda: s.caught or s.at[0] >= 27, 400); return s.at[0] - 5
+    assert 9 <= ran(WATCHMAN) <= 16 and ran(HOTHEAD) == 22, (ran(WATCHMAN), ran(HOTHEAD))
 
 def test_a_watchman_away_from_his_floor_hunts_until_he_is_back_on_it():
     s = Stage(WATCH, (12, 0), [(8, 4, WATCHMAN)]); s.home(0, 2); s.until('', lambda: s.guard()[1] == 2, 900); s.run('', 200)
