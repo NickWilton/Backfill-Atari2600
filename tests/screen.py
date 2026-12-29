@@ -3,11 +3,16 @@ import os
 from model import *
 from core import *
 
-LEVEL = build_levels.tiles(build_levels.read(os.path.join(ROOT, 'levels/test.txt')))
-TOP = 43          # scanline of the first map line, counted from VSYNC
+LEVEL = build_levels.tiles(build_levels.read(os.path.join(ROOT, 'levels/13.txt')))
+TOP = 41          # scanline of the first map line, counted from VSYNC
 
-def start():
-    c = Core(); c.frame(40); return c
+def start(level=13):
+    """A game that has just begun on this level, with everybody free to move."""
+    c = Core(); c.frame(10); c.poke3('START', level - 1); c.switches(reset=True); c.frame(2); c.switches()
+    for _ in range(200):
+        c.frame()
+        if c.peek('hold') & c.symbols['WAITMOVE']: break
+    c.poke('hold', 0); c.frame(3); return c
 
 def redraw(c):
     """Make the game draw every guard again. Needed after a test has moved several of them at once: one
@@ -94,7 +99,7 @@ class Stage:
                 for r, v in enumerate(vals): m[_table_at(p, q) + 13 - r] = v
         c.poke('guards', len(guards))
         for i, (gc, gr) in enumerate(guards): self.put_guard(i, gc, gr)
-        c.poke('embers', self.count(EMBER))
+        c.poke('embers', self.count(EMBER)); c.poke3('OLDEMB', self.count(EMBER))      # not collected: never there
         ex = [(r, col) for r in range(14) for col in range(28) if self.level[r][col] == '^']
         c.poke('exitRow', max(ex)[0] if ex else 255); c.poke('exitCol', max(ex)[1] if ex else 255)
         self.put(*jack); c.frame(3)            # moving every sprite at once may cost a long frame

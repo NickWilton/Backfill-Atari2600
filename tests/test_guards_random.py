@@ -3,8 +3,8 @@ import random
 from screen import *
 
 SOLID = (STONE_, BED); HOLDS = (STONE_, BED, LADDER, PLUG)
-# CPU cycles since VSYNC. The picture starts late from about 3010, and the next frame from about 19640.
-LATEST = 2995, 19625
+# CPU cycles since VSYNC. The picture starts late from about 2875, and the next frame from about 19607.
+LATEST = 2860, 19595
 MAPS = [*range(12), 142, 148]              # the last two once made a frame run long
 
 def guard_map(rnd):

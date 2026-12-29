@@ -1,16 +1,15 @@
 ; The guards, and what Jack touches: guards, embers and the exit.
 ;
-; Guards move from tile centre to tile centre. Each one owns a span of map rows, guardLo to
+; Guards move from tile centre to tile centre, in 13 frames at the easiest speed. Jack takes 10. Each one owns a span of map rows, guardLo to
 ; guardHi, and spans never overlap: that is what lets all guards share one sprite without
 ; flicker. A guard takes every row he will need before he moves: down to where he will land, or
 ; along a ladder to the next place he can step off, so that he never stops halfway.
 
-GUARDRUN  = 77                  ; pixels a frame, in 256ths: 13 frames a tile (Jack takes 10)
-GUARDCLIMB = 230                ; scanlines a frame, in 256ths: 13 frames a tile
 TRAPTIME  = 180                 ; frames stuck in a hole
 GONETIME  = 60                  ; frames before a destroyed guard may return
 DECIDETIME = 11                 ; the longest decision, in 64-cycle timer steps (long drops check for themselves)
-PLANTIME  = 13                  ; PlanRows and what follows it
+SPARETOP  = 3                   ; timer steps that decisions leave unused, above and below the picture
+SPAREBOTTOM = 4
 
 ; Guard states. Those below G_UP stand still and need a decision.
 G_ARRIVED = 0                   ; just reached the middle of a tile
@@ -63,17 +62,18 @@ GuardTick
         jsr HoleClosed
 .noHole lda jackDead
         beq .play
-.rts0   rts
-.play   lda gRunAcc
+.rts0   jmp FarPlan
+.play   lda PAGE+3
+        lda gRunAcc
         clc
-        adc #GUARDRUN
+        adc GRUN
         sta gRunAcc
         lda #0
         rol
         sta gRun
         lda gClimbAcc
         clc
-        adc #GUARDCLIMB
+        adc GCLIMB
         sta gClimbAcc
         lda #0
         rol
@@ -104,11 +104,12 @@ StepNext
         bpl .step
 .noGuards
         jsr JackChecks
-        lda #PLANTIME
+        jsr FarPlan             ; where the guards are now is what the next picture shows
+        lda #SPAREBOTTOM
         bne GuardDecide
 
-; Decisions for guards that need one, for as long as there is time. Runs twice a frame: below the
-; picture, leaving A timer steps for the rest, and again above it.
+; Decisions for guards that need one, for as long as there is time. Runs twice a frame, below the
+; picture and again above it. Decisions don't move anybody, because the rows are already planned.
 GuardDecideTop
         lda hold
         ora jackDead
@@ -116,7 +117,7 @@ GuardDecideTop
         lda frame               ; every other frame, so guards who can't move don't use up
         lsr                     ; the time others need for thinking
         bcs .rts
-        lda #3
+        lda #SPARETOP
 GuardDecide
         sta spare
         lda #MAXGUARDS
@@ -572,7 +573,10 @@ Trapped lda guardHas,x
 
 ; A destroyed guard looks for a way back in along the top row
         subroutine
-Return  lda guardTime,x
+Return  lda spare               ; only above the picture: below it the rows are already planned
+        cmp #SPARETOP
+        bne .rts
+        lda guardTime,x
         bne .rts
         lda runAcc              ; a different column every frame
         lsr
@@ -650,7 +654,7 @@ JackChecks
         lda SWCHA
         and #$10
         bne .touch
-        lda #LEVELOVER
+        lda #FINISHED
         sta jackDead
         rts
 .touch  ldx guards

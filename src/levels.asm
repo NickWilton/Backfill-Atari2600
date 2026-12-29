@@ -24,8 +24,24 @@ lBits   = tmp+3
 lMask   = tmp+4
 lSlot   = tmp+5
 lCell   = tmp+6                 ; index into the tile map page
+lBank   = tmp+7                 ; which of the two level banks
+lSave   = hudTmp
 
-; Copies the sprite shapes and status bar into cartridge RAM, once at power-on
+FirstText .byte 10,0,1,12,0,0,0,0,0,12,11,3    ; L01 00000 X3
+LevelLo
+.n      set 0
+        repeat 12
+        .byte <($F000+.n*157)
+.n      set .n+1
+        repend
+LevelHi
+.n      set 0
+        repeat 12
+        .byte >($F000+.n*157)
+.n      set .n+1
+        repend
+
+; Copies the sprite shapes into cartridge RAM, once at power-on
         subroutine
 PowerOn lda #0
         tax
@@ -49,19 +65,33 @@ PowerOn lda #0
         dex
         cpx #$FF
         bne .shape
-        lda PAGE+0
-        ldx #59
-.hud    lda HudTest,x
-        sta HUD-WP,x
+        ldx #FRONTSIZE-1
+        lda #0
+.front  sta OLDLOOK-WP,x
         dex
-        bpl .hud
+        bpl .front
+        ldx #11
+.text   lda FirstText,x
+        sta TEXT-WP,x
+        dex
+        bpl .text
         rts
 
         subroutine
 LoadLevel
-        lda #<LevelTest
+        jsr FarBetween          ; the title, tunes and so on; then LEVEL is the one to load
+        lda PAGE+3
+        ldy #0
+        lda LEVEL
+        cmp #12
+        bcc .bank
+        sbc #12
+        iny
+.bank   sty lBank
+        tax
+        lda LevelLo,x
         sta ptr
-        lda #>LevelTest
+        lda LevelHi,x
         sta ptr+1
         lda #0
         sta lRow
@@ -153,28 +183,27 @@ LoadLevel
         jsr BlackFrame
         lda #ROWS
         jsr MarkLadders
-        ldy #0                  ; after the map: Jack's tile, then up to four guards
-        lda (ptr),y
+        jsr NextByte            ; after the map: Jack's tile, then up to four guards
         asl
         asl
         sta jackX
-        iny
-        lda (ptr),y
+        jsr NextByte
         tax
         lda LineOf,x
         sta jackY
-        iny
         ldx #0
-.guard  lda (ptr),y
-        bmi .last
+.guard  stx lSave
+        jsr NextByte
+        ldx lSave
+        cmp #$FF
+        beq .last
         asl
         asl
         sta guardX,x
-        iny
-        lda (ptr),y
+        jsr NextByte
+        ldx lSave
         sta guardLo,x
         sta guardHi,x
-        sty tmp
         tay
         lda LineOf,y
         sta guardY,x
@@ -184,12 +213,12 @@ LoadLevel
         sta guardArt,x
         lda #$FF
         sta guardPlan,x
-        ldy tmp
-        iny
         inx
         cpx #MAXGUARDS
         bne .guard
 .last   stx guards
+        lda #WAITMOVE           ; everybody waits for Jack's first move
+        sta hold
         rts
 
 ; Waits for the end of the last frame and starts a new one with nothing in it
@@ -296,13 +325,11 @@ NextTile
 .bit    dec lBits
         bpl .have
         pha
-        ldy #0
-        lda (ptr),y
+        stx lSave
+        jsr NextByte
         sta lByte
-        inc ptr
-        bne .noc
-        inc ptr+1
-.noc    lda #7
+        ldx lSave
+        lda #7
         sta lBits
         pla
 .have   asl lByte
@@ -311,5 +338,14 @@ NextTile
         bne .bit
         rts
 
+; The next byte of the level -> A
+NextByte
+        ldy lBank
+        ldx #0
+        jsr FarFetch
+        inc ptr
+        bne .same
+        inc ptr+1
+.same   rts
+
         include "art.inc"
-        include "levels.inc"

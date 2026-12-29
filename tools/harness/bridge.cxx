@@ -44,13 +44,16 @@ uInt32 libretro_read_rom(void* data) {
 
 static TIA& tia() { return st->osystem().console().tia(); }
 
-// Stella clears every held button once, half a second after it starts, so the stick is set again
-// before each frame.
-static int stick[5];
+// Stella clears every held button once, half a second after it starts, so the stick and switches are
+// set again before each frame.
+static int stick[5], panel[4];                      // panel: Select, Reset, black and white, left difficulty A
 static void hold() {
   const Event::Type e[5] = {Event::LeftJoystickUp, Event::LeftJoystickDown, Event::LeftJoystickLeft,
                             Event::LeftJoystickRight, Event::LeftJoystickFire};
   for (int i = 0; i < 5; ++i) st->setInputEvent(e[i], stick[i]);
+  st->setInputEvent(Event::ConsoleSelect, panel[0]); st->setInputEvent(Event::ConsoleReset, panel[1]);
+  st->setInputEvent(Event::ConsoleBlackWhite, panel[2]); st->setInputEvent(Event::ConsoleColor, !panel[2]);
+  st->setInputEvent(Event::ConsoleLeftDiffA, panel[3]); st->setInputEvent(Event::ConsoleLeftDiffB, !panel[3]);
 }
 
 static int watched[2] = {-1, -1}, arrived[2];     // see bf_watch
@@ -61,7 +64,7 @@ int bf_load(const char* path) {
   std::ifstream f(path, std::ios::binary);
   std::vector<char> rom((std::istreambuf_iterator<char>(f)), {});
   if (rom.empty()) return 0;
-  delete st; memset(stick, 0, sizeof stick); watched[0] = -1;
+  delete st; memset(stick, 0, sizeof stick); memset(panel, 0, sizeof panel); watched[0] = -1;
   st = new StellaLIBRETRO();
   st->setROM(path, rom.data(), rom.size());
   return st->create(false) ? 1 : 0;
@@ -103,9 +106,10 @@ void bf_joy(int up, int down, int left, int right, int fire) {
   memcpy(stick, now, sizeof stick);
   hold();
 }
-void bf_switches(int select, int reset) {
-  st->setInputEvent(Event::ConsoleSelect, select);
-  st->setInputEvent(Event::ConsoleReset, reset);
+void bf_switches(int select, int reset, int blackWhite, int hard) {
+  const int now[4] = {select, reset, blackWhite, hard};
+  memcpy(panel, now, sizeof panel);
+  hold();
 }
 
 void bf_step() { tia().updateScanlineByStep(); }

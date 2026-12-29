@@ -167,7 +167,7 @@ def test_the_last_ember_reveals_the_exit_and_climbing_out_ends_the_level():
     s = Stage(EXIT_ROWS, (3, 12)); s.run('U', 30); assert s.count(LADDER) == 1
     s.until('R', lambda: s.at == (8, 12)); s.run('', 20); assert s.count(LADDER) == 13 and s.count(EXIT) == 0
     assert read_tables(s.c) == tables(map_now(s.c))
-    s.until('U', lambda: map_now(s.c) == LEVEL, 250); assert not s.caught
+    s.until('U', lambda: s.c.peek3('LEVEL') == 13, 350); assert not s.caught      # on to level 14
 
 def exit_or_caught(embers, rows=EXIT_ROWS):
     s = Stage(rows, (3, 12), [(20, 12)]); s.put_guard(0, 20, 12, 'G_TRAPPED', 0xFE)
@@ -176,7 +176,7 @@ def exit_or_caught(embers, rows=EXIT_ROWS):
 
 def test_reaching_the_exit_beats_being_touched_in_the_same_frame():
     s = exit_or_caught(0); s.put(8, 0); s.put_guard(0, 8, 0, 'G_TRAPPED', 0xFE); s.run('U', 1); assert not s.caught
-    s.until('', lambda: map_now(s.c) == LEVEL, 30)
+    s.until('', lambda: s.c.peek3('LEVEL') == 13, 200)
 
 def test_being_touched_beats_collecting_the_last_ember_in_the_same_frame():
     s = exit_or_caught(1); s.put(5, 12); s.put_guard(0, 5, 12, 'G_TRAPPED', 0xFE); s.run('', 1); assert s.caught

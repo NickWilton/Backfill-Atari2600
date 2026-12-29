@@ -17,6 +17,10 @@ PF1     = $0E
 PF2     = $0F
 RESP0   = $10
 RESP1   = $11
+AUDC0   = $15
+AUDF0   = $17
+AUDV0   = $19
+AUDV1   = $1A
 GRP0    = $1B
 GRP1    = $1C
 HMP0    = $20
@@ -52,6 +56,8 @@ LINES   = 168
 ; Tables run in the order pattern*4+register, and map row r is stored at 13-r.
 PFTAB   = $F400+172
 
+MAXGUARDS = 4
+
 ; ---- Page 0 of the 256-byte RAM --------------------------------------------
 PFTAB6  = $F900                 ; the last four background tables
 NUDGE   = $F900+56              ; fine position of the guard sprite for each row
@@ -75,13 +81,32 @@ GuardCol = JackCol+11
 EmberCol = GuardCol+11          ; guards carrying an ember
 ARTSIZE  = 143
 OLDLOOK  = EmberCol+11           ; how each guard looked when last drawn (+1 for Jack, not used)
+; The rest of page 3 belongs to front.asm and sound.asm. Write to NAME-WP.
+TEXT     = OLDLOOK+5             ; the status bar's 12 characters, 0-9 and then L, X, space
+DIRTY    = TEXT+12               ; how many of its six columns still have to be redrawn
+LEVEL    = DIRTY+1               ; 0-23
+LOOPS    = LEVEL+1               ; times all the levels have been finished
+START    = LOOPS+1               ; the level a new game starts on
+TITLE    = START+1               ; nonzero on the title screen
+GRUN     = TITLE+1               ; how fast the guards run and climb
+GCLIMB   = GRUN+1
+SNDPOS   = GCLIMB+1              ; two voices: the note being played, 0 for none
+SNDLEFT  = SNDPOS+2              ; and for how much longer
+OLDSW    = SNDLEFT+2             ; Reset and Select when last looked at
+PULSE    = OLDSW+1               ; until the next beat of the boiler
+OLDSTATE = PULSE+1               ; what Events saw last time
+OLDEMB   = OLDSTATE+MAXGUARDS
+OLDDEAD  = OLDEMB+1
+OLDDIG   = OLDDEAD+1
+OLDSTEP  = OLDDIG+1
+SOON     = OLDSTEP+1             ; quick beats left
+FRONTSIZE = SOON+1-OLDLOOK
 ; Pages 1 and 2 hold the tile map, 7 rows of 28 each
 TILEMAP = $F900
 
 ROWS    = 14
 COLS    = 28
 MAPX    = 24                    ; first pixel of the map
-MAXGUARDS = 4
 SPRH    = 11                    ; sprite height
 
 ; Tiles
@@ -122,7 +147,7 @@ jackFlip ds 1                   ; 8 to draw him mirrored
 jackDir ds 1                    ; 0 facing right, 8 left
 jackCol ds 1
 jackRow ds 1
-jackDead ds 1                   ; counts down after he is caught; LEVELOVER = load a level
+jackDead ds 1                   ; counts down after he is caught; bit 7 = leave the level
 runAcc  ds 1
 climbAcc ds 1
 fireOld ds 1
@@ -132,7 +157,7 @@ digCol  ds 1
 digRow  ds 1
 edits   ds 1                    ; background edits waiting
 holeNow ds 1
-hold    ds 1                    ; nonzero stops all movement
+hold    ds 1                    ; nonzero stops all movement: WAITMOVE, PAUSED, or 1 in tests
 guards  ds 1                    ; how many guards this level has
 guardX  ds MAXGUARDS
 guardY  ds MAXGUARDS
@@ -164,7 +189,12 @@ stackGuard ds 1                 ; tests check that the stack never gets down to 
 varsEnd
 closedHole = saveS              ; which hole closed this frame, $FF for none
 DEADFRAMES = 60
-LEVELOVER = $80
+LEVELOVER = $80                 ; from here on: leave the level. He has lost a life
+FINISHED = $81                  ; climbed out
+RESTART = $82                   ; Reset was pressed
+QUIT    = $83                   ; Select was pressed
+WAITMOVE = 2                    ; in hold: the level starts with the first move
+PAUSED  = 8                     ; in hold: the colour switch
 ; Where the screen code goes at the end of each tile row: 15 return addresses.
 ; It pulls them off the stack with RTS, so this must end at $FF.
         org $E2

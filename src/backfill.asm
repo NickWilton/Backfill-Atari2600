@@ -4,14 +4,45 @@
         include "defs.asm"
         include "tiles.asm"
         include "rows.asm"
-TOPTIME = 48                    ; blank time above and below the picture, in 64-cycle steps
-BOTTIME = 41
+        include "bar.asm"
+TOPTIME = 45                    ; blank time above and below the picture, in 64-cycle steps
+BOTTIME = 43
+
+; Calls into another bank. Each piece sits at the same address in both banks, so the program carries
+; on in the other one straight after the switch.
+FARCALLS = $F7E0
+        mac farbetween          ; bank 0 -> 6
+        lda BANK+6
+        jsr Between
+        lda BANK+0
+        rts
+        endm
+        mac farplan             ; bank 2 -> 1
+        lda BANK+1
+        jsr PlanRows
+        lda BANK+2
+        rts
+        endm
+        mac farfetch            ; bank 0 -> 4 or 5: A = the level byte at ptr. X must be 0, Y the bank - 4
+        lda BANK+4,y
+        lda (ptr,x)
+        ldx BANK+0
+        rts
+        endm
+FarBetween = FARCALLS
+FarPlan    = FARCALLS
+FarFetch   = $F7F6              ; its RTS must not be at $F7FF: the 6502 also reads the byte after it, and
+                                ; reading $F800 changes the cartridge RAM
 
 ; ==== Bank 0: levels and the code that unpacks them =========================
         org 0
         rorg $F000
         include "levels.asm"
-        echo "bank 0 free:", $F800-*
+        echo "bank 0 free:", FARCALLS-*
+        ds FARCALLS-*,$EA
+        farbetween
+        ds FarFetch-*,$EA
+        farfetch
         ds $F800-*,$EA
         rend
 
@@ -24,7 +55,9 @@ BOTTIME = 41
         include "holes.asm"
         include "plan.asm"
         include "tables.inc"
-        echo "bank 1 free:", $F800-*
+        echo "bank 1 free:", FarPlan-*
+        ds FarPlan-*,$EA
+        farplan
         ds $F800-*,$EA
         rend
 
@@ -37,7 +70,9 @@ BOTTIME = 41
         rowfree G
         rowscans G,gRow,gCol,rOff,rCol
         include "tables2.inc"
-        echo "bank 2 free:", $F800-*
+        echo "bank 2 free:", FarPlan-*
+        ds FarPlan-*,$EA
+        farplan
         ds $F800-*,$EA
         rend
 
@@ -51,9 +86,36 @@ BOTTIME = 41
         ds $F800-*,$EA
         rend
 
-; ==== Banks 4-6: not used yet ===============================================
+; ==== Banks 4 and 5: twelve levels each =====================================
         org $2000
-        ds $3800-$2000,$EA
+        rorg $F000
+        include "levels1.inc"
+        ds FarFetch-*,$EA
+        farfetch
+        ds $F800-*,$EA
+        rend
+        org $2800
+        rorg $F000
+        include "levels2.inc"
+        ds FarFetch-*,$EA
+        farfetch
+        ds $F800-*,$EA
+        rend
+
+; ==== Bank 6: title, score, sound ===========================================
+        org $3000
+        rorg $F000
+        barkernel DrawLogo,Logo,30,1,LogoCol
+        barkernel DrawBar,HUD,10,0,0
+        ds $F100-*,$EA          ; the logo must start a page
+        include "front.inc"
+        include "front.asm"
+        include "sound.asm"
+        echo "bank 6 free:", FARCALLS-*
+        ds FARCALLS-*,$EA
+        farbetween
+        ds $F800-*,$EA
+        rend
 
 ; ==== Always present: the screen, sprite painting and the main loop =========
         org $3800
@@ -77,8 +139,7 @@ main    lda #2
         sta WSYNC
         sta VSYNC
         lda BANK+1
-        jsr PlaceJack           ; two of the three sync lines
-        lda #0
+        jsr PlaceJack           ; two of the three sync lines; returns with A = 0
         sta WSYNC
         sta VSYNC
         lda #TOPTIME
@@ -94,7 +155,9 @@ main    lda #2
         lda PAGE+0
         lda RAM1K               ; the picture
 waitTop lda INTIM
+        bmi .late               ; ran out of time: carry on at once and lose one line, not fifty
         bne waitTop
+.late
         sta WSYNC
         jsr DrawMap
         lda BANK+1
@@ -110,13 +173,14 @@ waitTop lda INTIM
         jsr GuardTick
         bit jackDead
         bmi load
-        lda BANK+1
-        jsr PlanRows
+        lda BANK+6              ; from here on, only as much as there is time for
+        jsr Tick
         lda BANK+3
         jsr GuardThink
 bottom  lda INTIM
+        bmi main
         bne bottom
-        jmp main
+        beq main
 
         echo "fixed bank free:", $FFE0-*
         ds $FFE0-*,$EA

@@ -14,16 +14,16 @@ def test_every_frame_is_262_scanlines():
         n = c.frame()
         assert n == 262, f'frame {f} took {n} scanlines'
 
-def test_layout_is_40_blank_184_visible_38_blank():
+def test_layout_is_38_blank_184_visible_40_blank():
     c = start(); c.frame(3)
-    assert [(v & 2, l) for a, v, l, k in c.pokes() if a == 0x01] == [(0, 40), (2, 224)], 'the 8 black lines under the status bar belong to the game logic'
+    assert [(v & 2, l) for a, v, l, k in c.pokes() if a == 0x01] == [(0, 38), (2, 222)], 'the black lines under the status bar belong to the game logic'
 
 def test_status_bar():
-    c = start(); s = c.screen(); top = 43 + 168 - c.lib.bf_startline()
+    c = start(); s = c.screen(); top = TOP + 168 - c.lib.bf_startline()
     want = []
     for r in range(5):
         line = bytearray(160)
-        for i, ch in enumerate('LV07 0750 X3'):
+        for i, ch in enumerate('L13 00000 X3'):
             for b in range(3):
                 if build_art.GLYPH[ch][r] & (4 >> b): line[56 + 4 * i + b] = 0x0C
         want += [bytes(line)] * 2

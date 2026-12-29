@@ -52,14 +52,22 @@ class Core:
     def joy(self, keys=''):
         self.lib.bf_joy(*(int(k in keys) for k in 'UDLRF'))
 
-    def switches(self, select=False, reset=False):
-        self.lib.bf_switches(int(select), int(reset))
+    def switches(self, select=False, reset=False, pause=False, hard=False):
+        """The console's switches. Pause is the colour switch, hard the left difficulty switch."""
+        self.lib.bf_switches(int(select), int(reset), int(pause), int(hard))
 
     def peek(self, name, i=0):
         return self.lib.bf_ram()[self.symbols[name] + i - 0x80]
 
     def poke(self, name, value, i=0):
         self.lib.bf_ram()[self.symbols[name] + i - 0x80] = value & 255
+
+    def peek3(self, name, i=0):
+        """A variable in page 3 of the cartridge's 256-byte RAM."""
+        return self.lib.bf_cartram()[1792 + (self.symbols[name] & 255) + i]
+
+    def poke3(self, name, value, i=0):
+        self.lib.bf_cartram()[1792 + (self.symbols[name] & 255) + i] = value & 255
 
     def cartram(self):
         return C.string_at(self.lib.bf_cartram(), 2048)
