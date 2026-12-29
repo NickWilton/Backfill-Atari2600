@@ -35,9 +35,10 @@ def sprite(lines, x, y, shape, colours, mirror=False):
             if b == '1': lines[y + k][MAPX + x + i] = colours[k]
 
 def picture(level, jack, guards):
-    """jack = (x, y, art, mirrored); guards = [(x, y, art)]"""
+    """jack = (x, y, art, mirrored); guards = [(x, y, art, carrying an ember)]"""
     lines = background(level)
-    for x, y, art in guards: sprite(lines, x, y, GUARD[art:art + 11], build_art.GUARD_COL)
+    for x, y, art, *ember in guards:
+        sprite(lines, x, y, GUARD[art:art + 11], build_art.EMBER_COL if ember and ember[0] else build_art.GUARD_COL)
     x, y, art, mirror = jack
     sprite(lines, x, y, JACK[art:art + 11], build_art.JACK_COL, mirror)
     return lines

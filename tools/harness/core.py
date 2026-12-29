@@ -54,7 +54,7 @@ class Core:
         self.lib.bf_ram()[self.symbols[name] + i - 0x80] = value & 255
 
     def cartram(self):
-        return bytes(self.lib.bf_cartram()[:2048])
+        return C.string_at(self.lib.bf_cartram(), 2048)
 
     def pokes(self):
         """Run one frame, returning every write to the video chip as (addr, value, line, clock)."""
@@ -66,7 +66,7 @@ class Core:
 
     def screen(self):
         """The picture as rows of 160 TIA colour values."""
-        h = self.lib.bf_height(); b = bytes(self.lib.bf_screen()[:W * h])
+        h = self.lib.bf_height(); b = C.string_at(self.lib.bf_screen(), W * h)
         return [b[y * W:(y + 1) * W] for y in range(h)]
 
 

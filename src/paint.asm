@@ -12,6 +12,7 @@ ClearShapes
         bne .wipe
         sta SHAPE0-W
         sta SHAPE1-W
+        lda BANK+0
         rts
 
 ; Stores ROWBUF as map row lRow, then returns to bank 0
@@ -49,53 +50,31 @@ StoreRow
         lda BANK+0
         rts
 
+; Note: a store to cartridge RAM must never cross a page. The 6502 reads the wrong page first, and
+; reading a write address changes it.
+;
+; Draws Jack and the guards where they are now. A sprite moves at most three lines a frame, so it is
+; enough to draw it and clear the lines it has just left. After a bigger jump the old one is
+; rubbed out first. oldJack and oldGuard remember what is on screen ($F0 or more: nothing).
+newY    = tmp+1
+moved   = tmp+2
         subroutine
-Paint   lda RAM1K
-        lda PAGE+3              ; the shapes
-        lda #157
-        sec
-        sbc oldJack
-        tax
-        ldy #SPRH-1
-        lda #0
-.wipe0  sta SHAPE0-W,x
-        inx
-        dey
-        bpl .wipe0
-        ldx guards
-        beq .noOld
-        dex
-.old    stx tmp
-        lda #157
-        sec
-        sbc oldGuard,x
-        tax
-        ldy #SPRH-1
-        lda #0
-.wipe1  sta SHAPE1-W,x
-        inx
-        dey
-        bpl .wipe1
-        ldx tmp
-        dex
-        bpl .old
-.noOld
-
+Paint   lda PAGE+3              ; the shapes
+        ldx #MAXGUARDS          ; oldGuard+4 is oldJack
+        lda jackY
+        jsr Moved
         lda #>JackArt
         sta ptr+1
-        lda jackArt
-        clc
-        adc #<JackArt
+        sta ptr2+1
+        lda jackArt             ; Jack's shapes don't cross a page
         sta ptr
-        bcc .nc0
-        inc ptr+1
-.nc0    lda jackY
-        sta oldJack
-        eor #$FF
-        clc
-        adc #158                ; 157 - y
-        tax
-        ldy #SPRH-1
+        jsr Index
+        bpl .shape0
+.up0    sta SHAPE0-W,x
+        inx
+        iny
+        bne .up0
+.shape0 ldy #SPRH-1
 .draw0  lda (ptr),y
         sta SHAPE0-W,x
         lda JackCol,y
@@ -103,37 +82,105 @@ Paint   lda RAM1K
         inx
         dey
         bpl .draw0
-
-        ldx guards
+        lda #0
+        ldy moved
+        beq .jackOk
+        bmi .jackOk
+.down0  sta SHAPE0-W,x
+        inx
+        dey
+        bne .down0
+.jackOk ldx guards
         beq .none
         dex
-.guard  stx tmp
-        lda #>GuardArt
-        sta ptr+1
+.guard  lda guardY,x
+        jsr Moved
+        cmp #$F0
+        bcs .gone               ; destroyed
+        lda #<GuardCol
+        ldy guardHas,x
+        bpl .plain
+        lda #<EmberCol
+.plain  sta ptr2
         lda guardArt,x
         clc
         adc #<GuardArt
         sta ptr
-        bcc .nc1
-        inc ptr+1
-.nc1    lda guardY,x
-        sta oldGuard,x
-        eor #$FF
-        clc
-        adc #158
-        tax
-        ldy #SPRH-1
+        jsr Index
+        bpl .shape1
+.up1    sta SHAPE1-W,x
+        inx
+        iny
+        bne .up1
+.shape1 ldy #SPRH-1
 .draw1  lda (ptr),y
         sta SHAPE1-W,x
-        lda GuardCol,y
+        lda (ptr2),y
         sta TINT1-W,x
         inx
         dey
         bpl .draw1
-        ldx tmp
+        lda #0
+        ldy moved
+        beq .gone
+        bmi .gone
+.down1  sta SHAPE1-W,x
+        inx
+        dey
+        bne .down1
+.gone   ldx tmp
         dex
         bpl .guard
 .none   lda PAGE+0
+        rts
+
+; Sprite X (4 = Jack) is going to line A -> how far it has moved, wiping it after a jump. Keeps A, X.
+Moved   stx tmp
+        sta newY
+        sec
+        sbc oldGuard,x
+        sta moved
+        clc
+        adc #3
+        cmp #7
+        bcc .near
+        ldy oldGuard,x
+        cpy #$F0
+        bcs .noOld
+        tya
+        eor #$FF
+        clc
+        adc #158                ; 157 - y
+        ldy #SPRH-1
+        cpx #MAXGUARDS
+        tax
+        lda #0
+.wipe   bcs .jack
+        sta SHAPE1-W,x
+        bcc .w
+.jack   sta SHAPE0-W,x
+.w      inx
+        dey
+        bpl .wipe
+        ldx tmp
+.noOld  lda #0
+        sta moved
+.near   lda newY
+        sta oldGuard,x
+        rts
+
+; X = picture memory index of the lowest line to touch: the bottom of the sprite, or, if it has moved
+; up, the bottom of where it was. Y = how far it has moved, with the N flag to match. A = 0.
+Index   lda moved
+        bmi .up
+        lda #0
+.up     clc
+        adc #157
+        sec
+        sbc newY
+        tax
+        lda #0
+        ldy moved
         rts
 
 ; Makes the queued background changes. Needs the 1 KB RAM and page 0.

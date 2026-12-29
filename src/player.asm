@@ -23,9 +23,11 @@ steps   = hudRow
 JackTick
         lda jackDead
         beq .alive
+        bmi .rts0
         dec jackDead
         bne .rts0
-        jmp JackStart
+        lda #LEVELOVER
+        sta jackDead
 .rts0   rts
 .alive  lda SWCHA
         eor #$FF
@@ -330,6 +332,27 @@ TryDig  lda offY
         tax
         lda Clear,x
         beq .no
+        ldx guards              ; nor under a guard, or one falling towards that space
+        beq .noGuard
+        dex
+.guard  lda digCol
+        asl
+        asl
+        sec
+        sbc guardX,x
+        clc
+        adc #3
+        cmp #7
+        bcs .nextG
+        lda jackRow
+        cmp guardLo,x
+        bcc .nextG
+        lda guardHi,x
+        cmp jackRow
+        bcs .no
+.nextG  dex
+        bpl .guard
+.noGuard
         lda PAGE+0
         ldx #MAXHOLES-1
 .slot   lda HOLET,x
@@ -385,20 +408,3 @@ DigTick dec digTime
 ; Which background pattern goes at each point of the dig, from the top down
 DigCourse .byte $FF,$FF,6,$FF,$FF,4,$FF,$FF,2,$FF,$FF,0
 
-        subroutine
-JackStart
-        lda startCol
-        asl
-        asl
-        sta jackX
-        ldx startRow
-        lda RowTop,x
-        sta jackY
-        lda #ART_STAND
-        sta jackArt
-        lda #0
-        sta jackDir
-        sta jackFlip
-        sta digTime
-        sta jackDead
-        rts

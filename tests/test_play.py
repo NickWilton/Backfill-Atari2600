@@ -4,11 +4,13 @@ import random
 from screen import *
 
 def test_no_sprite_ever_skips_a_frame():
-    c = start(); rnd = random.Random(7)
-    for f in range(4000):
+    part = int(os.environ.get('PART', 0)); c = start(); rnd = random.Random(7 + part); moved = set()
+    for f in range(1500):
         if f % 20 == 0: c.joy(''.join(k for k in 'UDLR' if rnd.random() < .45))
+        c.poke('jackDead', 0)                          # nobody dies in this test
         jack = (c.peek('jackX'), c.peek('jackY'), c.peek('jackArt'), c.peek('jackFlip') != 0)
-        guards = [(c.peek('guardX', i), c.peek('guardY', i), c.peek('guardArt', i)) for i in range(3)]
+        guards = guards_now(c); level = map_now(c); moved.update((i, g[:2]) for i, g in enumerate(guards))
         c.frame()
-        d = difference(seen(c), picture(LEVEL, jack, guards))
+        d = difference(seen(c), picture(level, jack, guards))
         assert not d, f'frame {f}, Jack {jack} guards {guards}: {d}'
+    assert len(moved) > 150, 'the guards hardly moved'

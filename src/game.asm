@@ -7,12 +7,14 @@ GameInit
 .holes  sta HOLET-WP,x
         dex
         bpl .holes
-        jmp JackStart
+        jmp PlanReset
 
         subroutine
 GameTick
         lda hold
         bne .paused
+        lda jackDead
+        bne .frozen
         jsr HoleTick
-        jsr JackTick
+.frozen jmp JackTick
 .paused rts

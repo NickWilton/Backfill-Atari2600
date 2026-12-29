@@ -1,0 +1,136 @@
+"""How the guards chase, fall into holes and carry embers."""
+from screen import *
+FLOOR = ['.' * 28, '#' * 28, '=' * 28]
+
+def catches(rows, jack, guard, limit):
+    s = Stage(rows, jack, [guard]); s.path = []
+    def done(): s.path.append(s.guard()); return s.caught
+    s.frames = s.until('', done, limit); return s
+
+def test_runs_along_the_floor_slower_than_jack():
+    s = catches(['.' * 28], (24, 0), (4, 0), 400)
+    a = next(i for i, p in enumerate(s.path) if p[0] >= 6); b = next(i for i, p in enumerate(s.path) if p[0] >= 16)
+    assert 125 <= b - a <= 145, f'ten tiles took {b - a} frames; Jack needs 100'
+
+def test_climbs_up_to_jack():
+    catches(['......', '##H###', '..H...', '..H...'], (5, 0), (0, 3), 300)
+
+def test_climbs_down_to_jack():
+    catches(['......', '##H###', '..H...', '..H...'], (5, 3), (0, 0), 300)
+
+def test_drops_off_a_ledge():
+    catches(['......', '###...', '......', '......'], (5, 3), (0, 0), 300)
+
+def test_crosses_a_rope():
+    s = catches(['..----..', '##....##', '........', '........'], (7, 0), (0, 0), 300)
+    assert {p[1] for p in s.path} == {0}, 'fell off the rope'
+
+def test_drops_from_a_rope_onto_jack():
+    catches(['.-----..', '#.......', '........', '........'], (4, 3), (0, 0), 400)
+
+def test_takes_a_detour_when_there_is_no_direct_way():
+    catches(['....................', '########....H#######', '............H.......', '###H###.....H.......',
+             '...H........H.......', '...H........H.......'], (16, 0), (1, 2), 1200)
+
+def test_goes_round_a_wall_on_the_same_floor():
+    catches(['..............', '..H####H......', '..H....H......', '..H..#.H......'], (6, 3), (0, 3), 900)
+
+def trap(s, col, limit=400):
+    """Jack digs at col, then waits for guard 0 to fall in."""
+    s.run('', 2); s.run('F', 1); s.until('', lambda: s.guard()[1] == 1 and s.state() == 'G_TRAPPED', limit)
+    assert s.guard() == (col, 1) and s.tile(col, 1) == PLUG
+
+def test_stuck_in_a_hole_for_three_seconds():
+    s = Stage(FLOOR, (10, 0), [(2, 0)]); s.run('L', 1); s.put(10, 0); trap(s, 9)
+    n = s.until('', lambda: s.guard()[1] < 1, 300); assert 175 <= n <= 190, n
+    s.until('', lambda: s.caught, 60)
+    s = Stage(FLOOR, (10, 0), [(2, 0)]); s.run('L', 1); s.put(10, 0); trap(s, 9); s.put(24, 0)
+    s.until('', lambda: s.guard() == (12, 0), 400); s.run('', 150); assert s.tile(9, 1) == STONE_, 'the hole should still refill'
+
+def test_jack_can_cross_a_trapped_guards_head():
+    s = Stage(FLOOR, (10, 0), [(2, 0)]); s.run('L', 1); s.put(10, 0); trap(s, 9)
+    s.until('L', lambda: s.at[0] <= 5, 80); assert s.at[1] == 0 and not s.caught
+
+def test_guards_can_cross_a_trapped_guards_head():
+    s = Stage(FLOOR, (10, 0), [(6, 0), (0, -3)]); s.put_guard(1, 0, -3, 'G_TRAPPED', 0xFE); s.run('L', 1); s.put(10, 0); trap(s, 9)
+    s.put_guard(1, 5, 0); s.until('', lambda: s.caught, 160); assert s.guard(1)[1] == 0
+
+def test_a_closing_hole_destroys_the_guard_who_returns_at_the_top():
+    s = Stage(FLOOR, (4, 0), [(19, 0)]); s.run('R', 1); s.put(4, 0); trap(s, 5)
+    s.until('', lambda: s.state() == 'G_GONE', 250); assert s.tile(5, 1) == STONE_
+    s.until('', lambda: s.state() != 'G_GONE', 300); assert s.guard()[1] + s.pad < 0.3, s.guard()
+    s.until('', lambda: s.caught, 900)
+
+def test_returning_waits_until_the_top_row_is_free():
+    rows = ['.' * 28, '=' * 27 + '.'] + ['.' * 28] * 9 + ['#' * 28, '=' * 28]
+    s = Stage(rows, (4, 10), [(14, 10), (10, 0)]); s.put_guard(1, 10, 0, 'G_TRAPPED', 0xFE)
+    s.put_guard(0, 14, 5, 'G_GONE', 5); s.c.poke('guardY', 255); s.c.poke('guardLo', 15); s.c.poke('guardHi', 15)
+    s.run('', 250); assert s.state() == 'G_GONE', 'came back into an occupied row'
+    s.put_guard(1, 2, 5, 'G_GONE', 0xFE); s.c.poke('guardY', 255, 1); s.c.poke('guardLo', 15, 1); s.c.poke('guardHi', 15, 1)
+    s.until('', lambda: s.state() != 'G_GONE', 300)
+
+def test_picks_up_one_ember_and_drops_it_when_trapped():
+    s = Stage(['..********' + '.' * 18, '#' * 28, '=' * 28], (16, 0), [(0, 0)]); s.run('L', 1); s.put(16, 0); s.run('', 2)
+    s.until('', lambda: s.c.peek('guardHas') > 127, 200); assert s.count(EMBER) == 7
+    s.until('', lambda: s.guard()[0] >= 10, 200); assert s.count(EMBER) == 7, 'carried two'
+    trap(s, 15); assert s.count(EMBER) == 8 and s.tile(15, 0) == EMBER and s.c.peek('guardHas') < 128
+    want = map_now(s.c); want[1 + s.pad] = '#' * 28; s.run('', 330)
+    s.put_guard(0, 27, 0, 'G_TRAPPED', 0xFE); assert read_tables(s.c) == tables(map_now(s.c)), 'the picture lost track of an ember'
+
+def test_a_destroyed_guard_keeps_an_ember_he_could_not_drop():
+    s = Stage(FLOOR, (4, 0), [(19, 0)]); s.run('R', 1); s.put(4, 0); trap(s, 5); s.c.poke('guardHas', 0x80)
+    s.until('', lambda: s.state() == 'G_GONE', 250); s.until('', lambda: s.state() != 'G_GONE', 300); assert s.c.peek('guardHas') > 127
+
+def test_jack_cannot_dig_under_a_guard():
+    s = Stage(FLOOR, (5, 0), [(6, 0)]); s.put_guard(0, 6, 0, 'G_TRAPPED', 0xFE); s.run('R', 1); s.put(5, 0)
+    s.run('', 2); s.run('F', 20); assert s.tile(6, 1) == STONE_
+
+def test_waits_on_the_ladder_until_the_lower_floor_is_free():
+    rows = ['.' * 28, '###H' + '#' * 24, '...H..#....#...#' + '.' * 12]
+    s = Stage(rows, (13, 2), [(8, 2), (25, 0)]); s.run('', 700)
+    assert s.guard(0) == (10, 2), f'should wait as near Jack as he can: {s.guard(0)}'
+    assert s.guard(1) == (3, 1), s.guard(1)
+    s.put_guard(0, 8, 2, 'G_GONE', 0xFE); s.c.poke('guardY', 0xF0); s.c.poke('guardLo', 15); s.c.poke('guardHi', 15)
+    s.until('', lambda: s.guard(1)[1] == 2, 60)
+
+def test_shadows_jack_from_above_when_there_is_no_way_down():
+    s = Stage(['.' * 28, '=' * 28, '.' * 28], (20, 2), [(3, 0)]); s.run('', 300); assert s.guard() == (20, 0), s.guard()
+
+def test_standing_next_to_a_guard_is_safe_and_touching_is_not():
+    for dx, dy, want in ((4, 0, False), (3, 0, False), (2, 0, True), (0, 12, False), (0, 8, False), (0, 7, True), (-2, 0, True), (-3, 0, False)):
+        s = Stage(FLOOR, (10, 0), [(20, 0)]); s.put_guard(0, 20, 0, 'G_TRAPPED', 0xFE)
+        s.c.poke('guardX', 40 + dx); s.c.poke('guardY', s.pad * 12 + dy); s.run('', 1); assert s.caught == want, (dx, dy)
+
+def test_a_stuck_guard_does_not_stop_the_others_thinking():
+    s = Stage(FLOOR, (10, 0), [(6, 0), (0, -3)])       # guard 1 can't come down: the floor below is taken
+    s.until('', lambda: s.caught, 80); assert s.guard(1) == (0, -3)
+
+# ---- embers, the exit and restarting -----------------------------------------
+def test_jack_collects_embers():
+    s = Stage(['..*.*...'], (0, 0)); assert s.c.peek('embers') == 2; s.until('R', lambda: s.at == (3, 0)); s.run('', 2)
+    assert s.c.peek('embers') == 1 and s.tile(2, 0) == EMPTY and read_tables(s.c) == tables(map_now(s.c))
+
+EXIT_ROWS = ['........^...'] * 12 + ['.....*..H...']
+def test_the_last_ember_reveals_the_exit_and_climbing_out_ends_the_level():
+    s = Stage(EXIT_ROWS, (3, 12)); s.run('U', 30); assert s.count(LADDER) == 1
+    s.until('R', lambda: s.at == (8, 12)); s.run('', 20); assert s.count(LADDER) == 13 and s.count(EXIT) == 0
+    assert read_tables(s.c) == tables(map_now(s.c))
+    s.until('U', lambda: map_now(s.c) == LEVEL, 250); assert not s.caught
+
+def exit_or_caught(embers, rows=EXIT_ROWS):
+    s = Stage(rows, (3, 12), [(20, 12)]); s.put_guard(0, 20, 12, 'G_TRAPPED', 0xFE)
+    if not embers: s.until('R', lambda: s.at == (8, 12)); s.run('', 20)
+    return s
+
+def test_reaching_the_exit_beats_being_touched_in_the_same_frame():
+    s = exit_or_caught(0); s.put(8, 0); s.put_guard(0, 8, 0, 'G_TRAPPED', 0xFE); s.run('U', 1); assert not s.caught
+    s.until('', lambda: map_now(s.c) == LEVEL, 30)
+
+def test_being_touched_beats_collecting_the_last_ember_in_the_same_frame():
+    s = exit_or_caught(1); s.put(5, 12); s.put_guard(0, 5, 12, 'G_TRAPPED', 0xFE); s.run('', 1); assert s.caught
+    s.run('', 5); assert s.count(LADDER) == 1, 'the exit opened for a caught Jack'
+
+def test_being_caught_restarts_the_level_without_a_screen_roll():
+    s = Stage(FLOOR, (10, 0), [(12, 0)]); s.until('', lambda: s.caught, 100); s.run('R', 100); c = s.c
+    assert map_now(c) == LEVEL and c.peek('jackDead') == 0 and c.peek('guards') == 3 and c.peek('embers') == ''.join(LEVEL).count('*')
+

@@ -14,9 +14,9 @@ def test_every_frame_is_262_scanlines():
         n = c.frame()
         assert n == 262, f'frame {f} took {n} scanlines'
 
-def test_layout_is_40_blank_192_visible_30_blank():
+def test_layout_is_40_blank_184_visible_38_blank():
     c = start(); c.frame(3)
-    assert [(v & 2, l) for a, v, l, k in c.pokes() if a == 0x01] == [(0, 40), (2, 232)]
+    assert [(v & 2, l) for a, v, l, k in c.pokes() if a == 0x01] == [(0, 40), (2, 224)], 'the 8 black lines under the status bar belong to the game logic'
 
 def test_status_bar():
     c = start(); s = c.screen(); top = 43 + 168 - c.lib.bf_startline()

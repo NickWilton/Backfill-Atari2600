@@ -20,6 +20,14 @@ def seen(c):
     """The 168 map lines Stella actually drew."""
     top = TOP - c.lib.bf_startline(); return c.screen()[top:top + 168]
 
+def guards_now(c):
+    return [(c.peek('guardX', i), c.peek('guardY', i), c.peek('guardArt', i), c.peek('guardHas', i) > 127)
+            for i in range(c.peek('guards')) if c.peek('guardY', i) < 240]
+
+def map_now(c):
+    """The map as it should look, from the game's own tiles."""
+    t = ''.join('.#=H-*~^..'[v] for v in tiles_now(c)); return [t[r * 28:r * 28 + 28] for r in range(14)]
+
 def difference(got, want):
     for y, (a, b) in enumerate(zip(got, want)):
         if bytes(a) != bytes(b):
@@ -27,7 +35,7 @@ def difference(got, want):
             return f'line {y} (row {y // 12} line {y % 12}) pixel {x}: drew ${a[x]:02X}, expected ${b[x]:02X}'
 
 # ---- building situations for the rules tests ---------------------------------
-EMPTY, STONE_, BED, LADDER, ROPE, EMBER, FALSE, EXIT, HOLE = range(9)
+EMPTY, STONE_, BED, LADDER, ROPE, EMBER, FALSE, EXIT, HOLE, PLUG = range(10)      # PLUG: a hole with a guard in it
 PATTERN = [0, 1, 2, 2, 3, 4, 4, 5, 6, 6, 3]              # background pattern used by lines 0-10
 
 def _slot(col):
@@ -55,7 +63,10 @@ def read_tables(c):
     return [[[m[_table_at(p, q) + 13 - r] for r in range(14)] for q in range(4)] for p in range(7)]
 
 def tile(c, col, row):
-    return c.cartram()[1024 + 256 * (1 + row // 7) + (row % 7) * 28 + col]
+    return c.lib.bf_cartram()[1024 + 256 * (1 + row // 7) + (row % 7) * 28 + col]
+
+def tiles_now(c):
+    m = c.cartram(); return m[1280:1476] + m[1536:1732]
 
 class Stage:
     """A running game with a custom map and Jack on a chosen tile. Short maps are padded with
@@ -71,12 +82,26 @@ class Stage:
             for q, vals in enumerate(regs):
                 for r, v in enumerate(vals): m[_table_at(p, q) + 13 - r] = v
         c.poke('guards', len(guards))
-        for i, (gc, gr) in enumerate(guards):
-            c.poke('guardX', gc * 4, i); c.poke('guardY', (gr + self.pad) * 12, i)
-        self.put(*jack); self.run('', 3)
+        for i, (gc, gr) in enumerate(guards): self.put_guard(i, gc, gr)
+        c.poke('embers', self.count(EMBER))
+        ex = [(r, col) for r in range(14) for col in range(28) if self.level[r][col] == '^']
+        c.poke('exitRow', max(ex)[0] if ex else 255); c.poke('exitCol', max(ex)[1] if ex else 255)
+        self.put(*jack); c.frame(3)            # moving every sprite at once may cost a long frame
 
     def put(self, col, row):
         self.c.poke('jackX', col * 4); self.c.poke('jackY', (row + self.pad) * 12)
+
+    def put_guard(self, i, col, row, state='G_ARRIVED', time=0xFF):
+        c = self.c; r = row + self.pad
+        for n, v in dict(guardX=col * 4, guardY=r * 12, guardLo=r, guardHi=r, guardState=c.symbols[state], guardPlan=time, guardHas=0).items(): c.poke(n, v, i)
+
+    def guard(self, i=0):
+        c = self.c; return c.peek('guardX', i) / 4, c.peek('guardY', i) / 12 - self.pad
+    def state(self, i=0):
+        return next(n for n in ('G_ARRIVED', 'G_READY', 'G_UP', 'G_DOWN', 'G_LEFT', 'G_RIGHT', 'G_FALL', 'G_TRAPPED', 'G_CLIMBOUT', 'G_WANTOUT', 'G_ATTOP', 'G_GONE') if self.c.symbols[n] == self.c.peek('guardState', i))
+    def count(self, kind):
+        return tiles_now(self.c).count(kind)
+    caught = property(lambda s: 0 < s.c.peek('jackDead') < 128)
 
     def run(self, keys, frames):
         self.c.joy(keys)

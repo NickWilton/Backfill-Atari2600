@@ -83,6 +83,9 @@ void bf_switches(int select, int reset) {
 
 int bf_pc() { return st->osystem().console().system().m6502().PC; }
 void bf_step() { tia().updateScanlineByStep(); }
+void bf_input() { st->updateInput(); }              // bf_frame does this itself; bf_step doesn't
+// CPU cycles since VSYNC
+int bf_cycle() { return int(tia().scanlines()) * 76 + int(tia().clocksThisLine()) / 3; }
 
 uint8_t* bf_ram() { return const_cast<uint8_t*>(st->osystem().console().system().m6532().getRAM()); }
 uint8_t* bf_cartram() { return static_cast<CartridgeE7&>(st->osystem().console().cartridge()).myRAM.data(); }

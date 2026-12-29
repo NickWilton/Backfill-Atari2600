@@ -13,6 +13,7 @@ GUARD = {
  'Step1': '..#.. .###. ##### ##..# ##### .###. ##### ##### .###. ..#.. .###.'}
 JACK_COL = [0xAE] * 3 + [0x0E] * 5 + [0xBE] * 3
 GUARD_COL = [0x0E] + [0x5E] * 3 + [0x58] * 4 + [0x54] * 3
+EMBER_COL = [0x2E] + [0x5E] * 3 + [0x2A] * 4 + [0x54] * 3        # his boiler glows when he carries an ember
 GLYPH = {'0': [7,5,5,5,7], '1': [2,6,2,2,7], '2': [7,1,7,4,7], '3': [7,1,3,1,7], '4': [5,5,7,1,1], '5': [7,4,7,1,7],
          '6': [7,4,7,5,7], '7': [7,1,2,2,2], '8': [7,5,7,5,7], '9': [7,5,7,1,7], 'L': [4,4,4,4,7], 'V': [5,5,5,5,2],
          'X': [5,5,2,5,5], ' ': [0,0,0,0,0]}
@@ -42,9 +43,9 @@ def byte(f, name, data):
 if __name__ == '__main__':
     os.makedirs(os.path.join(ROOT, 'build'), exist_ok=True)
     with open(os.path.join(ROOT, 'build/art.inc'), 'w') as f:
-        # Order must match JackArt, GuardArt, JackCol, GuardCol in defs.asm
+        # Order must match JackArt, GuardArt, JackCol, GuardCol, EmberCol in defs.asm
         byte(f, 'ArtRom', [b for s in JACK.values() for b in rows(s)]
-             + [b for m in (False, True) for s in GUARD.values() for b in rows(s, m)] + JACK_COL + GUARD_COL)
+             + [b for m in (False, True) for s in GUARD.values() for b in rows(s, m)] + JACK_COL + GUARD_COL + EMBER_COL)
         text = 'LV07 0750 X3'
         cols = [[(GLYPH[text[c * 2]][r // 2] << 5 | GLYPH[text[c * 2 + 1]][r // 2] << 1) for r in range(9, -1, -1)] for c in range(6)]
         byte(f, 'HudTest', [b for c in cols for b in c])
@@ -54,4 +55,6 @@ if __name__ == '__main__':
         byte(f, 'RowOf', [y // 12 for y in range(168)])
         byte(f, 'RowPart', [y % 12 for y in range(168)])
         at = [0xF400 + (n // 6) * 256 + 172 + 14 * (n % 6) if n < 24 else 0xF900 + 14 * (n - 24) for n in range(28)]
-        byte(f, 'PatLo', [v & 255 for v in at]); byte(f, 'PatHi', [v >> 8 for v in at])   # as PFTAB in defs.asm
+        byte(f, 'APatLo', [v & 255 for v in at]); byte(f, 'APatHi', [v >> 8 for v in at])   # as PFTAB in defs.asm
+    with open(os.path.join(ROOT, 'build/tables2.inc'), 'w') as f:
+        byte(f, 'GPatLo', [v & 255 for v in at]); byte(f, 'GPatHi', [v >> 8 for v in at])

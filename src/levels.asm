@@ -27,7 +27,22 @@ lCell   = tmp+6                 ; index into the tile map page
 
 ; Copies the sprite shapes and status bar into cartridge RAM, once at power-on
         subroutine
-PowerOn lda PAGE+3
+PowerOn lda #0
+        tax
+.chip   sta $00,x               ; the video chip
+        inx
+        cpx #$2D
+        bne .chip
+        ldx #varsEnd-$80
+.vars   sta $80-1,x
+        dex
+        bne .vars
+        lda #2
+        sta VBLANK
+        lda #1
+        sta CTRLPF              ; mirrored background
+        sta TIM64T
+        lda PAGE+3
         ldx #ARTSIZE-1
 .shape  lda ArtRom,x
         sta JackArt-WP,x
@@ -52,7 +67,26 @@ LoadLevel
         sta lRow
         sta lBits
         sta lCell
-.row    lda PAGE+0
+        sta embers
+        sta jackDead
+        sta jackDir
+        sta jackFlip
+        sta digTime
+        sta edits
+        lda #ART_STAND
+        sta jackArt
+        lda #$FF
+        sta exitCol
+        sta exitRow
+        sta tRow
+        ldx #MAXGUARDS
+.blank  sta oldGuard,x          ; nothing drawn yet, Jack included
+        dex
+        bpl .blank
+        jsr BlackFrame
+        jsr ClearShapes
+.row    jsr BlackFrame
+        lda PAGE+0
         lda #0
         ldx #27
         stx lCol
@@ -69,6 +103,17 @@ LoadLevel
         sta TILEMAP-WP,x
         inc lCell
         ldx PAGE+0
+        cmp #T_EMBER
+        bne .notEmber
+        inc embers
+.notEmber
+        cmp #T_EXIT
+        bne .notExit
+        ldx lCol
+        stx exitCol
+        ldx lRow
+        stx exitRow
+.notExit
         tax
         lda TileLines,x
         sta lMask
@@ -102,10 +147,14 @@ LoadLevel
         bne .row
         ldy #0                  ; after the map: Jack's tile, then up to four guards
         lda (ptr),y
-        sta startCol
+        asl
+        asl
+        sta jackX
         iny
         lda (ptr),y
-        sta startRow
+        tax
+        lda LineOf,x
+        sta jackY
         iny
         ldx #0
 .guard  lda (ptr),y
@@ -115,16 +164,43 @@ LoadLevel
         sta guardX,x
         iny
         lda (ptr),y
+        sta guardLo,x
+        sta guardHi,x
         sty tmp
         tay
         lda LineOf,y
         sta guardY,x
+        lda #0
+        sta guardState,x        ; G_ARRIVED
+        sta guardHas,x
+        sta guardArt,x
+        lda #$FF
+        sta guardPlan,x
         ldy tmp
         iny
         inx
         cpx #MAXGUARDS
         bne .guard
 .last   stx guards
+        rts
+
+; Waits for the end of the last frame and starts a new one with nothing in it
+        subroutine
+BlackFrame
+        lda INTIM
+        bne BlackFrame
+        lda #2
+        sta WSYNC
+        sta VSYNC
+        sta WSYNC
+        sta WSYNC
+        lda #0
+        sta WSYNC
+        sta VSYNC
+        sta WSYNC
+        sta WSYNC
+        lda #20
+        sta TIM1024T
         rts
 LineOf  .byte 0,12,24,36,48,60,72,84,96,108,120,132,144,156
 

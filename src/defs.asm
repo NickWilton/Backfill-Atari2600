@@ -30,6 +30,7 @@ SWCHB   = $0282
 INPT4   = $0C
 INTIM   = $0284
 TIM64T  = $0296
+TIM1024T = $0297
 
 ; ---- E7 cartridge ---------------------------------------------------------
 ; $F000-F7FF: ROM bank 0-6, or the 1 KB RAM (write at $F000, read at $F400)
@@ -65,12 +66,14 @@ EDLO    = HOLET+MAXHOLES        ; waiting background edits: address, AND, OR
 EDHI    = EDLO+MAXEDITS
 EDAND   = EDHI+MAXEDITS
 EDOR    = EDAND+MAXEDITS
+PLANNED = EDOR+MAXEDITS         ; the row each guard's sprite move is planned on
 ; Page 3 holds the sprite shapes and their colours, copied from ROM at power-on
 JackArt  = $F900
 GuardArt = JackArt+66
 JackCol  = GuardArt+44
 GuardCol = JackCol+11
-ARTSIZE  = 132
+EmberCol = GuardCol+11          ; guards carrying an ember
+ARTSIZE  = 143
 ; Pages 1 and 2 hold the tile map, 7 rows of 28 each
 TILEMAP = $F900
 
@@ -90,6 +93,7 @@ T_EMBER = 5
 T_FALSE = 6
 T_EXIT  = 7                     ; the exit ladder, hidden until every ember is collected
 T_HOLE  = 8
+T_PLUG  = 9                     ; a hole with a guard in it: Jack can walk over him
 
 CREAM   = $2E
 CLAY1   = $36
@@ -114,7 +118,7 @@ jackFlip ds 1                   ; 8 to draw him mirrored
 jackDir ds 1                    ; 0 facing right, 8 left
 jackCol ds 1
 jackRow ds 1
-jackDead ds 1                   ; counts down after he is caught
+jackDead ds 1                   ; counts down after he is caught; LEVELOVER = load a level
 runAcc  ds 1
 climbAcc ds 1
 fireOld ds 1
@@ -122,8 +126,6 @@ digTime ds 1                    ; counts down while he digs
 digSide ds 1
 digCol  ds 1
 digRow  ds 1
-startCol ds 1
-startRow ds 1
 edits   ds 1                    ; background edits waiting
 holeNow ds 1
 hold    ds 1                    ; nonzero stops all movement
@@ -132,8 +134,33 @@ guardX  ds MAXGUARDS
 guardY  ds MAXGUARDS
 guardArt ds MAXGUARDS           ; offset into GuardArt
 oldGuard ds MAXGUARDS           ; where each sprite was last drawn
-oldJack ds 1
+oldJack ds 1                    ; (must follow oldGuard)
+guardLo ds MAXGUARDS            ; the rows he owns, first and last
+guardHi ds MAXGUARDS
+guardState ds MAXGUARDS
+guardPlan ds MAXGUARDS          ; where he is heading (see guards.asm)
+guardTime = guardPlan           ; or, stuck in a hole or destroyed, how much longer
+guardHas ds MAXGUARDS
+gRunAcc ds 1
+gClimbAcc ds 1
+embers  ds 1                    ; how many Jack still needs
+exitCol ds 1                    ; $FF if the level has none
+exitRow ds 1                    ; next exit ladder tile to appear, $FF when it is all there
+tWho    ds 1                    ; the guard being thought about
+tRow    ds 1                    ; $FF = nobody
+tStart  ds 1                    ; where the look along the row began
+tCol    ds 1                    ; where it has got to
+tEnd    ds 1                    ; leftmost column he can reach, $FF until known
+tBest   ds 1                    ; cheapest way towards Jack, and the plan for it
+tBestPlan ds 1
+tAlt    ds 1                    ; cheapest detour
+tAltPlan ds 1
+spare   ds 1                    ; timer steps that guard decisions must leave unused
+stackGuard ds 1                 ; tests check that the stack never gets down to here
 varsEnd
+closedHole = saveS              ; which hole closed this frame, $FF for none
+DEADFRAMES = 60
+LEVELOVER = $80
 ; Where the screen code goes at the end of each tile row: 15 return addresses.
 ; It pulls them off the stack with RTS, so this must end at $FF.
         org $E2
