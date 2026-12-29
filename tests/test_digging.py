@@ -83,11 +83,11 @@ def test_neighbouring_holes_refill_separately():
     s.run('', 400); background_is_whole(s)
 
 def test_many_holes_at_once():
-    """Dig as fast as possible along a floor: twelve holes fit, a thirteenth is refused cleanly,
+    """Dig as fast as possible, backing away from each hole: twelve fit, a thirteenth is refused,
     no frame runs long, and everything refills."""
-    s = Stage(['.' * 28, '#' * 28, '.' * 28], (26, 0)); s.run('L', 1); most = 0
-    for i in range(24):                 # digs ahead of him, then is moved back a tile, over and over
-        s.put(26 - i, 0); s.run('', 1); s.run('F', 1); s.run('', s.c.symbols['DIGFRAMES'] + 1)
-        most = max(most, sum(s.tile(c, 1) == HOLE for c in range(28)))
-    assert most == 12, most
+    s = Stage(['.' * 28, '#' * 28, '.' * 28], (1, 0)); s.run('L', 1); open_holes = []
+    for col in range(1, 17):
+        s.put(col, 0); s.run('', 1); s.run('F', 1); s.run('', s.c.symbols['DIGFRAMES'] + 1)
+        open_holes.append(sum(s.tile(c, 1) == HOLE for c in range(28)))
+    assert open_holes == list(range(1, 13)) + [12] * 4, open_holes
     s.put(27, 0); s.run('', 420); background_is_whole(s)
