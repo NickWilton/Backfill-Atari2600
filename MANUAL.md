@@ -50,7 +50,7 @@ Stokers and Hotheads pick up embers they walk over, one each, and drop them when
 
 ## Scoring
 
-An ember is worth 50 points, a destroyed Stoker 100, a finished level 500. You start with three lives and get another every four levels, up to nine. After level 24 it all begins again with faster Stokers. The title shows your last score and the best one (HI) in turn. The best is forgotten when you switch the console off.
+An ember is worth 50 points, a destroyed Stoker 100, a finished level 500. You start with three lives and get another every four levels, up to nine. Finish level 24 and the boiler goes out at last. Enjoy the view, then press Fire: it all begins again with faster Stokers, and you keep your score. The title shows your last score and the best one (HI) in turn. The best is forgotten when you switch the console off.
 
 ## Hardware
 

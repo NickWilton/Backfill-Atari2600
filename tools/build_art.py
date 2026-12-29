@@ -20,6 +20,9 @@ GUARD_COL, EMBER_COL = TINTS[0]
 GLYPH = {'0': [7,5,5,5,7], '1': [2,6,2,2,7], '2': [7,1,7,4,7], '3': [7,1,3,1,7], '4': [5,5,7,1,1], '5': [7,4,7,1,7],
          '6': [7,4,7,5,7], '7': [7,1,2,2,2], '8': [7,5,7,5,7], '9': [7,5,7,1,7], 'L': [4,4,4,4,7], 'V': [5,5,5,5,2],
          'X': [5,5,2,5,5], 'H': [5,5,7,5,5], 'I': [7,2,2,2,7], ' ': [0,0,0,0,0]}
+# What the status bar says after level 24
+LETTERS = {'Y': [5,5,2,2,2], 'O': [7,5,5,5,7], 'U': [5,5,5,5,7], 'D': [6,5,5,5,6], 'T': [7,2,2,2,2], '!': [2,2,2,0,2], **GLYPH}
+MESSAGE = [('..' + ''.join(f'{LETTERS[ch][r]:03b}.' for ch in 'YOU DID IT!') + '..').replace('1', '#').replace('0', '.') for r in range(5)]
 LOGO = {
  'B': '####. ##.## ##.## ##.## ####. ##.## ##.## ##.## ##.## ####.',
  'A': '.###. ##.## ##.## ##.## ##### ##.## ##.## ##.## ##.## ##.##',
@@ -105,6 +108,8 @@ if __name__ == '__main__':
         glyphs = [GLYPH[ch][::-1] for ch in '0123456789LX HI']
         byte(f, 'Times5', [5 * i for i in range(15)])
         byte(f, 'GlyphL', [v << 5 for g in glyphs for v in g]); byte(f, 'GlyphR', [v << 1 for g in glyphs for v in g])
+    with open(os.path.join(OUT, 'ending.inc'), 'w') as f:           # bank 5: six columns, bottom line first
+        byte(f, 'Message', [int(row[8 * c:8 * c + 8].replace('#', '1').replace('.', '0'), 2) for c in range(6) for row in MESSAGE[::-1]])
     flat = lambda rows: [v for r in rows for v in r]
     with open(os.path.join(OUT, 'scene.inc'), 'w') as f:            # bank 3
         byte(f, 'SceneCol', flat(cols[1:])); byte(f, 'ScenePF1', flat(pf[0][1:])); byte(f, 'ScenePF2', flat(pf[1][1:]))

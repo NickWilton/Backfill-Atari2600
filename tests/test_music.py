@@ -1,7 +1,7 @@
 """The theme: always there, in tune, in time, and out of the way of the effects."""
 import math
 from screen import *
-from test_game import AUDC0, AUDV0, AUDV1, boot, game, frames, until, waiting, press, finish
+from test_game import AUDC0, AUDV0, AUDV1, boot, game, frames, until, waiting, press, finish, ending
 
 AUDC1, AUDF0, AUDF1 = 0x16, 0x17, 0x18
 STEP = 8                                 # frames
@@ -84,6 +84,9 @@ def quiet_frames(sounds):
     gap = worst = 0
     for bass, melody in sounds: gap = 0 if bass[2] or melody[2] else gap + 1; worst = max(worst, gap)
     return worst
+
+def test_the_theme_plays_through_the_ending():
+    c = ending(); frames(c, 10); assert longest_gap(listen(c, 900), 1) < 20, 'gap in the ending'
 
 def test_the_theme_plays_on_from_the_title_into_the_level():
     c = boot(); c.frame(300); steps = []

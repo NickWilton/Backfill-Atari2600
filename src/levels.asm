@@ -74,6 +74,12 @@ PowerOn lda #0
         lda #FIRSTLEVEL-1
         sta START-WP
         endif
+        ifconst ENDING          ; make play ENDING=1: as if level 24 had just been finished
+        lda #LEVELS-1
+        sta LEVEL-WP
+        lda #FINISHED
+        sta jackDead
+        endif
         ldx #11
 .text   lda FirstText,x
         sta TEXT-WP,x

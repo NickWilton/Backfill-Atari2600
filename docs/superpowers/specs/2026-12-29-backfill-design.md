@@ -206,6 +206,8 @@ Code layout, table placement, how guards choose routes, exact speeds and timings
 
 **The title (Nick asked for a new one with more kinds of Stoker, after step 10; the scene is a call):** a slice of the boilerworks in the game's own bricks, ladders and embers. At the top Jack digs, watches and cheers while the bricks close over a Stoker. Below, a Hothead, a Watchman and a Heavy walk up and down a floor each, each at his own speed. The Hothead carries an ember on the way back.
 
+**The ending (Nick, after step 10; the details are calls):** after level 24 the title's scene comes back with the last hole closed and Jack cheering. The boiler goes out: darkness climbs the floors line by line in about five seconds, and each Stoker grinds to a halt and turns cold and grey when it reaches him. Then "YOU DID IT!" takes turns with the score in the status bar. Fire goes on to level 1 with faster Stokers and the score kept, but not before the scene is over; Reset and Select work as in the game. `make play ENDING=1` shows it straight away.
+
 ## Open question
 
 What real hardware will this be tested on, if any? It doesn't change the design, but it decides how the final cartridge gets made.

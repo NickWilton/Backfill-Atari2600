@@ -21,6 +21,7 @@ def test_recorded_solutions_finish_every_level():
                 top, bottom = c.done_at(); assert top <= LATEST[0] and bottom <= LATEST[1], f'{where}: too close to the limit: {top, bottom}'
         assert c.peek('jackDead') == c.symbols['FINISHED'], f'level {level}: not finished, {c.peek("embers")} embers left, Jack at {c.peek("jackX") / 4, c.peek("jackY") / 12}'
         loops = c.peek3('LOOPS'); c.joy(); c.frame(200)
+        if level == 24: assert c.peek3('LEVEL') == 23, 'no ending'; c.frame(700); c.joy('F'); c.frame(5); c.joy(); c.frame(100)      # it waits for Fire
         assert (c.peek3('LEVEL'), c.peek3('LOOPS')) == (level % 24, loops + level // 24), f'level {level} did not lead to the next one'     # after 24 it starts over, faster
         assert c.lib.bf_wrong_port() == 0, f'level {level}: {c.lib.bf_wrong_port()} uses of the cartridge memory through the wrong address'
 

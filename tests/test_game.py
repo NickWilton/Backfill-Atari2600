@@ -18,11 +18,15 @@ def on_title(c): return c.peek3('TITLE') != 0
 def boot(): c = Core(); c.frame(10); return c
 def game(level=1):
     c = boot(); c.poke3('START', level - 1); press(c, reset=True); until(c, lambda: waiting(c)); return c
-def finish(c):
+def climb_out(c):
     """Put Jack at the top of the open exit and let him climb out."""
     c.poke('hold', 0); c.poke('embers', 0); c.poke('exitCol', 0); c.poke('exitRow', 255); c.poke('guards', 0)
     c.lib.bf_cartram()[1280] = LADDER; c.poke('jackX', 0); c.poke('jackY', 0); c.joy('U')
-    until(c, lambda: c.peek('jackDead') > 127, 5); c.joy(); frames(c); until(c, lambda: waiting(c))
+    until(c, lambda: c.peek('jackDead') > 127, 5); c.joy(); frames(c)
+def finish(c):
+    last = c.peek3('LEVEL') == 23; climb_out(c)
+    if last: until(c, lambda: c.peek('jackDead') == 0); frames(c, 600); c.joy('F'); frames(c, 8); c.joy()       # the ending waits for Fire
+    until(c, lambda: waiting(c))
 def lose(c):
     c.poke('hold', 0); c.poke('jackDead', 3); until(c, lambda: waiting(c) or on_title(c))
 def shown(c):
@@ -209,6 +213,49 @@ def test_jack_waves_until_the_first_move():
         c = game(1); frames(c, 20); c.joy(keys); frames(c, 3); c.joy(); frames(c, 30); seen_ = set()
         for _ in range(60): frames(c); seen_.add(c.peek('jackArt'))
         assert up not in seen_, f'still waving after {keys}'
+
+def ending():
+    """Level 24 finished, its tune over, and the ending on the screen."""
+    c = game(24); climb_out(c); until(c, lambda: c.peek('jackDead') == 0); frames(c, 2); assert c.peek3('LEVEL') == 23, 'no ending'; return c
+def bar(c):
+    top = TOP + 168 - c.lib.bf_startline(); rows = [[v > 0 for v in r[56:104]] for r in c.screen()[top:top + 13]]; first = next(i for i, r in enumerate(rows) if any(r)); return rows[first:first + 10:2]
+
+def test_after_level_24_the_boiler_goes_out_and_the_stokers_stop_floor_by_floor():
+    c = ending(); stopped = {}; was = {}; poses = set(); crushes = 0; noisy = False; tints = {k: tuple(build_art.TINTS[k][0]) for k in (HOTHEAD, WATCHMAN, HEAVY)}; cold = tints[HEAVY]
+    for f in range(900):
+        rows = c.screen(); (x, y, pose), = seen(rows, JACKS, build_art.JACK_COL); poses.add(pose); floor = y + 11
+        assert all(rows[floor + 1 + l][74:86] in (bytes([rows[floor + 1 + l][40]]) * 12, bytes(12)) for l in range(11)), 'the last hole is closed'
+        looks = {*tints.values(), tuple(build_art.TINTS[HOTHEAD][1])} if f < 60 else {cold} if f > 800 else set()
+        if looks: assert len([at for t in looks for at in seen(rows[floor + 12:], GUARDS, t)]) == 3, f'frame {f}: a Stoker on every floor'
+        for i, k in enumerate((HOTHEAD, WATCHMAN, HEAVY)):
+            at = c.peek('scPhase', i)
+            if was.get(k) != at: stopped[k] = f; was[k] = at
+        now = c.symbols['SND_CRUSH'] <= c.peek3('SNDPOS') < c.symbols['SND_EXIT']; crushes += now and not noisy; noisy = now
+        lit = {v for r in rows[floor + 13:floor + 13 + 72] for v in r if v > 15}
+        if f < 60: assert len(lit) > 8, f'frame {f}: too dark already'
+        if f > 800: assert not lit, f'frame {f}: should be cold and grey: {lit}'
+        frames(c)
+    assert poses == {'Run1', 'Hang'}, poses; assert 60 < stopped[HEAVY] < stopped[WATCHMAN] < stopped[HOTHEAD] < 600, stopped; assert crushes == 3, 'each one grinds to a halt'
+
+def test_the_ending_says_well_done_and_shows_the_score():
+    c = ending(); frames(c, 600); looks = {}
+    for _ in range(300): frames(c); looks[str(bar(c))] = looks.get(str(bar(c)), 0) + 1; assert text(c) == 'L24 00500 X3'
+    message = [[ch == '#' for ch in row] for row in build_art.MESSAGE]
+    c.poke3('DIRTY', 6); frames(c, 20); score = str(bar(c)); assert looks.get(str(message), 0) > 90 and looks.get(score, 0) > 90, {k == score: n for k, n in looks.items()}
+
+def test_the_ending_waits_for_fire_and_then_the_game_goes_on_faster():
+    c = ending(); c.joy('F'); frames(c, 30); c.joy(); frames(c, 1000); assert c.peek3('LEVEL') == 23 and not waiting(c), 'one early press must not end it'
+    c.joy('F'); frames(c, 8); c.joy(); until(c, lambda: waiting(c)); frames(c, 30); assert waiting(c), 'the level should wait for the first move'
+    assert text(c) == 'L01 00500 X4' == shown(c) and c.peek3('LOOPS') == 1, text(c)
+
+def test_holding_fire_in_the_ending_does_not_dig_in_the_next_level():
+    c = ending(); frames(c, 700); c.joy('F'); until(c, lambda: c.peek3('LEVEL') == 0 and waiting(c))
+    for _ in range(60): frames(c); assert c.peek('digTime') == 0
+
+def test_reset_and_select_work_in_the_ending():
+    c = ending(); frames(c, 100); press(c, reset=True); until(c, lambda: waiting(c)); assert text(c) == 'L24 00000 X3' and c.peek3('LOOPS') == 0, text(c)
+    c = ending(); frames(c, 700); press(c, select=True); until(c, lambda: on_title(c)); frames(c, 200); assert on_title(c) and text(c)[:3] == 'L24'
+    assert len([at for t in [t for k in range(1, 4) for t in build_art.TINTS[k] if t] for at in seen(c.screen()[60:], GUARDS, t)]) == 3, 'the title is lit again'
 
 def test_the_title_takes_turns_between_the_last_score_and_the_best():
     def title(c): return {text(c)[4:] for _ in range(300) if not frames(c)}

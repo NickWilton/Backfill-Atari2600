@@ -10,65 +10,65 @@ scRow   = rowJump
 scFrac  = rowJump+18            ; for each walker: fraction of a pixel,
 scPhase = scFrac+3              ; and how far he is on his way there and back
 
-; Carry set: draw. Carry clear: walk
-        subroutine
-Scene   bcs DrawScene
-        jmp Walkers
+dark    = scPhase+3             ; from this line of the scene on the lights are out ($FF: nowhere)
+scMask  = dark+1
+DIM     = $06                   ; leaves dark greys of all colours
 
-DrawScene
-        tsx
-        stx saveS
-        ldx #scRow-1
-        txs
-        ldx #0                  ; X counts the lines of the scene, Y those of the sprite
-ScFloor pla
+        subroutine
+ScFloor pla                     ; X counts the lines of the scene, Y those of the sprite
         sta scArt
         pla
         sta scCol
         pla
         sta HMP1
         and #$0F
-        sta tmp
-        ldy #0                  ; 73 when it comes from below
+        tay                     ; 73 when it comes from below
         sta WSYNC               ; the blank line. The background for the next one is set while it is black
-        sty GRP1
-        sty COLUPF              ; 6
+        lda #0
+        sta GRP1
+        sta COLUPF              ; 8
         lda ScenePF1,x
         sta PF1
         lda ScenePF2,x
-        sta PF2                 ; 20
-        ldy tmp
+        sta.w PF2               ; 23
 ScWait  dey
         bne ScWait
         samepage ScWait
         sta RESP1               ; 25 + 5 for each turn. Y is 0 now
         sta WSYNC
         sta HMOVE
-        lda (scArt),y
-        sta GRP1                ; 11
-        lda (scCol),y
-        sta COLUP1
         lda SceneCol,x
-        sta COLUPF              ; 26
-        inx
-        iny
-.line   lda (scArt),y
-        sta WSYNC
+        and scMask              ; (from the line before)
+        sta COLUPF              ; 13
+        lda (scArt),y
         sta GRP1
         lda (scCol),y
-        sta COLUP1              ; 11
+        sta COLUP1              ; 29: he is never further left than that
+        inx
+        iny
+.line   lda #$FF
+        cpx dark
+        bcc .lit
+        lda #DIM
+.lit    sta scMask
+        lda (scArt),y
+        sta WSYNC
+        sta GRP1
         lda SceneCol,x
-        sta COLUPF              ; 18
+        and scMask
+        sta COLUPF              ; 13
         lda ScenePF1,x
-        sta PF1                 ; 25
+        sta PF1                 ; 20
+        lda (scCol),y
+        sta COLUP1              ; 28
         lda ScenePF2,x
-        sta PF2                 ; 32
+        sta PF2                 ; 35
         inx
         iny
         cpy #SPRH
-        bne .line               ; 40
+        bne .line               ; 43
         cpx #SCENELINES
-        bne ScFloor             ; 45
+        bne ScFloor             ; 48
         samepage ScFloor
         jmp SceneDone
         if * > $F600
@@ -87,18 +87,41 @@ SceneDone
         txs
         rts
 
-; Moves the three and works out what DrawScene needs. Above the picture, about 600 cycles
+; Carry set: draw
         subroutine
-Walkers ldx ptr+1               ; not on the title: nothing to do
+Scene   bcc .walk
+        tsx
+        stx saveS
+        ldx #scRow-1
+        txs
+        ldx #0
+        jmp ScFloor
+
+; Carry clear: moves the three and works out what the drawing needs. Above the picture, about 600 cycles
+.walk   ldx ptr+1               ; only the status bar: nothing to do
         bne .title
         rts
-.title  bpl .walk
-        ldx #5                  ; its first frame
-        lda #0
+.title  bpl .hole
+        ldx #6                  ; the title's first frame: everybody a step before his start at the left, and `dark` is $FF
+        lda #$FF
 .start  sta scFrac,x
         dex
         bpl .start
-.walk   lda #>GuardArt
+.hole   ldx #SPRH               ; Jack's hole in the top course keeps filling back in
+        lda frame
+        sec
+        sbc #CLOSES
+        bcc .open
+        lsr
+        lsr
+        eor #$FF
+        clc
+        adc #SPRH
+        tax
+        bpl .open
+        ldx #0
+.open   stx ptr                 ; how many lines of it are open
+        lda #>GuardArt
         sta scArt+1
         lda #>SceneTint
         sta scCol+1
@@ -165,7 +188,7 @@ Walkers ldx ptr+1               ; not on the title: nothing to do
         sta scRow+5,y
         dex
         bpl .walker
-        rts
+        jmp FarStage
 SceneSpeed .byte 97,72,53       ; as in the game: 77 is the ordinary Stoker
 SceneWho .byte <SceneTint,<(SceneTint+2*SPRH),<(SceneTint+3*SPRH)
 SceneRow .byte 0,6,12

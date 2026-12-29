@@ -48,8 +48,15 @@ FARCALLS = $F7E0
         lda BANK+6
         rts
         endm
+        mac farstage            ; bank 3 -> 5
+        lda BANK+5
+        jsr Stage
+        lda BANK+3
+        rts
+        endm
 FarBetween = FARCALLS
 FarScene   = FARCALLS-10
+FarStage   = FarScene-10
 FarPlan    = FARCALLS
 FarSound   = FARCALLS+10
 FarTick    = FARCALLS+20
@@ -121,8 +128,9 @@ MoveUp  dec jackY
         mapreading T
         rowscans T,tRow,tCol,gCol,tCol
         include "scene.asm"
-        echo "bank 3 free:", FarScene-*
-        ds FarScene-*,$EA
+        echo "bank 3 free:", FarStage-*
+        ds FarStage-*,$EA
+        farstage
         farscene
         ds $F800-*,$EA
         rend
@@ -138,6 +146,11 @@ MoveUp  dec jackY
         org $2800
         rorg $F000
         include "levels2.inc"
+        include "ending.asm"
+        echo "bank 5 free:", FarStage-*
+        ds FarStage-*,$EA
+        farstage
+        include "ending.inc"
         ds FarFetch-*,$EA
         farfetch
         ds $F800-*,$EA

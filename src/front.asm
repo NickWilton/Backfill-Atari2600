@@ -22,17 +22,19 @@ CLOSES     = 176
 ; It fills a gap: what follows runs during play, and if that moves, every level needs a new recording
         subroutine
 JackPose
-        ldy #JACK_DIG
-        lda frame
-        cmp #DIGS
-        bcc .done
         ldy #ART_STAND
-        cmp #CLOSES
-        bcc .done
+        lda frame
+        ldx ptr
+        cpx #SPRH
+        bcs .watch
         and #8
         beq .done
         ldy #ART_HANG
 .done   rts
+.watch  cmp #DIGS
+        bcs .done
+        ldy #JACK_DIG
+        rts
         ds JackPose+27-*,0
         include "glyphs.inc"
 
@@ -379,7 +381,7 @@ Between lda PAGE+3
         beq .finished
         cpx #RESTART
         beq .again
-        jmp Title               ; power-on, or Select
+.title  jmp Title               ; power-on, or Select
 .again  jmp NewGame
 
 .died   ldx TEXT+11
@@ -405,6 +407,18 @@ Between lda PAGE+3
         ldx LOOPS
         inx
         stx LOOPS-WP
+.ending lda #2                  ; see ending.asm
+        jsr Show
+        jsr Pressed
+        lsr
+        bcs .again
+        bne .title
+        lda dark                ; not before the scene is over
+        bne .ending
+        ldx INPT4
+        bmi .ending
+        lda #$80                ; this press is used up: Jack mustn't dig
+        sta fireOld
         ldx #0
 .level  stx LEVEL-WP
         txa
@@ -566,7 +580,7 @@ Digits  lda PAGE+0
         lda TEXT+4,x
         rts
 
-; One whole frame, in step with the game's own: A = 1 the title ($80 its first frame), A = 0 only the status bar.
+; One whole frame, in step with the game's own: A = 1 the title ($80 its first frame), 2 the ending, 0 only the status bar.
 ; Returns below the picture with BOTTIME to spare.
         subroutine
 Show    sta ptr+1
@@ -587,23 +601,9 @@ Show    sta ptr+1
         lsr
         bcs .odd
         jsr FarSound
-        jmp .hole
+        jmp .walk
 .odd    jsr BarColumn
-.hole   ldx #SPRH               ; a hole in the top course that keeps filling back in
-        lda frame
-        sec
-        sbc #CLOSES
-        bcc .open
-        lsr
-        lsr
-        eor #$FF
-        clc
-        adc #SPRH
-        tax
-        bpl .open
-        ldx #0
-.open   stx ptr                 ; how many lines of it are open
-        clc
+.walk   clc
         jsr FarScene            ; the title's other Stokers walk on
         lda PAGE+0
 .top    lda INTIM
