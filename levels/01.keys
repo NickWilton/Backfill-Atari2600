@@ -1,0 +1,3 @@
+; Finishes level 1 in 17 seconds. Found by tools/solve.py.
+R101 L30 U40 R20 L70 U40 R30 U30 L40 R34 D20 R61 D14 R128 U40 L40
+U30 R50 L30 DF3 .11 L40 F3 .11 DF3 .31 L50 U10

@@ -1,4 +1,4 @@
-"""Runs every test file at once, each with a time limit. The biggest three are split into parts."""
+"""Runs every test file at once, each with a time limit. The biggest ones are split into parts."""
 import os, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); PARTS = 4
 ONE = '''import sys, importlib, traceback
@@ -12,7 +12,7 @@ want = sys.argv[1:]
 jobs = []
 for f in sorted(os.listdir(HERE)):
     if f.startswith('test_') and f.endswith('.py') and (not want or f[:-3] in want):
-        parts = PARTS if f in ('test_sprites.py', 'test_guards_random.py', 'test_play.py') else 1
+        parts = PARTS if f in ('test_sprites.py', 'test_guards_random.py', 'test_play.py', 'test_levels.py') else 1
         for p in range(parts): jobs.append((f[:-3], p, parts))
 t = time.time(); running = []
 for name, p, parts in jobs:

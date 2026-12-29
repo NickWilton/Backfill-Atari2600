@@ -123,6 +123,11 @@ const uint8_t* bf_screen() { return tia().frameBuffer(); }
 int bf_height() { return int(tia().height()); }
 int bf_startline() { return int(tia().startLine()); }
 
+// Whole machine states, for the level solver
+int bf_state_size() { return int(st->getStateSize()); }
+int bf_save(void* to, int size) { return st->saveState(to, size); }
+int bf_restore(const void* from, int size) { return st->loadState(from, size); }
+
 void bf_log(int on) { logging = on; pokes.clear(); }
 int bf_pokes(const Poke** out) { *out = pokes.data(); return int(pokes.size()); }
 

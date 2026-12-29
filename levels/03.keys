@@ -1,0 +1,4 @@
+; Finishes level 3 in 16 seconds. Found by tools/solve.py.
+L31 U40 L40 R20 U40 L30 U30 R100 DF3 .11 F3 .11 L10 R21 L14 R10
+F3 .11 R26 F3 .11 R36 F3 .11 R10 L14 R77 L40 U40 F3 .11 R50
+U40 L30 F3 .21 L10 F3 .11 R50 U40
