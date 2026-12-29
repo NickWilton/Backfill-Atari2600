@@ -1,0 +1,16 @@
+; Test level for the timing ROM. Original layout, same as the approved mockup.
+; # stone  = bedrock  H ladder  - rope  * ember  ~ false stone  ^ exit ladder (hidden until every ember is collected)
+............................
+..*..................*......
+H####H###-------##H#####....
+H....H............H.........
+H..*.H....*.......H...*...*.
+##H#####H####...##########H#
+..H.....H.................H.
+..H..*..H---------..*.....H.
+H####===H.........#####H####
+H.......H..............H....
+H...*...H...*..........H..*.
+#####H########H###=====H####
+.....H.*......H........H..*.
+============================

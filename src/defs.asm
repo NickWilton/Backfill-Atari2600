@@ -1,0 +1,137 @@
+; Hardware registers, cartridge memory and variables
+
+VSYNC   = $00
+VBLANK  = $01
+WSYNC   = $02
+NUSIZ0  = $04
+NUSIZ1  = $05
+COLUP0  = $06
+COLUP1  = $07
+COLUPF  = $08
+COLUBK  = $09
+CTRLPF  = $0A
+REFP0   = $0B
+REFP1   = $0C
+PF0     = $0D
+PF1     = $0E
+PF2     = $0F
+RESP0   = $10
+RESP1   = $11
+GRP0    = $1B
+GRP1    = $1C
+HMP0    = $20
+HMP1    = $21
+VDELP0  = $25
+VDELP1  = $26
+HMOVE   = $2A
+HMCLR   = $2B
+SWCHA   = $0280
+SWCHB   = $0282
+INTIM   = $0284
+TIM64T  = $0296
+
+; ---- E7 cartridge ---------------------------------------------------------
+; $F000-F7FF: ROM bank 0-6, or the 1 KB RAM (write at $F000, read at $F400)
+; $F800-F9FF: one of four 256-byte RAM pages (write at $F800, read at $F900)
+; $FA00-FFFF: always the last 1.5 KB of ROM
+BANK    = $1FE0                 ; read BANK+n to select ROM bank n
+RAM1K   = $1FE7                 ; read to select the 1 KB RAM
+PAGE    = $1FE8                 ; read PAGE+n to select 256-byte page n
+W       = $400                  ; 1 KB RAM: write address = read address - W
+WP      = $100                  ; 256-byte page: write address = read address - WP
+
+; ---- Picture memory, 1 KB RAM. Scanline n of the map is stored at 167-n ----
+SHAPE0  = $F400                 ; Jack's shape, one byte a scanline (+1 zero byte)
+SHAPE1  = $F500                 ; guards' shapes
+TINT0   = $F600                 ; Jack's colours
+TINT1   = $F700                 ; guards' colours
+LINES   = 168
+; The last 84 bytes of each page hold six background tables of 14 bytes.
+; Tables run in the order pattern*4+register, and map row r is stored at 13-r.
+PFTAB   = $F400+172
+
+; ---- Page 0 of the 256-byte RAM --------------------------------------------
+PFTAB6  = $F900                 ; the last four background tables
+NUDGE   = $F900+56              ; fine position of the guard sprite for each row
+HUD     = $F900+70              ; status bar, 6 columns of 10 lines
+ROWBUF  = $F900+130             ; one row of background bytes while a level loads
+; Page 3 holds the sprite shapes and their colours, copied from ROM at power-on
+JackArt  = $F900
+GuardArt = JackArt+66
+JackCol  = GuardArt+44
+GuardCol = JackCol+11
+ARTSIZE  = 132
+; Pages 1 and 2 hold the tile map, 7 rows of 28 each
+TILEMAP = $F900
+
+ROWS    = 14
+COLS    = 28
+MAPX    = 24                    ; first pixel of the map
+GUARDS  = 3
+SPRH    = 11                    ; sprite height
+
+CREAM   = $2E
+CLAY1   = $36
+CLAY2   = $34
+CLAY3   = $32
+CLAY4   = $30
+HUDCOL  = $0C
+
+        seg.u vars
+        org $80
+frame   ds 1
+tmp     ds 8
+ptr     ds 2
+ptr2    ds 2
+saveS   ds 1
+hudRow  ds 1
+hudTmp  ds 1
+jackX   ds 1                    ; 0-108, pixels from the left of the map
+jackY   ds 1                    ; 0-157, scanline of the top of the sprite
+jackArt ds 1                    ; offset into JackArt
+jackDir ds 1                    ; 0 right, 8 left (REFP0 value)
+guardX  ds 4
+guardY  ds 4
+guardArt ds 4                   ; offset into GuardArt
+guardDir ds 4
+oldJack ds 1                    ; where each sprite was last drawn
+oldGuard ds 4
+guardClimb ds 1                 ; test ROM only: climbing direction
+hold    ds 1                    ; test ROM only: nonzero stops all movement
+varsEnd
+; Where the screen code goes at the end of each tile row: 15 return addresses.
+; It pulls them off the stack with RTS, so this must end at $FF.
+        org $E2
+rowJump ds 30
+STACK   = rowJump-1
+        seg code
+
+; Wait exactly {1} cycles (2 or more)
+        mac sleep
+.n      set {1}
+        if .n & 1
+        bit $80
+.n      set .n-3
+        endif
+        repeat .n/2
+        nop
+        repend
+        endm
+
+; Address of background table for pattern {1}, register {2} -> pfAddr
+        mac pfaddr
+.t      set {1}*4+{2}
+        if .t < 24
+pfAddr  set PFTAB+(.t/6)*256+(.t-(.t/6)*6)*14
+        else
+pfAddr  set PFTAB6+(.t-24)*14
+        endif
+        endm
+
+; Stop the build if a timed loop crosses a page, which would add a cycle
+        mac samepage
+        if >{1} != >*
+        echo "timed loop crosses a page:", {1}, *
+        err
+        endif
+        endm
