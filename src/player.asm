@@ -68,8 +68,7 @@ JackTick
         clc
         adc climbStep
         sta steps
-.drop   inc jackY
-        jsr FindCell
+.drop   jsr MoveDown
         jsr IsHeld
         bcs .landed
         dec steps
@@ -91,8 +90,7 @@ JackTick
         jsr CanUp
         bcc .notUp
         jsr Centre
-.up     dec jackY
-        jsr FindCell
+.up     jsr MoveUp
         dec steps
         beq .climbArt
         jsr CanUp
@@ -104,8 +102,7 @@ JackTick
         jsr CanDown
         bcc .level
         jsr Centre
-.down   inc jackY
-        jsr FindCell
+.down   jsr MoveDown
         dec steps
         beq .climbArt
         jsr CanDown
@@ -197,6 +194,13 @@ RunArt  .byte 0,ART_STAND,22,ART_STAND
 
 ; Cell, offsets and the two tiles that matter most
         subroutine
+; One line further down. The tiles around him only change when he enters the next one
+MoveDown
+        inc jackY
+        inc offY
+        lda offY
+        cmp #6
+        bne .ret
 FindCell
         lda jackX
         clc
@@ -226,7 +230,7 @@ FindCell
         iny
         jsr GetTile
         sta below
-        rts
+.ret    rts
 
 ; Carry set if something is holding Jack up
         subroutine

@@ -73,14 +73,20 @@ EDHI    = EDLO+MAXEDITS
 EDAND   = EDHI+MAXEDITS
 EDOR    = EDAND+MAXEDITS
 PLANNED = EDOR+MAXEDITS         ; the row each guard's sprite move is planned on
+BEST    = PLANNED+14            ; the best score since power-on, five digits. While the title shows it, the last score
+HOME    = BEST+5                ; the row a watchman keeps to, $FF for other guards
 ; Page 3 holds the sprite shapes and their colours, copied from ROM at power-on
 JackArt  = $F900
 GuardArt = JackArt+66
 JackCol  = GuardArt+44
 GuardCol = JackCol+11
-EmberCol = GuardCol+11          ; guards carrying an ember
+EmberCol = GuardCol+SPRH        ; guards carrying an ember: always the next table
 ARTSIZE  = 143
-OLDLOOK  = EmberCol+11           ; how each guard looked when last drawn (+1 for Jack, not used)
+HotCol   = EmberCol+SPRH        ; the other kinds of guard, copied by GuardSetUp. These two never carry embers:
+WatchCol = HotCol+2*SPRH
+HeavyCol = WatchCol+SPRH
+KINDSIZE = 4*SPRH
+OLDLOOK  = HeavyCol+SPRH           ; how each guard looked when last drawn (+1 for Jack, not used)
 ; The rest of page 3 belongs to front.asm and sound.asm. Write to NAME-WP.
 TEXT     = OLDLOOK+5             ; the status bar's 12 characters, 0-9 and then L, X, space
 DIRTY    = TEXT+12               ; how many of its six columns still have to be redrawn
@@ -100,7 +106,33 @@ OLDDEAD  = OLDEMB+1
 OLDDIG   = OLDDEAD+1
 OLDSTEP  = OLDDIG+1
 SOON     = OLDSTEP+1             ; quick beats left
-FRONTSIZE = SOON+1-OLDLOOK
+FALLTOP  = SOON+1                ; where Jack's fall began, 0 if he isn't falling
+TEMPO    = FALLTOP+1             ; frames in a step of the theme
+STEPNO   = TEMPO+1                ; the theme: step 0-255, and 0 or 16 for the first or second half
+HALF     = STEPNO+1
+NEXTSTEP = HALF+1                ; the frame it is due on
+NOTE     = NEXTSTEP+1            ; what bass and melody are playing
+AGE      = NOTE+2                ; for how many ticks, up to 7
+COMING   = AGE+2                 ; the next step's notes (0: let the last one ring), once READY
+READY    = COMING+2
+FRONTSIZE = READY+1-OLDLOOK
+RUNSP    = READY+1               ; how fast each guard runs and climbs, in 256ths of a pixel a frame
+CLIMBSP  = RUNSP+MAXGUARDS
+STEPACC  = CLIMBSP+MAXGUARDS     ; and the fraction he has gone so far
+TINTLO   = STEPACC+MAXGUARDS     ; which colours he wears, and so which kind he is
+        if TINTLO+MAXGUARDS > $FA00
+        echo "page 3 is full"
+        err
+        endif
+K_STOKER = 0                    ; as in tools/build_levels.py
+K_HOT    = 1
+K_WATCH  = 2
+K_HEAVY  = 3
+HOTTER   = 20                   ; a Hothead, or a Watchman charging, runs this much faster...
+HOTRUN   = 100                  ; ...but always slower than Jack's 103
+HOTCLIMB = 110                  ; and climbs this much slower
+SLOWER   = 24                   ; a Heavy
+HEAVYCLIMB = 60
 ; Pages 1 and 2 hold the tile map, 7 rows of 28 each
 TILEMAP = $F900
 
@@ -170,8 +202,6 @@ guardState ds MAXGUARDS
 guardPlan ds MAXGUARDS          ; where he is heading (see guards.asm)
 guardTime = guardPlan           ; or, stuck in a hole or destroyed, how much longer
 guardHas ds MAXGUARDS
-gRunAcc ds 1
-gClimbAcc ds 1
 embers  ds 1                    ; how many Jack still needs
 exitCol ds 1                    ; $FF if the level has none
 exitRow ds 1                    ; next exit ladder tile to appear, $FF when it is all there

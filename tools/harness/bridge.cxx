@@ -46,7 +46,7 @@ static TIA& tia() { return st->osystem().console().tia(); }
 
 // Stella clears every held button once, half a second after it starts, so the stick and switches are
 // set again before each frame.
-static int stick[5], panel[4];                      // panel: Select, Reset, black and white, left difficulty A
+static int stick[5], panel[5];          // panel: Select, Reset, black and white, difficulty A left and right
 static void hold() {
   const Event::Type e[5] = {Event::LeftJoystickUp, Event::LeftJoystickDown, Event::LeftJoystickLeft,
                             Event::LeftJoystickRight, Event::LeftJoystickFire};
@@ -54,6 +54,7 @@ static void hold() {
   st->setInputEvent(Event::ConsoleSelect, panel[0]); st->setInputEvent(Event::ConsoleReset, panel[1]);
   st->setInputEvent(Event::ConsoleBlackWhite, panel[2]); st->setInputEvent(Event::ConsoleColor, !panel[2]);
   st->setInputEvent(Event::ConsoleLeftDiffA, panel[3]); st->setInputEvent(Event::ConsoleLeftDiffB, !panel[3]);
+  st->setInputEvent(Event::ConsoleRightDiffA, panel[4]); st->setInputEvent(Event::ConsoleRightDiffB, !panel[4]);
 }
 
 static int watched[2] = {-1, -1}, arrived[2];     // see bf_watch
@@ -106,8 +107,8 @@ void bf_joy(int up, int down, int left, int right, int fire) {
   memcpy(stick, now, sizeof stick);
   hold();
 }
-void bf_switches(int select, int reset, int blackWhite, int hard) {
-  const int now[4] = {select, reset, blackWhite, hard};
+void bf_switches(int select, int reset, int blackWhite, int hard, int rightHard) {
+  const int now[5] = {select, reset, blackWhite, hard, rightHard};
   memcpy(panel, now, sizeof panel);
   hold();
 }

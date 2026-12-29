@@ -22,6 +22,7 @@ IsOpen  jsr GetTile
 ; ---- holes --------------------------------------------------------------------
 ; Each hole is looked at every other frame. HOLET counts down; 0 means unused.
 HOLETICKS = 150                 ; five seconds
+HOLEEDITS = 2                   ; holes redrawn in one frame
 FILL3   = 24                    ; the last second: courses return from the bottom up
 FILL2   = 16
 FILL1   = 8
@@ -56,7 +57,7 @@ HoleTick
         rts
 .fill   pha
         lda edits
-        cmp #MAXEDITS-1         ; list nearly full: leave this hole for its next turn
+        cmp #HOLEEDITS          ; enough for one frame: leave this hole for its next turn
         pla
         bcs .next
         sta HOLET-WP,x
@@ -67,7 +68,7 @@ HoleTick
         ldx holeNow
         bpl .next
 .close  ldy edits
-        cpy #MAXEDITS-1
+        cpy #HOLEEDITS
         bcs .next
         ldy closedHole          ; one a frame, so the guards can be told about it
         bpl .next

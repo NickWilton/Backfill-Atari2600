@@ -1,23 +1,26 @@
 ; Everything around the game itself: title, lives, score, switches, status bar text and what happens
-; between levels. Tick runs once a frame, below the picture. Between runs when a level has to be
+; between levels. Tick runs once a frame, below the picture, before the guards think. Between runs when a level has to be
 ; loaded, draws its own frames, and leaves the game set up for the loader.
 
 LEVELS     = 24
-TICKTIME   = 8                  ; the longest of Tick's three jobs, in 64-cycle timer steps
+SOUNDTIME  = 10                 ; what the sound needs, in 64-cycle timer steps
+TICKTIME   = 12                 ; and the longer of Tick's other two jobs
 STARTLIVES = 3
 MAXLIVES   = 9
 PULSESLOW  = 23                 ; boiler pulse: events between beats, 15 events a second
 PULSEFAST  = 4                  ; when a hole is about to close
+THUDROWS   = 30                 ; lines fallen, less the first step or two: three rows
 SOONTICKS  = 75                 ; that is, within 2.5 seconds
 FULLROWS   = 60                 ; lines in the title's strata
 BLANKLINES = 170                ; above the status bar
 TITLEREST  = 31                 ; the same, below the title's strata
 
         subroutine
+.later  rts
 Tick    lda INTIM
-        bmi .rts
+        bmi .later
         cmp #5
-        bcc .rts
+        bcc .later
         lda PAGE+3
         jsr Pressed
         beq .noSwitch
@@ -51,27 +54,74 @@ Tick    lda INTIM
         eor #$F0
         bne .begin
         bit INPT4
-        bmi .playing
-.begin  lda hold
+        bpl .begin
+        lda frame               ; Jack waves, so that he is easy to find
+        and #16
+        beq .armsDown
+        lda #ART_HANG-ART_STAND
+.armsDown
+        clc
+        adc #ART_STAND
+        sta jackArt
+        bne .playing
+.begin  lda #ART_STAND
+        sta jackArt
+        lda hold
         and #$FF-WAITMOVE
         sta hold
 .playing
+        jsr Fall
         lda INTIM               ; no time: whatever was due waits for its next turn
         bmi .done
-        cmp #TICKTIME
+        cmp #SOUNDTIME
         bcc .done
+        tax
         lda frame               ; sound every other frame, the rest every fourth
         lsr
         bcs .odd
-        jsr SoundTick
+        jsr FarSound
         jmp .done
-.odd    lsr
+.odd    cpx #TICKTIME
+        bcc .done
+        lsr
         bcs .bar
         jsr Events
         jmp .done
 .bar    jsr BarColumn
 .done   lda PAGE+0
 .rts    rts
+
+; A thud when Jack lands after a long fall
+        subroutine
+Fall    ldy jackArt             ; is he falling? Then his arms are up and he is lower than last drawn
+        cpy #ART_HANG
+        bne .landed
+        lda oldJack
+        cmp jackY
+        bcs .caught
+        lda FALLTOP
+        bne .fell
+        lda jackY
+        sta FALLTOP-WP
+        bne .fell
+.landed lda FALLTOP
+        beq .fell
+        lda jackY
+        sec
+        sbc FALLTOP
+        ldy #SND_THUD3
+        cmp #THUDROWS+60
+        bcs .thud
+        ldy #SND_THUD2
+        cmp #THUDROWS+24
+        bcs .thud
+        ldy #SND_THUD1
+        cmp #THUDROWS
+        bcc .caught
+.thud   jsr Play
+.caught lda #0                  ; also when he catches a rope
+        sta FALLTOP-WP
+.fell   rts
 
 ; A = switches that have just been pressed: bit 0 Reset, bit 1 Select. Z set if none.
 Pressed lda SWCHB
@@ -81,6 +131,15 @@ Pressed lda SWCHB
         and OLDSW
         stx OLDSW-WP
         rts
+
+; Starts sound Y on voice 0 unless something more important is playing. Keeps X.
+Play    tya
+        cmp SNDPOS
+        bcc .less
+        sta SNDPOS-WP
+        lda #0
+        sta SNDLEFT-WP
+.less   rts
 
 ; ---- what has happened since the last look: score and sounds ------------------
         subroutine
@@ -92,6 +151,8 @@ Events  lda embers
         ldy #SND_EMBER
         tax
         bne .ember
+        lda #FASTSTEPS
+        sta TEMPO-WP
         ldy #SND_EXIT
 .ember  jsr Play
         lda #5
@@ -143,6 +204,8 @@ Events  lda embers
         cmp OLDSTEP
         beq .noStep
         sta OLDSTEP-WP
+        bit SWCHB
+        bpl .noStep             ; no footsteps under the theme
         lda #SND_STEP
         bne .voice1
 .noStep lda frame               ; look at one hole at a time
@@ -177,6 +240,12 @@ Events  lda embers
         sty SOON-WP
 .beat   stx PULSE-WP
         lda #SND_PULSE
+        bit SWCHB
+        bmi .voice1
+        ldy SOON                ; with the theme, only the warning is heard
+        beq .rts
+        ldy #SND_TICK
+        jmp Play
 .voice1 ldx SNDPOS+1
         bne .rts
         sta SNDPOS+1-WP
@@ -278,10 +347,10 @@ ShowLevel
 Between lda PAGE+3
         lda #0
         sta hold
-        sta AUDV0
-        sta AUDV1
         sta SNDPOS-WP
         sta SNDPOS+1-WP
+        lda #STEPFRAMES
+        sta TEMPO-WP
         ldx jackDead
         cpx #LEVELOVER
         beq .died
@@ -345,18 +414,20 @@ PlayLevel
         sta GRUN-WP
         lda ClimbSpeeds,x
         sta GCLIMB-WP
-        ldx #SOON-OLDSTATE
+        ldx #FALLTOP-OLDSTATE
         lda #0
 .clear  sta OLDSTATE-WP,x
         dex
         bpl .clear
         lda #PULSESLOW
         sta PULSE-WP
+        bit SWCHB               ; the theme's opening is the starting tune
+        bpl .theme
         lda #SND_START
         sta SNDPOS-WP
         lda #SND_START2
         sta SNDPOS+1-WP
-        rts
+.theme  rts
 
 RunSpeeds   .byte 77,84,90,95,99        ; pixels a frame, in 256ths. Jack does 103
 ClimbSpeeds .byte 230,250,255,255,255   ; scanlines a frame, in 256ths
@@ -372,12 +443,19 @@ Interlude
         rts
 
         subroutine
-Title   lda #1
+Title   jsr KeepBest
+        lda #14                 ; I
+        sta LOOPS-WP
+        lda #1
         sta TITLE-WP
         jsr Show
 .level  ldx START
         jsr ShowLevel
-.wait   lda #1
+.wait   lda frame
+        and #127
+        bne .show
+        jsr Swap                ; the last score, then the best, about two seconds each
+.show   lda #1
         jsr Show
         lda INPT4               ; Fire pressed just now?
         eor #$FF
@@ -393,7 +471,8 @@ Title   lda #1
         bne .select
         lda tmp
         beq .wait
-NewGame lda #0
+NewGame jsr KeepBest
+        lda #0
         sta TITLE-WP
         sta LOOPS-WP
         ldx #4
@@ -402,6 +481,8 @@ NewGame lda #0
         bpl .score
         lda #STARTLIVES
         sta TEXT+11-WP
+        lda #11                 ; X
+        sta TEXT+10-WP
         lda START
         sta LEVEL-WP
         jmp PlayLevel
@@ -413,6 +494,56 @@ NewGame lda #0
         lda #0
 .set    sta START-WP
         jmp .level
+
+; Is the score on show better than BEST? Either of them may be the last score, see Swap
+        subroutine
+KeepBest
+        ldx #0
+.digit  jsr Digits
+        cmp tmp
+        bcc .rts
+        bne .copy
+        inx
+        cpx #5
+        bne .digit
+.rts    rts
+.copy   ldx #4
+.next   jsr Digits
+        ldy PAGE+0
+        sta BEST-WP,x
+        dex
+        bpl .next
+        ldy PAGE+3
+        rts
+
+; Exchanges the score on show and BEST, and the lives left and "HI"
+Swap    ldx #4
+.swap   jsr Digits
+        ldy PAGE+0
+        sta BEST-WP,x
+        ldy PAGE+3
+        lda tmp
+        sta TEXT+4-WP,x
+        dex
+        bpl .swap
+        lda TEXT+10
+        eor #11^13              ; X or H
+        sta TEXT+10-WP
+        ldx LOOPS               ; not needed on the title: holds the other of the two
+        lda TEXT+11
+        sta LOOPS-WP
+        stx TEXT+11-WP
+        lda #6
+        sta DIRTY-WP
+        rts
+
+; tmp = digit X of BEST, A = the same digit of the score on show
+Digits  lda PAGE+0
+        lda BEST,x
+        sta tmp
+        lda PAGE+3
+        lda TEXT+4,x
+        rts
 
 ; One whole frame, in step with the game's own: A = 1 the title, A = 0 only the status bar.
 ; Returns below the picture with BOTTIME to spare.
@@ -434,20 +565,23 @@ Show    sta ptr+1
         lda frame
         lsr
         bcs .odd
-        jsr SoundTick
+        jsr FarSound
         jmp .hole
 .odd    jsr BarColumn
-.hole   ldx #FULLROWS-12        ; a hole in the top course that keeps filling back in
+.hole   ldx #SPRH               ; a hole in the top course that keeps filling back in
         lda frame
         sec
         sbc #176
         bcc .open
         lsr
         lsr
+        eor #$FF
         clc
-        adc #FULLROWS-12+2
+        adc #SPRH
         tax
-.open   stx ptr
+        bpl .open
+        ldx #0
+.open   stx ptr                 ; how many lines of it are open
         lda PAGE+0
 .top    lda INTIM
         bne .top
@@ -476,25 +610,74 @@ DrawTitle
         dex
         bne .above
         jsr DrawLogo
-        ldx #18
+        lda PAGE+3              ; the sprite shapes
+        sta WSYNC               ; 18 lines, with Jack standing on the bricks
+        sta HMCLR
+        lda #$10
+        sta HMP1                ; 8
+        lda #8
+        sta REFP0               ; 13: he looks left, at the hole
+        ldx #4                  ; 15
+.wait   dex
+        bne .wait               ; 34
+        sta tmp                 ; 37
+        sta RESP1               ; 40: the Stoker, in the hole
+        sta RESP0               ; 43
+        sta WSYNC
+        sta HMOVE
+        ldx #4
 .gap    sta WSYNC
         dex
         bne .gap
+        ldx #0
+.jack   sta WSYNC
+        lda JackArt+JACK_DIG,x
+        sta GRP0
+        lda JackCol,x
+        sta COLUP0
+        inx
+        cpx #SPRH
+        bne .jack
+        sta WSYNC
         lda #$FF
         sta PF1
-        ldx #FULLROWS-1
-.line   sta WSYNC
+        ldx #0
+        stx GRP0
+.hole   sta WSYNC
         lda StrataCol,x         ; 4
         sta COLUPF              ; 7
-        lda StrataPF2,x         ; 11
-        cpx ptr                 ; 14
-        bcc .full
-        and #$F3
-.full   sta PF2                 ; 21
-        dex
-        bpl .line
+        lda GuardCol,x          ; 11
+        sta COLUP1              ; 14
+        ldy #$FF                ; 16
+        lda #0                  ; 18
+        cpx ptr                 ; 21
+        bcs .full
+        ldy #$F3                ; 25
+        lda GuardArt,x          ; 29: the bricks close over him from below
+.full   sty PF2                 ; 32
+        sta GRP1                ; 35
+        inx
+        cpx #SPRH
+        bne .hole
+.line   sta WSYNC
+        lda StrataCol,x
+        sta COLUPF
+        lda #$FF
+        cpx #24                 ; one brick is missing from the third course
+        bcc .solid
+        cpx #36
+        bcs .solid
+        lda #$7F
+.solid  sta PF2
+        lda #0
+        sta GRP1
+        inx
+        cpx #FULLROWS
+        bne .line
         sta WSYNC
         lda #0
         sta PF1
         sta PF2
+        sta REFP0
+        lda PAGE+0
         rts

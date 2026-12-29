@@ -1,8 +1,9 @@
 """Title, starting, lives, score, switches, going from level to level, and sound."""
 from screen import *
+import build_sound
 
 AUDC0, AUDV0, AUDV1 = 0x15, 0x19, 0x1A
-def text(c): return ''.join('0123456789LX '[c.peek3('TEXT', i)] for i in range(12))
+def text(c): return ''.join('0123456789LX HI'[c.peek3('TEXT', i)] for i in range(12))
 def waiting(c): return c.peek('hold') & c.symbols['WAITMOVE'] != 0
 def frames(c, n=1):
     for _ in range(n):
@@ -125,17 +126,77 @@ def test_every_event_makes_a_sound_that_ends():
     def destroyed(c): c.poke('guardState', c.symbols['G_GONE'])
     def caught(c): c.poke('jackDead', 59)
     for event in (dig, ember, trapped, destroyed, caught):
-        c = Stage(['*' + '.' * 26 + '*', '#' * 28], (5, 0)).c; c.frame(150); assert loud(c, 20) == 0, f'{event.__name__}: not quiet before'
+        c = Stage(['*' + '.' * 26 + '*', '#' * 28], (5, 0)).c; c.mute = True; c.switches(); c.frame(150); assert loud(c, 20) == 0, f'{event.__name__}: not quiet before'
         event(c); assert loud(c, 12) >= 4, f'{event.__name__}: silent'
         if event is not caught: c.joy(); c.frame(60); assert loud(c, 20) == 0, f'{event.__name__}: never ends'
 
 def test_footsteps_and_a_pulse_that_quickens_before_a_hole_closes():
-    s = Stage(['.' * 28, '#' * 28], (5, 0)); s.run('', 100); beats = lambda n: loud(s.c, n, AUDV1)
+    s = Stage(['.' * 28, '#' * 28], (5, 0)); s.c.mute = True; s.c.switches(); s.run('', 100); beats = lambda n: loud(s.c, n, AUDV1)
     s.c.joy('R'); assert beats(60) >= 6, 'no footsteps'
     s.c.joy(); s.run('', 5); calm = beats(150); s.put(20, 0); s.run('F', 20); s.run('', 215); quick = beats(75) * 2
     assert 0 < calm < 40 and quick > calm * 1.8, (calm, quick)
 
 def test_level_start_and_level_clear_have_tunes():
-    c = game(1); assert loud(c, 60) > 30
+    c = boot(); c.mute = True; press(c, reset=True); until(c, lambda: waiting(c)); assert loud(c, 60) > 30       # with music on, the theme starts instead
     c.poke('hold', 0); c.poke('embers', 0); c.poke('exitCol', 0); c.poke('exitRow', 255); c.poke('guards', 0)
     c.lib.bf_cartram()[1280] = LADDER; c.poke('jackX', 0); c.poke('jackY', 0); c.joy('U'); frames(c, 4); c.joy(); assert loud(c, 60) > 30
+
+def test_the_title_shows_jack_beside_a_stoker_the_bricks_close_over():
+    c = boot(); most = 0; fewest = 999; jack = set()
+    for _ in range(256):
+        frames(c); rows = c.screen(); logo = 53 + next(y for y in range(99) if any(rows[y][60:100])) - 24    # last line of the logo
+        hole = [rows[y][56:64] for y in range(logo + 18, logo + 32)]; beside = [rows[y][65:75] for y in range(logo + 6, logo + 19)]
+        robot = sum(v in build_art.GUARD_COL for r in hole for v in r); most = max(most, robot); fewest = min(fewest, robot)
+        jack.add(sum(v in build_art.JACK_COL for r in beside for v in r))
+    assert most > 30 and fewest == 0, (most, fewest); assert min(jack) > 20, jack
+
+def landing(fall, rows=None):
+    """Which sound Jack makes after falling this many rows, and how many frames after he lands."""
+    s = Stage(rows or ['.' * 28] * 11 + ['#' * 28], (5, 10)); c = s.c; c.mute = True; c.switches(); s.run('', 60); s.put(5, 10 - fall)
+    down = s.until('', lambda: s.at[1] == 10, 300) if not rows else 0
+    for f in range(12):
+        if c.peek3('SNDPOS'): break
+        s.run('', 1)
+    names = {c.symbols[n]: n for n in ('SND_THUD1', 'SND_THUD2', 'SND_THUD3')}; at = c.peek3('SNDPOS')
+    return next((names[v] for v in names if v <= at < v + 4), None), f
+
+def test_a_long_fall_ends_in_a_thud_deeper_the_longer_it_was():
+    heard = [landing(n) for n in (1, 2, 3, 4, 5, 7, 8, 10)]
+    assert [n for n, _ in heard] == [None, None, 'SND_THUD1', 'SND_THUD1', 'SND_THUD2', 'SND_THUD2', 'SND_THUD3', 'SND_THUD3'], heard
+    assert all(f <= 4 for n, f in heard if n), f'too long after he lands: {heard}'
+    low = [max(p for t, v, p, _ in build_sound.SOUNDS[n] if t == 6) for n in ('THUD1', 'THUD2', 'THUD3')]; assert low == sorted(set(low)), low
+
+def test_no_thud_from_a_ladder_a_rope_or_the_start_of_a_level():
+    s = Stage(['.....H' + '.' * 22] * 10 + ['.' * 28, '#' * 28], (5, 0)); c = s.c; c.mute = True; c.switches(); heard = set()
+    def quiet(keys, n):
+        for _ in range(n): s.run(keys, 1); heard.add(c.peek3('SNDPOS'))
+    quiet('D', 105); assert s.at[1] >= 9
+    s = Stage(['.' * 28] * 5 + ['----------' + '.' * 18, '.' * 28, '#' * 28], (5, 6)); c = s.c; c.mute = True; c.switches(); s.run('', 60); s.put(5, 0); quiet('', 80); assert s.at[1] == 5, 'should have caught the rope'
+    c = game(3); c.mute = True
+    for _ in range(60): frames(c); heard.add(c.peek3('SNDPOS'))
+    thuds = range(c.symbols['SND_THUD1'], c.symbols['SND_THUD3'] + 4); assert not heard & set(thuds), heard
+
+def test_jack_waves_until_the_first_move():
+    c = game(1); at = c.peek('jackX'), c.peek('jackY'); arts = []
+    for _ in range(96): frames(c); arts.append(c.peek('jackArt'))
+    stand, up = c.symbols['ART_STAND'], c.symbols['ART_HANG']; turns = sum(a != b for a, b in zip(arts, arts[1:]))
+    assert set(arts) == {stand, up} and 5 <= turns <= 13 and (c.peek('jackX'), c.peek('jackY')) == at, (set(arts), turns)
+    for keys in ('R', 'F'):
+        c = game(1); frames(c, 20); c.joy(keys); frames(c, 3); c.joy(); frames(c, 30); seen_ = set()
+        for _ in range(60): frames(c); seen_.add(c.peek('jackArt'))
+        assert up not in seen_, f'still waving after {keys}'
+
+def test_the_title_takes_turns_between_the_last_score_and_the_best():
+    def title(c): return {text(c)[4:] for _ in range(300) if not frames(c)}
+    def over(c):
+        while not on_title(c): lose(c)
+        frames(c, 3)
+    assert title(boot()) == {'00000 X3', '00000 HI'}
+    c = game(1); finish(c); over(c); assert shown(c) == text(c) == 'L02 00500 X0'.replace('L02', text(c)[:3]); assert title(c) == {'00500 X0', '00500 HI'}
+    for score in ('00500', '00000', '00500'):                                        # a worse game keeps the best score, whichever is showing when it starts
+        until(c, lambda: text(c)[4:9] == score, 300); frames(c, 4); assert shown(c) == text(c)
+        press(c, reset=True); until(c, lambda: waiting(c)); assert text(c) == 'L01 00000 X3'; over(c); assert title(c) == {'00000 X0', '00500 HI'}, title(c)
+    press(c, reset=True); until(c, lambda: waiting(c)); finish(c); finish(c); c.poke('hold', 0); frames(c, 5); press(c, 30, select=True); until(c, lambda: on_title(c))
+    assert title(c) == {'01000 X3', '01000 HI'}, title(c)
+    press(c, reset=True); until(c, lambda: waiting(c)); finish(c); finish(c); finish(c); c.poke('hold', 0); frames(c, 5); press(c, 30, reset=True); until(c, lambda: waiting(c)); over(c)
+    assert title(c) == {'00000 X0', '01500 HI'}, title(c)

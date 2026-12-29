@@ -1,13 +1,15 @@
 ; The guards, and what Jack touches: guards, embers and the exit.
 ;
-; Guards move from tile centre to tile centre, in 13 frames at the easiest speed. Jack takes 10. Each one owns a span of map rows, guardLo to
+; Guards move from tile centre to tile centre, a Stoker in 13 frames at the easiest speed. Jack takes 10. Each one owns a span of map rows, guardLo to
 ; guardHi, and spans never overlap: that is what lets all guards share one sprite without
 ; flicker. A guard takes every row he will need before he moves: down to where he will land, or
 ; along a ladder to the next place he can step off, so that he never stops halfway.
 
 TRAPTIME  = 180                 ; frames stuck in a hole
+HEAVYTIME = 75                  ; a Heavy
 GONETIME  = 60                  ; frames before a destroyed guard may return
 DECIDETIME = 11                 ; the longest decision, in 64-cycle timer steps (long drops check for themselves)
+COLLECTTIME = 20                ; picking up an ember, and planning the next picture after it
 SPARETOP  = 3                   ; timer steps that decisions leave unused, above and below the picture
 SPAREBOTTOM = 4
 
@@ -42,8 +44,6 @@ gBelow  = tmp+4
 rCol    = tmp+5
 rRow    = tmp+6
 rMax    = tmp+7
-gRun    = hudRow                ; steps this frame
-gClimb  = hudTmp
 gFall   = rMax
 rOff    = hudTmp
 gNew    = hudRow
@@ -62,22 +62,8 @@ GuardTick
         jsr HoleClosed
 .noHole lda jackDead
         beq .play
-.rts0   jmp FarPlan
+.rts0   jmp PlanAndTick
 .play   lda PAGE+3
-        lda gRunAcc
-        clc
-        adc GRUN
-        sta gRunAcc
-        lda #0
-        rol
-        sta gRun
-        lda gClimbAcc
-        clc
-        adc GCLIMB
-        sta gClimbAcc
-        lda #0
-        rol
-        sta gClimb
         lda frame
         and #1
         clc
@@ -104,7 +90,7 @@ StepNext
         bpl .step
 .noGuards
         jsr JackChecks
-        jsr FarPlan             ; where the guards are now is what the next picture shows
+        jsr PlanAndTick
         lda #SPAREBOTTOM
         bne GuardDecide
 
@@ -157,13 +143,13 @@ GuardDecide
 StepLo  .byte <(StUp-1),<(StDown-1),<(StLeft-1),<(StRight-1),<(StFall-1),<(StTrap-1),<(StOut-1)
 StepHi  .byte >(StUp-1),>(StDown-1),>(StLeft-1),>(StRight-1),>(StFall-1),>(StTrap-1),>(StOut-1)
 
-StLeft  lda gRun
-        beq StepNext
+StLeft  jsr Run
+        bcc StepNext
         dec guardX,x
         ldy #22
         bne SideArt
-StRight lda gRun
-        beq StepNext
+StRight jsr Run
+        bcc StepOn
         inc guardX,x
         ldy #0
 SideArt lda guardX,x
@@ -179,8 +165,8 @@ SideArt lda guardX,x
 .even   sty guardArt,x
         jmp StepNext
 
-StUp    lda gClimb
-        beq StepOn
+StUp    jsr Climb
+        bcc StepOn
         dec guardY,x
         ldy guardHi,x
         lda guardY,x
@@ -203,8 +189,8 @@ ClimbArt
 .a      sta guardArt,x
 StepOn  jmp StepNext
 
-StDown  lda gClimb
-        beq StepOn
+StDown  jsr Climb
+        bcc StepOn
         inc guardY,x
         ldy guardLo,x
         lda guardY,x
@@ -218,8 +204,8 @@ StDown  lda gClimb
         lda guardY,x
         jmp ClimbArt
 
-StOut   lda gClimb
-        beq StepOn
+StOut   jsr Climb
+        bcc StepOn
         dec guardY,x
         ldy guardLo,x
         lda guardY,x
@@ -257,6 +243,18 @@ StTrap  dec guardTime,x
 .out    lda #G_WANTOUT
         sta guardState,x
         jmp StepNext
+
+; Carry set if guard X moves a pixel this frame
+Run     lda STEPACC,x
+        clc
+        adc RUNSP,x
+        sta STEPACC-WP,x
+        rts
+Climb   lda STEPACC,x
+        clc
+        adc CLIMBSP,x
+        sta STEPACC-WP,x
+        rts
 
 ; ---- a hole has just closed: X = which one ------------------------------------
         subroutine
@@ -375,7 +373,11 @@ Decide  stx who
         bne .ready
         lda guardHas,x
         bmi .ready
-        lda runAcc              ; takes about half the embers he passes
+        lda PAGE+3
+        lda TINTLO,x
+        cmp #<WatchCol          ; a Watchman or a Heavy
+        bcs .ready
+        lda STEPACC,x           ; takes about half the embers he passes
         and #$10
         beq .ready
         lda edits
@@ -534,6 +536,16 @@ AtTop   jsr Where
         jmp SideStep
 .rts    rts
 
+; Where the guards are now is what the next picture shows. Then score, sound and status bar, before
+; anybody starts to think: thinking takes all the time it can get, and the theme would hang.
+        subroutine
+PlanAndTick
+        jsr FarPlan
+        bit jackDead
+        bmi .over               ; the level is over
+        jmp FarTick
+.over   rts
+
 ; Just landed in a hole
         subroutine
 Trapped lda guardHas,x
@@ -561,8 +573,13 @@ Trapped lda guardHas,x
         ldx who
         lda #G_TRAPPED
         sta guardState,x
-        lda #TRAPTIME
-        sta guardTime,x
+        lda PAGE+3
+        ldy #TRAPTIME
+        lda TINTLO,x
+        cmp #<HeavyCol
+        bne .time
+        ldy #HEAVYTIME
+.time   sty guardTime,x
         lda guardLo,x
         sta guardHi,x
         ldx gCol
@@ -680,6 +697,9 @@ JackChecks
 .next   dex
         bpl .guard
 .collect
+        lda INTIM               ; no time: he is on this tile for several more frames
+        cmp #COLLECTTIME
+        bcc .rts
         lda edits
         cmp #MAXEDITS-2
         bcs .rts

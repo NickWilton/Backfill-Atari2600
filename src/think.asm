@@ -190,7 +190,17 @@ GuardThink
         lda guardLo,x
 .row    cmp tRow
         bne .drop
-        ldy tRow
+        lda PAGE+0
+        ldy HOME,x
+        iny
+        beq .hunt               ; only a watchman has a floor to keep to
+        lda PAGE+3
+        dey
+        cpy tRow
+        beq .watch
+        lda GRUN                ; away from it he is like any other guard
+        sta RUNSP-WP,x
+.hunt   ldy tRow
         cpy jackRow
         bne .choose
         lda jackCol             ; on Jack's row with nothing in between: straight at him
@@ -234,6 +244,93 @@ GuardThink
 .drop   lda #$FF
         sta tRow
         jmp GuardThink          ; the next guard, if there is time
+
+; A watchman on his own floor: charges when nothing is between him and Jack, or walks from one end to the other
+.watch  cpy jackRow
+        bne .patrol
+        lda jackCol
+        cmp tEnd
+        bcc .patrol
+        cmp tCol
+        bcs .patrol
+        pha
+        lda GRUN
+        jsr Hotter
+        sta RUNSP-WP,x
+        pla
+        bpl .set
+.patrol lda GRUN
+        sta RUNSP-WP,x
+        lda guardX,x
+        lsr
+        lsr
+        sta gCost               ; where he is
+        ldy tCol
+        dey                     ; the right end
+        lda guardPlan,x
+        cmp tEnd
+        bne .right
+        cmp gCost               ; going to the left end: turn round once he is there
+        bne .set
+.goRight
+        tya
+        bpl .set
+.right  cpy gCost
+        bne .goRight
+        lda tEnd
+        bpl .set
+
+Hotter  clc
+        adc #HOTTER
+        cmp #HOTRUN
+        bcc .rtsH
+        lda #HOTRUN
+.rtsH   rts
+
+; After a level has been loaded: splits the kinds of guard from their columns and gives each his colours, speed and floor
+GuardSetUp
+        lda PAGE+3
+        ldx #KINDSIZE-1
+.tint   lda KindCols,x
+        sta HotCol-WP,x
+        dex
+        bpl .tint
+        ldx guards
+.guard  dex
+        bmi .rtsH
+        lda guardX,x
+        and #3
+        tay
+        eor guardX,x
+        sta guardX,x
+        lda KindTint,y
+        sta TINTLO-WP,x
+        lda GCLIMB
+        sec
+        sbc KindClimb,y
+        sta CLIMBSP-WP,x
+        lda #0
+        sta STEPACC-WP,x
+        lda GRUN
+        cpy #K_HOT
+        bne .notHot
+        jsr Hotter
+.notHot cpy #K_HEAVY
+        bne .notHeavy
+        sbc #SLOWER             ; (carry is set)
+.notHeavy
+        sta RUNSP-WP,x
+        lda #$FF
+        cpy #K_WATCH
+        bne .home
+        lda guardLo,x
+.home   ldy PAGE+0
+        sta HOME-WP,x
+        ldy PAGE+3
+        jmp .guard
+KindTint  .byte <GuardCol,<HotCol,<WatchCol,<HeavyCol
+KindClimb .byte 0,HOTCLIMB,0,HEAVYCLIMB
+
 WAITCOST = $FE
 WAITTURN = $3F
 

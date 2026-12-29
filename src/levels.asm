@@ -70,11 +70,21 @@ PowerOn lda #0
 .front  sta OLDLOOK-WP,x
         dex
         bpl .front
+        ifconst FIRSTLEVEL      ; make play LEVEL=6
+        lda #FIRSTLEVEL-1
+        sta START-WP
+        endif
         ldx #11
 .text   lda FirstText,x
         sta TEXT-WP,x
         dex
         bpl .text
+        lda PAGE+0
+        lda #0
+        ldx #4
+.best   sta BEST-WP,x
+        dex
+        bpl .best
         rts
 
         subroutine
@@ -197,9 +207,7 @@ LoadLevel
         ldx lSave
         cmp #$FF
         beq .last
-        asl
-        asl
-        sta guardX,x
+        sta guardX,x            ; column * 4 + kind, which GuardSetUp takes out
         jsr NextByte
         ldx lSave
         sta guardLo,x
@@ -221,7 +229,7 @@ LoadLevel
         sta hold
         rts
 
-; Waits for the end of the last frame and starts a new one with nothing in it
+; Waits for the end of the last frame and starts a new one with nothing in it but sound
         subroutine
 BlackFrame
         lda INTIM
@@ -238,7 +246,13 @@ BlackFrame
         sta WSYNC
         lda #20
         sta TIM1024T
-        rts
+        inc frame
+        lda frame
+        lsr
+        bcs .rts
+        lda PAGE+3
+        jmp SoundTick
+.rts    rts
 LineOf  .byte 0,12,24,36,48,60,72,84,96,108,120,132,144,156
 
 RowPage .byte 1,1,1,1,1,1,1,2,2,2,2,2,2,2

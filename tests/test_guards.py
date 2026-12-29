@@ -186,3 +186,77 @@ def test_being_caught_restarts_the_level_without_a_screen_roll():
     s = Stage(FLOOR, (10, 0), [(12, 0)]); s.until('', lambda: s.caught, 100); s.run('R', 100); c = s.c
     assert map_now(c) == LEVEL and c.peek('jackDead') == 0 and c.peek('guards') == 3 and c.peek('embers') == ''.join(LEVEL).count('*')
 
+
+def test_a_ladder_that_ends_under_stone_is_climbed_only_to_its_last_rung():
+    for roof in '#=':
+        for col in (10, 12):              # Jack straight above, and to one side
+            s = Stage(['.' * 28, roof * 28] + ['..........H.................'] * 3 + ['#' * 28], (col, 0), [(10, 4)])
+            for _ in range(400):
+                s.run('', 1); x, y = s.guard(); assert y >= 2, f'climbed into the roof, to row {y}'
+
+# ---- the other kinds of Stoker ---------------------------------------------------------------------
+LONG = ['.' * 28, '#' * 28, '=' * 28]
+def crossing(kind, jack=24):
+    """Frames he needs for ten tiles along a floor."""
+    s = Stage(LONG, (jack, 0), [(2, 0, kind)]); s.until('', lambda: s.guard()[0] >= 6, 400); return s.until('', lambda: s.guard()[0] >= 16, 400)
+def climbing(kind):
+    rows = ['.' * 28] + ['##H' + '#' * 25] + ['..H' + '.' * 25] * 4 + ['#' * 28]
+    s = Stage(rows, (12, 0), [(2, 5, kind)]); s.until('', lambda: s.guard()[1] < 5, 100); return s.until('', lambda: s.guard()[1] == 0, 400)
+def stuck(kind):
+    s = Stage(FLOOR, (10, 0), [(2, 0, kind)]); s.run('L', 1); s.put(10, 0); trap(s, 9, 600); return s.until('', lambda: s.guard()[1] < 1, 300)
+
+def test_a_hothead_nearly_keeps_up_with_jack_but_climbs_slowly():
+    assert 102 <= crossing(HOTHEAD) <= 108 and climbing(HOTHEAD) >= 115, (crossing(HOTHEAD), climbing(HOTHEAD))
+    assert 125 <= crossing(STOKER) <= 145 and climbing(STOKER) <= 72, 'the ordinary Stoker has changed'
+
+def test_a_heavy_is_slow_but_soon_out_of_a_hole():
+    assert crossing(HEAVY) >= 165 and climbing(HEAVY) >= 85, (crossing(HEAVY), climbing(HEAVY))
+    assert 70 <= stuck(HEAVY) <= 90 and stuck(HOTHEAD) >= 175, (stuck(HEAVY), stuck(HOTHEAD))
+
+WATCH = ['.' * 28, '###H####################H###', '...H....................H...', '###H####################H###', '...H....................H...', '#' * 28]
+def test_a_watchman_walks_his_own_floor_while_jack_is_elsewhere():
+    for jack in ((12, 0), (12, 4)):
+        s = Stage(WATCH, jack, [(8, 2, WATCHMAN)]); cols = []
+        for _ in range(1300): s.run('', 1); assert s.guard()[1] == 2, f'left his floor: {s.guard()}'; cols.append(s.guard()[0])
+        assert min(cols) == 0 and max(cols) == 27, f'should walk from end to end: {min(cols)}-{max(cols)}'
+
+def test_a_watchman_stays_out_of_gaps_he_could_fall_into():
+    s = Stage(['.' * 28, '=' * 28, '.' * 28, '....########....########....', '.' * 28], (0, 0), [(6, 2, WATCHMAN)]); cols = []
+    for _ in range(700): s.run('', 1); assert s.guard()[1] == 2; cols.append(s.guard()[0])
+    assert (min(cols), max(cols)) == (4, 11), (min(cols), max(cols))
+
+def test_a_watchman_charges_when_jack_steps_onto_his_floor_and_calms_down_after():
+    s = Stage(WATCH, (26, 0), [(2, 2, WATCHMAN)]); s.run('', 30); s.put(26, 2); s.until('', lambda: s.guard()[0] >= 8, 400)
+    n = s.until('', lambda: s.guard()[0] >= 18, 400); assert n <= 108, f'ten tiles took {n} frames'
+    s.put(26, 0); s.run('', 60); at = s.guard()
+    for _ in range(500): s.run('', 1); assert s.guard()[1] == 2, 'followed Jack off his floor'
+    speeds = {abs(b - a) for a, b in [(s.guard()[0], (s.run('', 60), s.guard()[0])[1]) for _ in range(6)]}; assert max(speeds) <= 5, f'still running: {speeds}'
+
+def test_a_watchman_away_from_his_floor_hunts_until_he_is_back_on_it():
+    s = Stage(WATCH, (12, 0), [(8, 4, WATCHMAN)]); s.home(0, 2); s.until('', lambda: s.guard()[1] == 2, 900); s.run('', 200)
+    for _ in range(600): s.run('', 1); assert s.guard()[1] == 2, 'should be back on watch'
+
+def test_only_stokers_and_hotheads_pick_up_embers():
+    for kind in range(4):
+        s = Stage(['..********' + '.' * 18, '#' * 28, '=' * 28], (16, 0), [(0, 0, kind)]); took = False
+        for _ in range(400):
+            s.run('', 1); took |= s.c.peek('guardHas') > 127
+            if s.caught: break
+        assert s.guard()[0] > 9 and took == (kind in (STOKER, HOTHEAD)), (kind, took, s.guard())
+
+def test_each_kind_has_his_own_colours_with_and_without_an_ember():
+    looks = [tuple(build_art.TINTS[k][e]) for k in range(4) for e in (0, 1) if build_art.TINTS[k][e]]; assert len(looks) == len(set(looks)) == 6
+    for ember in (0, 0x80):
+        kinds = [k for k in range(4) if build_art.TINTS[k][ember > 0]]; s = Stage((['.' * 28, '=' * 28] * 5), (0, 0), [(4 + 5 * i, 2 * i, k) for i, k in enumerate(kinds)]); c = s.c
+        for i in range(len(kinds)): c.poke('guardHas', ember, i)
+        redraw(c); c.poke('hold', 1); s.run('', 3); jack = (c.peek('jackX'), c.peek('jackY'), c.peek('jackArt'), c.peek('jackFlip') != 0)
+        d = difference(seen(c), picture(None, jack, guards_now(c), background_from(read_tables(c)))); assert not d, d
+
+def test_every_level_starts_with_the_guards_as_drawn():
+    import replay
+    fields = ('RUNSP', 'CLIMBSP', 'TINTLO')
+    for level in range(1, 25):
+        rows = build_levels.read(build_levels.path(level)); want = [build_levels.GUARDS.index(rows[r][col]) for col, r in build_levels.spots(rows, build_levels.GUARDS)]
+        c = replay.begin(level); got = [tuple(c.peek3(n, i) for n in fields) for i in range(c.peek('guards'))]; homes = [c.cartram()[1024 + (c.symbols['HOME'] & 255) + i] for i in range(len(want))]
+        assert got == [tuple(kind_numbers(c, k)[n] for n in fields) for k in want], f'level {level}: {got}'
+        assert homes == [r if k == WATCHMAN else 255 for k, (_, r) in zip(want, build_levels.spots(rows, build_levels.GUARDS))], f'level {level}: {homes}'

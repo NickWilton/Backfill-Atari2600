@@ -1,6 +1,6 @@
 # Backfill: design
 
-Status: waiting for approval. Nothing is built yet.
+Status: approved and built. Sections marked "during step 9" were added while the levels were being made.
 
 Lines marked **(call)** are choices made while writing this, not things Nick asked for. Change any of them.
 
@@ -105,30 +105,43 @@ As a result guards spread out and cut Jack off instead of bunching up. This is t
 
 **Jack** runs, climbs ladders, moves hand over hand along ropes and can drop from them. Falling never hurts, but he can't steer while falling.
 
+**Before the first move** nothing happens and Jack waves both arms, so he is easy to find. He doesn't blink, because that would look like flicker. **(call)**
+
 **Digging** removes the stone tile diagonally below, to one side. It only works on stone, and not if a ladder, rope, loot or guard is in the space above that stone. Jack stands still while he digs. **(call)**
 
 **Holes** stay open for about 5 seconds, then refill one course at a time over the last second, so you can see it coming. **(call)**
 
 **Guards in holes** are stuck for about 3 seconds, then climb out. Jack can run across a trapped guard's head. If the hole closes first, the guard is destroyed and returns at the top when a row is free. If it closes on Jack, he loses a life. **(call)**
 
+**Kinds of guard (Nick, during step 9; the details are calls).** All follow the same rules and share the same sprite, so the no-flicker rule still holds. Each has his own colours.
+
+| | First seen | Running | Climbing | Different because |
+|---|---|---|---|---|
+| Stoker, purple | 1 | 13 frames a tile | 13 frames a row | |
+| Hothead, red | 5 | 10.5 (Jack: 10) | 26 | lose him on a ladder |
+| Watchman, green | 6 | 13, charging 10.5 | 13 | walks his own floor from end to end, and charges when Jack is on it with nothing in between. Off his floor he hunts like a Stoker |
+| Heavy, grey | 7 | 19 | 18 | out of a hole after 1.25 seconds instead of 3 |
+
+Only Stokers and Hotheads pick up embers: the memory the picture is drawn from has room for six sets of guard colours, not eight. A Watchman keeps his row for good, so he also keeps the other guards from passing. No level puts one on the top two rows, where destroyed guards come back.
+
 **Loot:** guards can pick up one ember each and drop it when trapped. Collecting every ember makes the exit ladder appear, and climbing off the top finishes the level.
 
 **False stone** looks solid but drops you through. It first appears in level 13. **(call)**
 
-**Lives (call):** start with 3, gain one every 4 levels, 9 maximum. Losing one restarts the level.
+**Lives (call):** start with 3, gain one every 4 levels, 9 maximum. Losing one restarts the level. The title shows the last score and the best since power-on in turn.
 
 **Controls (call):** the stick moves. Fire digs in the direction Jack is facing. Down + Fire on flat ground digs behind him, so he can trap a chaser without turning round.
 
-**Switches (call):** Select picks a starting level (1, 5, 9, 13, 17 or 21). Reset starts. Left difficulty sets guard speed. The colour switch pauses.
+**Switches (call):** Select picks a starting level (1, 5, 9, 13, 17 or 21). Reset starts. Left difficulty sets guard speed, right difficulty turns the theme off. The colour switch pauses.
 
 ## Levels
 
-24 original levels, with room for 2 more in the two ROM banks set aside. Each takes about 155 bytes: 147 for the map (3 bits a tile) and 8 for starting positions.
+24 original levels, which fill the two ROM banks set aside. Each takes 157 bytes: 147 for the map (3 bits a tile) and 10 for starting positions. Several have solid ground to dig through and not just ledges. **(Nick, during step 9)**
 
 | Levels | Guards | What is new |
 |---|---|---|
 | 1–4 | 1–2 | running, climbing, ropes, one forced dig |
-| 5–8 | 2 | luring guards, loot that needs a two-tile dig |
+| 5–8 | 2 | the Hothead, the Watchman and the Heavy, one level each; luring guards, loot that needs a two-tile dig |
 | 9–12 | 2–3 | bedrock, one-way drops, digging in the right order |
 | 13–16 | 3 | false stone, using trapped guards as bridges |
 | 17–20 | 3–4 | tight refill timing, loot carried by guards |
@@ -142,7 +155,7 @@ Every level ships with a recorded set of joystick inputs that completes it. The 
 
 ## Sound
 
-Two channels: one for effects, one for footsteps and a low boiler pulse that quickens as holes are about to close. Short original jingles for start, level clear and game over, written for the pitches the 2600 can really play. No music during play. **(call)**
+An original chiptune theme plays all the time, on the title and in play. **(Nick, during step 9)** The console has two channels. One is the theme's melody and nothing else. The other plays its bass and drums, and the effects on top of them. A short tick warns when a hole is about to close. Jack lands with a thud after a fall of three rows or more, deeper after a longer one. When the exit opens the theme goes from 112 to 149 beats a minute. It plays on while a level loads. The theme stops while Jack is caught and for the level-clear and game-over tunes, then starts from the top. It is in A minor, because those are the notes the 2600 can play in tune. The right difficulty switch turns it off; footsteps and a boiler pulse that quickens before a hole closes take its place. **(call)**
 
 ## ROM budget (16 KB, estimates)
 

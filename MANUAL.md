@@ -1,0 +1,57 @@
+# Backfill
+
+*An original game for the Atari 2600. 24 levels, one screen each, nothing flickers.*
+
+The old boilerworks has been shut for years, but the embers in its walls are still warm. Jack, a salvager in a blue hood, has come to collect them. The Stokers, the one-eyed robots who used to feed the furnaces, have never been told to stop working.
+
+## Playing
+
+Plug a joystick into the left port. Collect every ember. When the last one is in Jack's bag an exit ladder appears: climb off the top of the screen to finish the level.
+
+| | |
+|---|---|
+| **Stick** | Run, climb ladders, cross ropes. Down lets go of a rope. |
+| **Fire** | Dig a hole beside Jack's feet, on the side he is facing. |
+| **Down + Fire** | Dig on the side behind him, without turning round. |
+
+A level doesn't start until you move, so take your time to look at it. Jack waves so you can find him. When the exit opens the music speeds up: time to go.
+
+**Holes** close again after five seconds. Listen for the ticking just before. A Stoker who falls into one is stuck for about three seconds (a Heavy for much less), and you can walk across his head. If the hole closes on him he is destroyed, and a new one drops in at the top. If it closes on Jack, you lose a life.
+
+## The Stokers
+
+They never share a row: when one is in another's way he waits and looks around. There are four kinds:
+
+| | |
+|---|---|
+| **Stoker** (purple) | The ordinary kind. A little slower than Jack. |
+| **Hothead** (red, from level 5) | Runs almost as fast as Jack but is slow on ladders. Climb to lose him. |
+| **Watchman** (green, from level 6) | Walks up and down his own floor and ignores you, until you step onto it. Then he charges. |
+| **Heavy** (grey, from level 7) | Slow, but out of a hole in little more than a second. |
+
+Stokers and Hotheads pick up embers they walk over, one each, and drop them when they fall into a hole. One who is carrying an ember has a golden belly. A Watchman knocked off his floor hunts you like the others until he is back on it.
+
+## What things are
+
+- **Brick** can be dug. Every hole you dig fills back in.
+- **Bedrock**, the solid striped blocks, can't be dug.
+- **Ladders** and **ropes** hold you up. You can fall any distance without harm.
+- **Loose plates** look like brick but drop you straight through. They start at level 13.
+
+## The switches
+
+| | |
+|---|---|
+| **Reset** | Start, or start again |
+| **Select** | On the title: choose the first level (1, 5, 9, 13, 17 or 21). During a game: back to the title |
+| **Left difficulty** | A: faster Stokers. B: normal |
+| **Right difficulty** | A: no music, only sounds. B: normal |
+| **Colour / B·W** | B·W pauses the game |
+
+## Scoring
+
+An ember is worth 50 points, a destroyed Stoker 100, a finished level 500. You start with three lives and get another every four levels, up to nine. After level 24 it all begins again with faster Stokers. The title shows your last score and the best one (HI) in turn. The best is forgotten when you switch the console off.
+
+## Hardware
+
+A 16 KB cartridge with 2 KB of extra RAM in the E7 format (used by M-Network in the 1980s), NTSC. There is no helper processor: the console does all the work. In Stella, choose bankswitch type E7 if it isn't recognised by itself.

@@ -31,8 +31,16 @@ def seen(c):
     """The 168 map lines Stella actually drew."""
     top = TOP - c.lib.bf_startline(); return c.screen()[top:top + 168]
 
+STOKER, HOTHEAD, WATCHMAN, HEAVY = range(4)
+def kind_numbers(c, kind):
+    """What the game keeps about each kind of guard: speeds in 256ths of a pixel a frame, and where his colours are."""
+    run, climb, y = c.peek3('GRUN'), c.peek3('GCLIMB'), c.symbols
+    return dict(RUNSP=[run, min(run + y['HOTTER'], y['HOTRUN']), run, run - y['SLOWER']][kind], CLIMBSP=climb - [0, y['HOTCLIMB'], 0, y['HEAVYCLIMB']][kind],
+                TINTLO=[y[n] & 255 for n in ('GuardCol', 'HotCol', 'WatchCol', 'HeavyCol')][kind])
+def kind_of(c, i): return [c.symbols[n] & 255 for n in ('GuardCol', 'HotCol', 'WatchCol', 'HeavyCol')].index(c.peek3('TINTLO', i))
+
 def guards_now(c):
-    return [(c.peek('guardX', i), c.peek('guardY', i), c.peek('guardArt', i), c.peek('guardHas', i) > 127)
+    return [(c.peek('guardX', i), c.peek('guardY', i), c.peek('guardArt', i), c.peek('guardHas', i) > 127, kind_of(c, i))
             for i in range(c.peek('guards')) if c.peek('guardY', i) < 240]
 
 def map_now(c):
@@ -98,7 +106,8 @@ class Stage:
             for q, vals in enumerate(regs):
                 for r, v in enumerate(vals): m[_table_at(p, q) + 13 - r] = v
         c.poke('guards', len(guards))
-        for i, (gc, gr) in enumerate(guards): self.put_guard(i, gc, gr)
+        self.kinds = [STOKER] * 4
+        for i, (gc, gr, *kind) in enumerate(guards): self.kinds[i] = kind[0] if kind else STOKER; self.put_guard(i, gc, gr)
         c.poke('embers', self.count(EMBER)); c.poke3('OLDEMB', self.count(EMBER))      # not collected: never there
         ex = [(r, col) for r in range(14) for col in range(28) if self.level[r][col] == '^']
         c.poke('exitRow', max(ex)[0] if ex else 255); c.poke('exitCol', max(ex)[1] if ex else 255)
@@ -112,6 +121,12 @@ class Stage:
     def put_guard(self, i, col, row, state='G_ARRIVED', time=0xFF):
         c = self.c; r = row + self.pad
         for n, v in dict(guardX=col * 4, guardY=r * 12, guardLo=r, guardHi=r, guardState=c.symbols[state], guardPlan=time, guardHas=0).items(): c.poke(n, v, i)
+        for n, v in kind_numbers(c, self.kinds[i]).items(): c.poke3(n, v, i)
+        self.home(i, row if self.kinds[i] == WATCHMAN else None)
+
+    def home(self, i, row):
+        """The floor a watchman keeps to."""
+        self.c.lib.bf_cartram()[1024 + (self.c.symbols['HOME'] & 255) + i] = 255 if row is None else row + self.pad
 
     def guard(self, i=0):
         c = self.c; return c.peek('guardX', i) / 4, c.peek('guardY', i) / 12 - self.pad

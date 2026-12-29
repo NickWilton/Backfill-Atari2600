@@ -5,7 +5,7 @@ from screen import *
 SOLID = (STONE_, BED); HOLDS = (STONE_, BED, LADDER, PLUG)
 # CPU cycles since VSYNC. The picture starts late from about 2875, and the next frame from about 19607.
 LATEST = 2860, 19595
-MAPS = [*range(12), 142, 148]              # the last two once made a frame run long
+MAPS = [*range(24), 142, 148]              # the last two once made a frame run long
 
 def guard_map(rnd):
     """Five floors with few walls, joined by ladders one or two floors tall: room to chase in."""
@@ -16,19 +16,20 @@ def guard_map(rnd):
     return [''.join(r) for r in rows]
 
 def test_random_play_obeys_the_rules():
-    """Four guards on random maps. Jack digs everywhere on half of them and mostly climbs on the others,
+    """Four guards of every kind on random maps. Jack digs everywhere on half of them and mostly climbs on the others,
     so that guards come from above and from below. Every frame: 262 lines, no two guards
     share a row, the game's work is done with time to spare, nobody is inside stone or floating, nobody waits long for a plan, and no ember is ever
     lost."""
     part = int(os.environ.get('PART', 0)); parts = int(os.environ.get('PARTS', 1)); seen_states = set(); moves = dict(G_UP=0, G_DOWN=0, G_FALL=0)
     for seed in MAPS[part::parts]:
         rnd = random.Random(seed); rows = [r.replace('.', '*', 1) if rnd.random() < .6 else r for r in guard_map(rnd)]
+        if seed % 3 != 1: rows = [''.join('*' if ch == '.' and rnd.random() < .25 else ch for ch in r) for r in rows]      # plenty to pick up while holes close and he falls
         rows[0] = '.' * 28
         spots = []
         for r in range(1, 13):
             free = [c for c in range(28) if rows[r][c] == '.' and (r == 12 or rows[r + 1][c] in '#=H')]
             if free: spots.append((rnd.choice(free), r))
-        rnd.shuffle(spots); s = Stage(rows, spots[0], spots[1:5]); c = s.c; c.watch(); total = c.peek('embers'); taken = 0; loose = [0] * 4; planless = [0] * 4; was = [''] * 4
+        rnd.shuffle(spots); kinds = [seed % 4, STOKER, STOKER, 0 if seed % 4 == WATCHMAN else seed // 4 % 4]; s = Stage(rows, spots[0], [(*at, k) for at, k in zip(spots[1:5], kinds)]); c = s.c; c.watch(); total = c.peek('embers'); taken = 0; loose = [0] * 4; planless = [0] * 4; was = [''] * 4
         c.poke('stackGuard', 0xA5)
         for f in range(1500):
             if f % 14 == 0: keys = ''.join(k for k in 'UDLRF' if rnd.random() < (.4 if seed % 2 else dict(U=.9, F=0).get(k, .3)))
@@ -58,3 +59,24 @@ def test_random_play_obeys_the_rules():
         assert c.peek('stackGuard') == 0xA5, 'the stack ran into the variables'
     assert sum(moves.values()) >= 15, f'too little happened to prove anything: {moves}'
     if parts == 1: assert len(seen_states) >= 11, seen_states
+
+def test_the_busiest_moments_never_make_a_frame_run_long():
+    """Jack falls down a shaft full of embers, or climbs and digs beside one, while twelve holes close around him and four guards hunt."""
+    part = int(os.environ.get('PART', 0)); parts = int(os.environ.get('PARTS', 1)); worst = {}
+    for run in range(part, 8, parts):
+        rnd = random.Random(run); gap = '.' * 14 + '*' + '.' * 6 + 'H' + '.' * 6; floor = '#' * 14 + '*' + '#' * 6 + 'H' + '#' * 6
+        s = Stage([gap, gap, floor] * 4 + [gap.replace('H', '.')], (14, 0), [(6 + 5 * i, 1 + 3 * i, (run + i) % 4 if i == 1 else STOKER) for i in range(4)]); c = s.c; c.watch(); m = c.lib.bf_cartram(); y = c.symbols
+        at = lambda col, row: 1024 + 256 * (1 + row // 7) + (row % 7) * 28 + col
+        page0 = lambda n, i: 1024 + (y[n] & 255) + i
+        holes = [(col, row) for row in (2, 5, 8, 11) for col in rnd.sample([1, 4, 9, 12, 16, 18, 24, 26], 3)]; got = 0
+        for i, (col, row) in enumerate(holes): m[page0('HOLEC', i)], m[page0('HOLER', i)], m[page0('HOLET', i)] = col, row, 2 + 2 * i
+        for f in range(1500):
+            if f % 90 == 0:
+                s.put(14 if f % 180 else 21, 0); c.poke('jackY', 0)
+                for r in range(1, 12): m[at(14, r)] = EMBER
+            c.poke('embers', 40); c.poke('jackDead', 0); c.poke3('SNDPOS', c.peek3('SNDPOS'))
+            for i, (col, row) in enumerate(holes[:11] if not c.peek('digTime') else ()):          # a slot must stay free while he digs, as in play
+                if m[page0('HOLET', i)] == 0: m[page0('HOLEC', i)], m[page0('HOLER', i)] = col, row; m[page0('HOLET', i)] = rnd.randrange(4, 28); m[at(col, row)] = HOLE
+            before = c.peek('embers'); c.joy(rnd.choice(('L', 'R', 'D', '', 'F')) if f % 180 < 90 else rnd.choice(('U', 'D', 'R', 'F', 'DF'))); lines = c.frame(); above, below = c.done_at(); got += c.peek('embers') < before
+            assert lines == 262 and above <= LATEST[0] and below <= LATEST[1], f'run {run} frame {f}: {lines} lines, done at {above} and {below}'
+        assert got > 40, f'only {got} embers picked up'

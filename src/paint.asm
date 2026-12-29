@@ -105,10 +105,11 @@ Paint   lda PAGE+3              ; the shapes
         lda moved
         beq .gone               ; just as he was
 .draw
-        lda #<GuardCol
+        lda TINTLO,x
         ldy guardHas,x
         bpl .plain
-        lda #<EmberCol
+        clc
+        adc #SPRH               ; EmberCol follows GuardCol
 .plain  sta ptr2
         lda guardArt,x
         clc

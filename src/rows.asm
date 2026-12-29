@@ -35,7 +35,7 @@
         bcc .no
         lda TILEMAP,x
         cmp #T_LADDER           ; a rung with a step-off mark is not equal either
-        bne .yes
+        bne .top
         tya
         beq .yes
         dey
@@ -49,6 +49,11 @@
         adc #6*COLS
 .same   tax
         jmp .up
+.top    cmp #T_STONE            ; a ladder may end under a stone
+        beq .under
+        cmp #T_BED
+        bne .yes
+.under  iny
 .yes    sec
         rts
 .no     clc

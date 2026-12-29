@@ -2,6 +2,7 @@
 ; 16 KB ROM + 2 KB RAM on an E7 cartridge. No processor in the cartridge.
         processor 6502
         include "defs.asm"
+        include "sounds.inc"
         include "tiles.asm"
         include "rows.asm"
         include "bar.asm"
@@ -17,9 +18,21 @@ FARCALLS = $F7E0
         lda BANK+0
         rts
         endm
+        mac farsound            ; bank 6 -> 0
+        lda BANK+0
+        jsr SoundTick
+        lda BANK+6
+        rts
+        endm
         mac farplan             ; bank 2 -> 1
         lda BANK+1
         jsr PlanRows
+        lda BANK+2
+        rts
+        endm
+        mac fartick             ; bank 2 -> 6
+        lda BANK+6
+        jsr Tick
         lda BANK+2
         rts
         endm
@@ -31,6 +44,8 @@ FARCALLS = $F7E0
         endm
 FarBetween = FARCALLS
 FarPlan    = FARCALLS
+FarSound   = FARCALLS+10
+FarTick    = FARCALLS+20
 FarFetch   = $F7F6              ; its RTS must not be at $F7FF: the 6502 also reads the byte after it, and
                                 ; reading $F800 changes the cartridge RAM
 
@@ -38,9 +53,12 @@ FarFetch   = $F7F6              ; its RTS must not be at $F7FF: the 6502 also re
         org 0
         rorg $F000
         include "levels.asm"
+        include "sound.asm"
+        include "sound.inc"
         echo "bank 0 free:", FARCALLS-*
         ds FARCALLS-*,$EA
         farbetween
+        farsound
         ds FarFetch-*,$EA
         farfetch
         ds $F800-*,$EA
@@ -58,6 +76,15 @@ FarFetch   = $F7F6              ; its RTS must not be at $F7FF: the 6502 also re
         echo "bank 1 free:", FarPlan-*
         ds FarPlan-*,$EA
         farplan
+; One line further up (see MoveDown): it fills space that only other banks need
+        subroutine
+MoveUp  dec jackY
+        dec offY
+        lda offY
+        cmp #$F9                ; -7
+        bne .ret
+        jmp FindCell
+.ret    rts
         ds $F800-*,$EA
         rend
 
@@ -73,6 +100,8 @@ FarFetch   = $F7F6              ; its RTS must not be at $F7FF: the 6502 also re
         echo "bank 2 free:", FarPlan-*
         ds FarPlan-*,$EA
         farplan
+        ds FarTick-*,$EA
+        fartick
         ds $F800-*,$EA
         rend
 
@@ -80,6 +109,7 @@ FarFetch   = $F7F6              ; its RTS must not be at $F7FF: the 6502 also re
         org $1800
         rorg $F000
         include "think.asm"
+        include "kinds.inc"
         mapreading T
         rowscans T,tRow,tCol,gCol,tCol
         echo "bank 3 free:", $F800-*
@@ -110,10 +140,11 @@ FarFetch   = $F7F6              ; its RTS must not be at $F7FF: the 6502 also re
         ds $F100-*,$EA          ; the logo must start a page
         include "front.inc"
         include "front.asm"
-        include "sound.asm"
         echo "bank 6 free:", FARCALLS-*
         ds FARCALLS-*,$EA
         farbetween
+        farsound
+        fartick
         ds $F800-*,$EA
         rend
 
@@ -133,7 +164,11 @@ load    lda BANK+0
         jsr LoadLevel           ; about 15 black frames, in step with the TV
         lda BANK+1
         jsr GameInit
-        jmp bottom
+        lda BANK+3
+        jsr GuardSetUp
+bottom  lda INTIM
+        bmi main
+        bne bottom
 
 main    lda #2
         sta WSYNC
@@ -173,14 +208,9 @@ waitTop lda INTIM
         jsr GuardTick
         bit jackDead
         bmi load
-        lda BANK+6              ; from here on, only as much as there is time for
-        jsr Tick
         lda BANK+3
         jsr GuardThink
-bottom  lda INTIM
-        bmi main
-        bne bottom
-        beq main
+        jmp bottom
 
         echo "fixed bank free:", $FFE0-*
         ds $FFE0-*,$EA

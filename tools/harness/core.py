@@ -13,6 +13,7 @@ class Poke(C.Structure):
 
 
 class Core:
+    mute = False          # right difficulty switch: no music
     def __init__(self, rom=None):
         self.lib = L = C.CDLL(os.path.join(ROOT, 'build/harness/libbf.dylib'))
         for f in ('bf_ram', 'bf_cartram', 'bf_screen'):
@@ -53,8 +54,9 @@ class Core:
         self.lib.bf_joy(*(int(k in keys) for k in 'UDLRF'))
 
     def switches(self, select=False, reset=False, pause=False, hard=False):
-        """The console's switches. Pause is the colour switch, hard the left difficulty switch."""
-        self.lib.bf_switches(int(select), int(reset), int(pause), int(hard))
+        """The console's switches. Pause is the colour switch, hard the left difficulty switch.
+        The right one follows self.mute."""
+        self.lib.bf_switches(int(select), int(reset), int(pause), int(hard), int(self.mute))
 
     def peek(self, name, i=0):
         return self.lib.bf_ram()[self.symbols[name] + i - 0x80]
