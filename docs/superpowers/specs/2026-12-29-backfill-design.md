@@ -180,6 +180,10 @@ Give things up in this order:
 
 Never give up: 28×14 tiles, no flicker, no helper chip.
 
+## PAL
+
+Nick's consoles are PAL, so there is a second ROM, `backfill-pal60.a26`: the same code with PAL colour numbers and still 262 lines at 60 Hz. A true 50 Hz version would run a sixth slower or need every speed changed. **(call)**
+
 ## Milestones
 
 1. **Test ROM.** This exact screen, Jack moved by the joystick, three guards on fixed paths. Passes if it holds 262 scanlines with no missed writes in every position. **Stop here and review.**

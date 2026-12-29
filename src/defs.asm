@@ -156,12 +156,7 @@ T_PLUG  = 9                     ; a hole with a guard in it: Jack can walk over 
 TILE    = $0F                   ; which bits of a map byte are the tile
 STEPOFF = $10                   ; set on ladders where a guard can step off to one side
 
-CREAM   = $2E
-CLAY1   = $36
-CLAY2   = $34
-CLAY3   = $32
-CLAY4   = $30
-HUDCOL  = $0C
+        include "colors.inc"    ; NTSC or PAL, from tools/build_art.py
 
         seg.u vars
         org $80

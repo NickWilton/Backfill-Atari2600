@@ -215,6 +215,7 @@ waitTop lda INTIM
         echo "fixed bank free:", $FFE0-*
         ds $FFE0-*,$EA
         ds $FFEC-$FFE0,$EA      ; bank switching addresses: nothing here may be read by accident
-CapDark  .byte $62,$62,$62,$62,$84,$84,$84,$84,$A4,$A4,$A4,$A4,$A4,$A4
+CapDark  .byte VIOLETDARK,VIOLETDARK,VIOLETDARK,VIOLETDARK,BLUEDARK,BLUEDARK,BLUEDARK,BLUEDARK
+         .byte TEALDARK,TEALDARK,TEALDARK,TEALDARK,TEALDARK,TEALDARK
         ds $FFFA-*,$EA
         .word start,start,start

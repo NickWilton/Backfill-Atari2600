@@ -207,4 +207,4 @@ mapDone lda #0                  ; the last row jumps here instead
         rts
 
 ; Cap colours, in 13 - row order: violet at the bottom, then blue, then teal
-CapLight .byte $68,$68,$68,$68,$8A,$8A,$8A,$8A,$AA,$AA,$AA,$AA,$AA,$AA
+CapLight .byte VIOLET,VIOLET,VIOLET,VIOLET,BLUE,BLUE,BLUE,BLUE,TEAL,TEAL,TEAL,TEAL,TEAL,TEAL

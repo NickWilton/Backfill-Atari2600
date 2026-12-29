@@ -1,5 +1,5 @@
-"""Turns the sprite drawings and position tables into build/art.inc and build/tables.inc."""
-import os
+"""Turns the drawings, colours and position tables into build/*.inc. With the word "pal": into build/pal, in PAL's colours."""
+import os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JACK = {
  'Run0':  '.##.. .###. .##.. .#... ####. .##.# .##.. .###. ##.#. #..#. #....',
@@ -30,7 +30,14 @@ LOGO = {
  'L': '##... ##... ##... ##... ##... ##... ##... ##... ##... #####'}
 LOGO_COL = [0xAC, 0xAA, 0xA8, 0x8A, 0x88, 0x68, 0x66, 0x36, 0x2A, 0x2E]    # teal strata down to the embers
 CAPS = [(0xAA, 0xA4), (0x8A, 0x84), (0x8A, 0x84), (0x68, 0x62), (0x68, 0x62)]
-# A tune is notes of (AUDC, AUDV, AUDF, ticks). In order of importance: a later sound cuts off an earlier one.
+# The background, for defs.asm: line highlights and clay, the status bar, and the light and dark brick caps by depth
+BACK = dict(CREAM=0x2E, CLAY1=0x36, CLAY2=0x34, CLAY3=0x32, CLAY4=0x30, HUDCOL=0x0C,
+            TEAL=0xAA, TEALDARK=0xA4, BLUE=0x8A, BLUEDARK=0x84, VIOLET=0x68, VIOLETDARK=0x62)
+# PAL consoles number their colours differently. For each colour of ours the PAL one that looks most like it, by Stella's
+# palettes, but always keeping light, middle and dark shades of the same thing apart.
+PAL = {0x00: 0x00, 0x04: 0x06, 0x08: 0x0A, 0x0C: 0x0C, 0x0E: 0x0E, 0x2A: 0x28, 0x2E: 0x2A, 0x30: 0x40, 0x32: 0x42, 0x34: 0x44, 0x36: 0x46,
+       0x42: 0x62, 0x44: 0x64, 0x48: 0x66, 0x54: 0x84, 0x58: 0x86, 0x5E: 0x8A, 0x62: 0xA2, 0x66: 0xA4, 0x68: 0xA6, 0x84: 0xD2, 0x88: 0xD4, 0x8A: 0xD6,
+       0xA4: 0x92, 0xA8: 0x96, 0xAA: 0x98, 0xAC: 0x9A, 0xAE: 0x9A, 0xBE: 0x7C, 0xC4: 0x52, 0xC6: 0x56, 0xCC: 0x5A}
 STROBES = [30, 35, 40, 45, 50, 55, 60, 65]   # CPU cycle at which each kernel variant moves the guard sprite
 STROBE_TO_X = lambda c: 3 * c - 68 + 5       # where a sprite strobed at that cycle appears
 
@@ -55,29 +62,32 @@ def byte(f, name, data):
         f.write('        .byte ' + ','.join(f'${b:02X}' for b in data[i:i + 16]) + '\n')
 
 if __name__ == '__main__':
-    os.makedirs(os.path.join(ROOT, 'build'), exist_ok=True)
-    with open(os.path.join(ROOT, 'build/art.inc'), 'w') as f:
+    pal = sys.argv[1:] == ['pal']; tv = lambda colours: [PAL[c] for c in colours] if pal else colours
+    OUT = os.path.join(ROOT, 'build/pal' if pal else 'build'); os.makedirs(OUT, exist_ok=True)
+    with open(os.path.join(OUT, 'colors.inc'), 'w') as f:
+        for name, c in BACK.items(): f.write(f'{name} = ${tv([c])[0]:02X}\n')
+    with open(os.path.join(OUT, 'art.inc'), 'w') as f:
         # Order must match JackArt, GuardArt, JackCol, GuardCol, EmberCol in defs.asm
         byte(f, 'ArtRom', [b for s in JACK.values() for b in rows(s)]
-             + [b for m in (False, True) for s in GUARD.values() for b in rows(s, m)] + JACK_COL + GUARD_COL + EMBER_COL)
-    with open(os.path.join(ROOT, 'build/kinds.inc'), 'w') as f: byte(f, 'KindCols', [v for pair in TINTS[1:] for t in pair if t for v in t])   # HotCol, HotEmber, WatchCol, HeavyCol
-    with open(os.path.join(ROOT, 'build/art.inc'), 'a') as f:
+             + [b for m in (False, True) for s in GUARD.values() for b in rows(s, m)] + tv(JACK_COL + GUARD_COL + EMBER_COL))
+    with open(os.path.join(OUT, 'kinds.inc'), 'w') as f: byte(f, 'KindCols', tv([v for pair in TINTS[1:] for t in pair if t for v in t]))   # HotCol, HotEmber, WatchCol, HeavyCol
+    with open(os.path.join(OUT, 'art.inc'), 'a') as f:
         for i, n in enumerate(JACK): f.write(f'JACK_{n.upper()} = {i * 11}\n')
-    with open(os.path.join(ROOT, 'build/tables.inc'), 'w') as f:
+    with open(os.path.join(OUT, 'tables.inc'), 'w') as f:
         byte(f, 'GuardPos', [guard_x(24 + i) for i in range(113)])
         byte(f, 'RowOf', [y // 12 for y in range(168)])
         byte(f, 'RowPart', [y % 12 for y in range(168)])
         at = [0xF400 + (n // 6) * 256 + 172 + 14 * (n % 6) if n < 24 else 0xF900 + 14 * (n - 24) for n in range(28)]
         byte(f, 'APatLo', [v & 255 for v in at]); byte(f, 'APatHi', [v >> 8 for v in at])   # as PFTAB in defs.asm
-    with open(os.path.join(ROOT, 'build/tables2.inc'), 'w') as f:
+    with open(os.path.join(OUT, 'tables2.inc'), 'w') as f:
         byte(f, 'GPatLo', [v & 255 for v in at]); byte(f, 'GPatHi', [v >> 8 for v in at])
-    with open(os.path.join(ROOT, 'build/front.inc'), 'w') as f:            # bank 6; the logo must start a page
+    with open(os.path.join(OUT, 'front.inc'), 'w') as f:            # bank 6; the logo must start a page
         for c in range(6):
             strip = [''.join(LOGO[ch].split()[r] + '.' for ch in 'BACKFILL')[c * 8:c * 8 + 8] for r in range(10)]
             byte(f, 'Logo' if c == 0 else f'Logo{c}', [int(strip[l // 3].replace('#', '1').replace('.', '0'), 2) for l in range(29, -1, -1)])
-        byte(f, 'LogoCol', [LOGO_COL[l // 3] for l in range(29, -1, -1)])
+        byte(f, 'LogoCol', tv([LOGO_COL[l // 3] for l in range(29, -1, -1)]))
         course = lambda cap: [cap[0], 0, cap[1], cap[1], 0, 0x36, 0x34, 0, 0x32, 0x30, 0, 0]
-        byte(f, 'StrataCol', [course(CAPS[l // 12])[l % 12] for l in range(60)])
+        byte(f, 'StrataCol', tv([course(CAPS[l // 12])[l % 12] for l in range(60)]))
         glyphs = [GLYPH[ch][::-1] for ch in '0123456789LX HI']
         byte(f, 'Times5', [5 * i for i in range(15)])
         byte(f, 'GlyphL', [v << 5 for g in glyphs for v in g]); byte(f, 'GlyphR', [v << 1 for g in glyphs for v in g])

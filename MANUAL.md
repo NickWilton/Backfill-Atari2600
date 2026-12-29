@@ -54,4 +54,13 @@ An ember is worth 50 points, a destroyed Stoker 100, a finished level 500. You s
 
 ## Hardware
 
-A 16 KB cartridge with 2 KB of extra RAM in the E7 format (used by M-Network in the 1980s), NTSC. There is no helper processor: the console does all the work. In Stella, choose bankswitch type E7 if it isn't recognised by itself.
+A 16 KB cartridge with 2 KB of extra RAM in the E7 format (used by M-Network in the 1980s). There is no helper processor: the console does all the work. In Stella, choose bankswitch type E7 if it isn't recognised by itself.
+
+There are two versions of the same game. They differ only in their colour numbers:
+
+| | |
+|---|---|
+| `backfill.a26` | NTSC consoles (North America, Japan) |
+| `backfill-pal60.a26` | PAL consoles (Europe, Australia). The picture is 60 Hz, so the game runs at full speed; the television has to accept that, and most do. |
+
+To play on a real console with an SD card cartridge, copy the right file to the card and give its name the ending `.e7`.
