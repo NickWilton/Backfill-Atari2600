@@ -24,6 +24,18 @@ def background(level):
         out.append(line)
     return out
 
+def background_from(t):
+    """The same picture from the game's background tables: [pattern][register][row]"""
+    out = []
+    for y in range(168):
+        row, l = divmod(y, 12); line = bytearray(160)
+        if l < 11:
+            for c in range(28):
+                reg, bit = (0, 0x20 >> c) if c < 6 else (1, 1 << (c - 6)) if c < 14 else (2, 0x80 >> (c - 14)) if c < 22 else (3, 1 << (c - 22))
+                if t[(0, 1, 2, 2, 3, 4, 4, 5, 6, 6, 3)[l]][reg][row] & bit: line[MAPX + 4 * c:MAPX + 4 * c + 4] = bytes([line_colour(row, l)]) * 4
+        out.append(line)
+    return out
+
 JACK = [r for s in build_art.JACK.values() for r in build_art.rows(s)]
 GUARD = [r for m in (False, True) for s in build_art.GUARD.values() for r in build_art.rows(s, m)]
 
@@ -34,9 +46,9 @@ def sprite(lines, x, y, shape, colours, mirror=False):
         for i, b in enumerate(bits):
             if b == '1': lines[y + k][MAPX + x + i] = colours[k]
 
-def picture(level, jack, guards):
+def picture(level, jack, guards, lines=None):
     """jack = (x, y, art, mirrored); guards = [(x, y, art, carrying an ember)]"""
-    lines = background(level)
+    lines = lines or background(level)
     for x, y, art, *ember in guards:
         sprite(lines, x, y, GUARD[art:art + 11], build_art.EMBER_COL if ember and ember[0] else build_art.GUARD_COL)
     x, y, art, mirror = jack

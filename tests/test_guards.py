@@ -101,6 +101,15 @@ def test_standing_next_to_a_guard_is_safe_and_touching_is_not():
         s = Stage(FLOOR, (10, 0), [(20, 0)]); s.put_guard(0, 20, 0, 'G_TRAPPED', 0xFE)
         s.c.poke('guardX', 40 + dx); s.c.poke('guardY', s.pad * 12 + dy); s.run('', 1); assert s.caught == want, (dx, dy)
 
+def test_a_blocked_detour_mostly_waits_but_not_for_ever():
+    rows = ['.......#.....', '##H##########', '..H..........', '..H..........', '#############']
+    s = Stage(rows, (9, 0), [(2, 2), (6, 3)]); still = 0; last = None; seen_rows = set()
+    for f in range(1024):
+        s.c.poke('guardPlan', 0xFE, 1); s.c.poke('guardState', s.c.symbols['G_TRAPPED'], 1); s.run('', 1)
+        still += s.guard(0) == last; last = s.guard(0); seen_rows.add(last[1])
+    assert still > 600, f'stood still for only {still} of 1024 frames'
+    assert len(seen_rows) > 1, 'waited for ever'
+
 def test_a_stuck_guard_does_not_stop_the_others_thinking():
     s = Stage(FLOOR, (10, 0), [(6, 0), (0, -3)])       # guard 1 can't come down: the floor below is taken
     s.until('', lambda: s.caught, 80); assert s.guard(1) == (0, -3)

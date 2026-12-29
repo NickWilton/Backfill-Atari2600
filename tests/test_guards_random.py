@@ -19,7 +19,11 @@ def test_random_play_obeys_the_rules():
         c.poke('stackGuard', 0xA5)
         for f in range(1500):
             if f % 14 == 0: keys = ''.join(k for k in 'UDLRF' if rnd.random() < .4)
-            c.poke('jackDead', 0); s.run(keys, 1); where = f'map {seed} frame {f}'
+            c.poke('jackDead', 0); where = f'map {seed} frame {f}'
+            jack = (c.peek('jackX'), c.peek('jackY'), c.peek('jackArt'), c.peek('jackFlip') != 0); drawn = guards_now(c)
+            s.run(keys, 1)
+            if f % 3 == seed % 3:           # the sprites, over whatever the background tables hold
+                d = difference(seen(c), picture(None, jack, drawn, background_from(read_tables(c)))); assert not d, f'{where}: {d}'
             spans = []
             for i in range(4):
                 st = s.state(i); seen_states.add(st)

@@ -205,6 +205,7 @@ GuardThink
         sta tRow
         jmp GuardThink          ; the next guard, if there is time
 WAITCOST = $FE
+WAITTURN = $3F
 
 ; The next guard to think about: first anyone without a plan, otherwise take turns
         subroutine
@@ -333,15 +334,22 @@ Option  stx gDir
         ora gDir
         sta tBestPlan
         rts
-.other  plp
-        bcc .rts
-        lda gCost
-        cmp tAlt
+.other  lda gCost
+        ldx gDir
+        plp
+        bcs .open
+        lda frame               ; someone is there: go and wait for them to move. For one second
+        and #$C0                ; in four he may give up and undo his detour instead, or two
+        beq .rts                ; guards could wait for each other for ever
+        lda #WAITTURN
+        ldx #0
+.open   cmp tAlt
         bcs .rts
         sta tAlt
-        lda tCol
-        ora gDir
+        txa
+        beq .wait
         ora #P_DETOUR
+.wait   ora tCol
         sta tAltPlan
         rts
 
