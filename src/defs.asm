@@ -74,6 +74,7 @@ JackCol  = GuardArt+44
 GuardCol = JackCol+11
 EmberCol = GuardCol+11          ; guards carrying an ember
 ARTSIZE  = 143
+OLDLOOK  = EmberCol+11           ; how each guard looked when last drawn (+1 for Jack, not used)
 ; Pages 1 and 2 hold the tile map, 7 rows of 28 each
 TILEMAP = $F900
 
@@ -94,6 +95,9 @@ T_FALSE = 6
 T_EXIT  = 7                     ; the exit ladder, hidden until every ember is collected
 T_HOLE  = 8
 T_PLUG  = 9                     ; a hole with a guard in it: Jack can walk over him
+
+TILE    = $0F                   ; which bits of a map byte are the tile
+STEPOFF = $10                   ; set on ladders where a guard can step off to one side
 
 CREAM   = $2E
 CLAY1   = $36
@@ -178,6 +182,22 @@ STACK   = rowJump-1
         repeat .n/2
         nop
         repend
+        endm
+
+; The same in fewer bytes, for the drawing code: DEC takes 5 cycles. Changes `tmp`.
+        mac doze
+left    set {1}
+        if left > 4 && left != 6 && left != 8
+        dec tmp
+left    set left-5
+        endif
+        if left > 4 && left != 6 && left != 8
+        dec tmp
+left    set left-5
+        endif
+        if left
+        sleep left
+        endif
         endm
 
 ; Address of background table for pattern {1}, register {2} -> pfAddr

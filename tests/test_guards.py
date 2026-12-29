@@ -61,6 +61,15 @@ def test_a_closing_hole_destroys_the_guard_who_returns_at_the_top():
     s.until('', lambda: s.state() != 'G_GONE', 300); assert s.guard()[1] + s.pad < 0.3, s.guard()
     s.until('', lambda: s.caught, 900)
 
+def test_a_returning_guard_is_drawn_straight_away():
+    """Even when he looks exactly as he did when he was last drawn."""
+    s = Stage(FLOOR, (27, 0), [(2, 0)]); c = s.c; s.until('', lambda: s.guard()[0] == 4, 100); s.run('', 1); art = c.peek('guardArt')
+    s.put_guard(0, 4, 0, 'G_GONE', 5); c.poke('guardY', 0xF0); c.poke('guardLo', 15); c.poke('guardHi', 15)
+    s.until('', lambda: s.state() != 'G_GONE', 300); c.poke('hold', 1); s.run('', 1)
+    jack = (c.peek('jackX'), c.peek('jackY'), c.peek('jackArt'), c.peek('jackFlip') != 0); drawn = guards_now(c); s.run('', 1)
+    assert drawn and drawn[0][2] == art, 'he should look the same for this test to mean anything'
+    d = difference(seen(c), picture(None, jack, drawn, background_from(read_tables(c)))); assert not d, d
+
 def test_returning_waits_until_the_top_row_is_free():
     rows = ['.' * 28, '=' * 27 + '.'] + ['.' * 28] * 9 + ['#' * 28, '=' * 28]
     s = Stage(rows, (4, 10), [(14, 10), (10, 0)]); s.put_guard(1, 10, 0, 'G_TRAPPED', 0xFE)
@@ -85,16 +94,50 @@ def test_jack_cannot_dig_under_a_guard():
     s = Stage(FLOOR, (5, 0), [(6, 0)]); s.put_guard(0, 6, 0, 'G_TRAPPED', 0xFE); s.run('R', 1); s.put(5, 0)
     s.run('', 2); s.run('F', 20); assert s.tile(6, 1) == STONE_
 
-def test_waits_on_the_ladder_until_the_lower_floor_is_free():
-    rows = ['.' * 28, '###H' + '#' * 24, '...H..#....#...#' + '.' * 12]
-    s = Stage(rows, (13, 2), [(8, 2), (25, 0)]); s.run('', 700)
-    assert s.guard(0) == (10, 2), f'should wait as near Jack as he can: {s.guard(0)}'
-    assert s.guard(1) == (3, 1), s.guard(1)
-    s.put_guard(0, 8, 2, 'G_GONE', 0xFE); s.c.poke('guardY', 0xF0); s.c.poke('guardLo', 15); s.c.poke('guardHi', 15)
-    s.until('', lambda: s.guard(1)[1] == 2, 60)
+TWO_FLOORS = ['.' * 28, '###H' + '#' * 24, '...H' + '.' * 24, '...H..#....#...#' + '.' * 12]
+def test_waits_at_the_top_of_a_ladder_until_the_lower_floor_is_free():
+    s = Stage(TWO_FLOORS, (13, 3), [(8, 3), (25, 0)])
+    for _ in range(700): s.run('', 1); assert s.guard(1)[1] == 0, f'started down a ladder he cannot finish: {s.guard(1)}'
+    assert 7 <= s.guard(0)[0] <= 10 and s.guard(0)[1] == 3, s.guard(0)
+    s.put_guard(0, 8, 3, 'G_GONE', 0xFE); s.c.poke('guardY', 0xF0); s.c.poke('guardLo', 15); s.c.poke('guardHi', 15)
+    s.until('', lambda: s.guard(1)[1] == 3, 400)
 
-def test_shadows_jack_from_above_when_there_is_no_way_down():
-    s = Stage(['.' * 28, '=' * 28, '.' * 28], (20, 2), [(3, 0)]); s.run('', 300); assert s.guard() == (20, 0), s.guard()
+def test_never_stops_halfway_up_a_ladder():
+    rows = ['.' * 28] + ['##H' + '#' * 25] + ['..H' + '.' * 25] * 4 + ['#' * 28]
+    s = Stage(rows, (12, 0), [(2, 5)]); s.until('', lambda: s.guard()[1] < 5, 60); n = s.until('', lambda: s.guard()[1] == 0, 100)
+    assert 60 <= n <= 72, f'five rows took {n} frames'
+    s = Stage(rows, (12, 5), [(2, 0)]); s.until('', lambda: s.guard()[1] > 0, 60); n = s.until('', lambda: s.guard()[1] == 5, 100)
+    assert 60 <= n <= 72, f'five rows down took {n} frames'
+
+def test_does_not_climb_through_another_guards_row():
+    rows = ['.' * 28, '###H' + '#' * 24, '...H' + '.' * 24, '...H' + '.' * 24, '#H##' + '#' * 24, '.H..' + '.' * 24, '#' * 28]
+    for middle in ((12, 3), (3, 2)):
+        s = Stage(rows, (20, 0), [middle, (1, 5)])
+        for f in range(400):
+            s.c.poke('guardState', s.c.symbols['G_TRAPPED']); s.c.poke('guardPlan', 0xFE); s.run('', 1)
+            assert s.guard(1)[1] >= middle[1] + 1, f'frame {f}: climbed to {s.guard(1)}, past the guard at {middle}'
+
+def test_a_full_height_ladder_never_makes_a_frame_run_long():
+    """The slowest thing a guard can work out, while Jack climbs too and holes are open."""
+    rows = ['.H' + '.' * 26, '.H#####' + '.' * 21] + ['.H' + '.' * 26] * 10 + ['.H' + '#' * 26]
+    for jack, guard, parked in (((5, 11), (1, 0), (8, 13)), ((5, 0), (1, 11), (8, 13))):
+        s = Stage(rows, jack, [guard, parked]); far = 0
+        for f in range(900):
+            s.c.poke('guardState', s.c.symbols['G_TRAPPED'], 1); s.c.poke('guardPlan', 0xFE, 1)
+            s.c.poke('jackDead', 0); s.run('UF' if f % 40 < 20 else 'DLF', 1); far = max(far, abs(s.guard()[1] - guard[1]))
+        assert far >= 11, f'never found the time to climb it: got {far} rows'
+
+def test_prowls_above_jack_when_there_is_no_way_down():
+    s = Stage(['.' * 28, '=' * 28, '.' * 28], (20, 2), [(3, 0)]); s.run('', 300); cols = []; still = 0
+    for _ in range(400): s.run('', 1); still += bool(cols) and s.guard()[0] == cols[-1]; cols.append(s.guard()[0])
+    assert 17.9 <= min(cols) and max(cols) <= 22.1, f'strayed from Jack: {min(cols)}-{max(cols)}'
+    assert max(cols) - min(cols) >= 3, f'hardly moved: {min(cols)}-{max(cols)}'
+
+def test_looks_around_while_he_cannot_move():
+    s = Stage(['#####' + '.' * 23, '###H#' + '.' * 23, '###H' + '#' * 24] + TWO_FLOORS[2:], (13, 4), [(8, 4), (3, 1)])
+    s.run('', 200); art = []
+    for _ in range(200): s.run('', 1); art.append(s.c.peek('guardArt', 1))
+    assert s.guard(1)[1] == 1 and {0, 22} <= set(art), (s.guard(1), set(art))
 
 def test_standing_next_to_a_guard_is_safe_and_touching_is_not():
     for dx, dy, want in ((4, 0, False), (3, 0, False), (2, 0, True), (0, 12, False), (0, 8, False), (0, 7, True), (-2, 0, True), (-3, 0, False)):

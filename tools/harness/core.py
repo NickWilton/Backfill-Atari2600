@@ -41,6 +41,14 @@ class Core:
         for _ in range(n): lines = self.lib.bf_frame()
         return lines
 
+    def watch(self):
+        """From now on, note in every frame when the game's work above and below the picture is done."""
+        self.lib.bf_watch(self.symbols['waitTop'], self.symbols['bottom'])
+
+    def done_at(self):
+        """Those two times in the last frame, in CPU cycles since VSYNC."""
+        return self.lib.bf_arrived(0), self.lib.bf_arrived(1)
+
     def joy(self, keys=''):
         self.lib.bf_joy(*(int(k in keys) for k in 'UDLRF'))
 

@@ -9,12 +9,18 @@ TOP = 43          # scanline of the first map line, counted from VSYNC
 def start():
     c = Core(); c.frame(40); return c
 
+def redraw(c):
+    """Make the game draw every guard again. Needed after a test has moved several of them at once: one
+    may rub out his old place after another was drawn there, which can't happen in play."""
+    for i in range(4): c.lib.bf_cartram()[1024 + 3 * 256 + (c.symbols['OLDLOOK'] & 255) + i] = 0x7F
+
 def place(c, jack, guards):
     """Freeze movement and put the sprites exactly here."""
-    c.poke('hold', 1)
+    c.poke('hold', 1); jumps = any(abs(c.peek('guardY', i) - g[1]) > 3 for i, g in enumerate(guards))
     c.poke('jackX', jack[0]); c.poke('jackY', jack[1]); c.poke('jackArt', jack[2]); c.poke('jackFlip', 8 if jack[3] else 0)
     for i, (x, y, art) in enumerate(guards):
         c.poke('guardX', x, i); c.poke('guardY', y, i); c.poke('guardArt', art, i)
+    if jumps: c.frame(); redraw(c)
 
 def seen(c):
     """The 168 map lines Stella actually drew."""
@@ -63,10 +69,15 @@ def read_tables(c):
     return [[[m[_table_at(p, q) + 13 - r] for r in range(14)] for q in range(4)] for p in range(7)]
 
 def tile(c, col, row):
-    return c.lib.bf_cartram()[1024 + 256 * (1 + row // 7) + (row % 7) * 28 + col]
+    return c.lib.bf_cartram()[1024 + 256 * (1 + row // 7) + (row % 7) * 28 + col] & 15
 
-def tiles_now(c):
-    m = c.cartram(); return m[1280:1476] + m[1536:1732]
+def tiles_now(c, mask=15):
+    m = c.cartram(); return bytes(v & mask for v in m[1280:1476] + m[1536:1732])
+
+def step_off(level, col, row):
+    """Can somebody on this ladder tile step sideways onto something? The loader marks these tiles."""
+    at = lambda c, r: '=' if not 0 <= c < 28 or r > 13 else level[r][c]
+    return level[row][col] in 'H^' and any(at(c, row) not in '#=' and (at(c, row) in 'H-' or at(c, row + 1) in '#=H') for c in (col - 1, col + 1))
 
 class Stage:
     """A running game with a custom map and Jack on a chosen tile. Short maps are padded with
@@ -77,7 +88,7 @@ class Stage:
         self.level = ['.' * 28] * self.pad + rows + ['=' * 28]
         c = self.c = start(); m = c.lib.bf_cartram()
         for r in range(14):
-            for col in range(28): m[1024 + 256 * (1 + r // 7) + (r % 7) * 28 + col] = build_levels.TILES.index(self.level[r][col])
+            for col in range(28): m[1024 + 256 * (1 + r // 7) + (r % 7) * 28 + col] = build_levels.TILES.index(self.level[r][col]) + 16 * step_off(self.level, col, r)
         for p, regs in enumerate(tables(self.level)):
             for q, vals in enumerate(regs):
                 for r, v in enumerate(vals): m[_table_at(p, q) + 13 - r] = v
@@ -87,6 +98,8 @@ class Stage:
         ex = [(r, col) for r in range(14) for col in range(28) if self.level[r][col] == '^']
         c.poke('exitRow', max(ex)[0] if ex else 255); c.poke('exitCol', max(ex)[1] if ex else 255)
         self.put(*jack); c.frame(3)            # moving every sprite at once may cost a long frame
+        for i in range(168): m[256 + i] = 0    # guards of the level that was loaded before this one
+        redraw(c)
 
     def put(self, col, row):
         self.c.poke('jackX', col * 4); self.c.poke('jackY', (row + self.pad) * 12)

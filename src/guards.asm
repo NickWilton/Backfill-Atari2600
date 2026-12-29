@@ -2,14 +2,15 @@
 ;
 ; Guards move from tile centre to tile centre. Each one owns a span of map rows, guardLo to
 ; guardHi, and spans never overlap: that is what lets all guards share one sprite without
-; flicker. A guard takes every row he will need, down to where he will land, before he moves.
+; flicker. A guard takes every row he will need before he moves: down to where he will land, or
+; along a ladder to the next place he can step off, so that he never stops halfway.
 
 GUARDRUN  = 77                  ; pixels a frame, in 256ths: 13 frames a tile (Jack takes 10)
 GUARDCLIMB = 230                ; scanlines a frame, in 256ths: 13 frames a tile
 TRAPTIME  = 180                 ; frames stuck in a hole
 GONETIME  = 60                  ; frames before a destroyed guard may return
 DECIDETIME = 11                 ; the longest decision, in 64-cycle timer steps (long drops check for themselves)
-PLANTIME  = 10                  ; PlanRows and what follows it
+PLANTIME  = 13                  ; PlanRows and what follows it
 
 ; Guard states. Those below G_UP stand still and need a decision.
 G_ARRIVED = 0                   ; just reached the middle of a tile
@@ -115,7 +116,7 @@ GuardDecideTop
         lda frame               ; every other frame, so guards who can't move don't use up
         lsr                     ; the time others need for thinking
         bcs .rts
-        lda #1
+        lda #3
 GuardDecide
         sta spare
         lda #MAXGUARDS
@@ -136,9 +137,20 @@ GuardDecide
         lda guardState,x
         cmp #G_UP
         bcs .skip
-        jsr Decide
+        cmp #G_READY
+        bne .now
+        ldy guardPlan,x         ; standing still: leave the time to whoever is thinking. Without
+        iny                     ; a plan (NOPLAN + 1 = 0) there is nothing to decide, and with one
+        beq .skip               ; every other frame is soon enough to see if the way is free
+        txa
+        eor frame
+        lsr
+        bcs .skip
+        lda #G_READY
+.now    jsr Decide
 .skip   dec turn
-        bne .decide
+        beq .rts
+        jmp .decide
 .rts    rts
 
 StepLo  .byte <(StUp-1),<(StDown-1),<(StLeft-1),<(StRight-1),<(StFall-1),<(StTrap-1),<(StOut-1)
@@ -167,13 +179,19 @@ SideArt lda guardX,x
         jmp StepNext
 
 StUp    lda gClimb
-        beq StepNext
+        beq StepOn
         dec guardY,x
-        ldy guardLo,x
+        ldy guardHi,x
         lda guardY,x
-        cmp GRowTop,y
+        cmp GRowTop-1,y
         bne ClimbArt
+        dey                     ; out of the bottom row: someone else may have it
         sty guardHi,x
+        tya
+        cmp guardLo,x
+        beq ArriveV
+        lda guardY,x
+        jmp ClimbArt
 ArriveV lda #G_ARRIVED
         sta guardState,x
         lda guardY,x
@@ -187,12 +205,17 @@ StepOn  jmp StepNext
 StDown  lda gClimb
         beq StepOn
         inc guardY,x
-        ldy guardHi,x
+        ldy guardLo,x
         lda guardY,x
-        cmp GRowTop,y
+        cmp GRowTop+1,y
         bne ClimbArt
+        iny
         sty guardLo,x
+        tya
+        cmp guardHi,x
         beq ArriveV
+        lda guardY,x
+        jmp ClimbArt
 
 StOut   lda gClimb
         beq StepOn
@@ -326,7 +349,7 @@ Decide  stx who
         lda GStay,y
         bne .held
         ldy gBelow
-        lda GLand,y
+        lda GFalls,y
         lsr
         bcs .held
         lda gCol                ; nothing under him
@@ -378,8 +401,18 @@ Decide  stx who
         bne .side
 .left   dey
         lda #G_LEFT
-.side   jmp SideStep
-.wait   rts
+.side   jsr SideStep
+        bcs .moving
+.wait   ldx who                 ; can't move: look left and right
+        lda guardPlan,x
+        cmp #NOPLAN
+        beq .moving
+        lda frame
+        and #$20
+        beq .look
+        lda #22
+.look   sta guardArt,x
+.moving rts
 
 .there  lda guardPlan,x
         asl
@@ -396,20 +429,26 @@ Decide  stx who
         tay
         lda GWalk,y
         beq .lost
-        ldx who
-        ldy gRow
-        dey
-        tya
-        jsr GRowFree
+        jsr GRunUp
         bcc .wait
-        dec guardLo,x
+        ldx who
+        sty guardLo,x
         lda #0
         ldy #G_UP
         bne .vertical
 .down   ldy gBelow              ; ---- down
         lda GWalk,y
         beq .lost
-        lda gCol
+        cpy #T_LADDER
+        bne .drop
+        jsr GRunDown
+        bcc .wait
+        ldx who
+        sty guardHi,x
+        lda #$40
+        ldy #G_DOWN
+        bne .vertical
+.drop   lda gCol
         sta rCol
         ldy gRow
         iny
@@ -417,10 +456,6 @@ Decide  stx who
         jsr Reserve
         bcc .wait
         lda #$40
-        ldy #G_DOWN
-        ldx gBelow
-        cpx #T_LADDER
-        beq .vertical
         ldy #G_FALL
 .vertical
         ldx who
@@ -591,73 +626,14 @@ Where   lda guardLo,x
         ldy gRow
         rts
 
-; Can guard `who` enter column rCol at row rRow and fall from there to wherever he lands?
-; If every row on the way is free they become his (guardHi) and carry is set. Leaves X = who.
+; Can guard `who` enter column rCol at row rRow, and is the way free down to where he would land?
+; Then those rows become his and carry is set. Leaves X = who.
         subroutine
-Reserve lda #ROWS-1             ; how far down is free of other guards?
-        sta rMax
-        ldy guards
-        dey
-.other  cpy who
-        beq .next
-        lda guardLo,y
-        cmp rRow
-        bcc .next
-        sbc #1
-        cmp rMax
-        bcs .next
-        sta rMax
-.next   dey
-        bpl .other
-        ldy rRow
-        cpy rMax
-        beq .room
-        bcs .no
-.room   lda rCol
-        clc
-        adc GMapBase,y
-        sta rOff
-        ldx GMapPage,y
-        lda PAGE,x
-        ldx rOff
-        lda TILEMAP,x
-        tax
-        lda GStay,x
-        bne .landed
-.down   lda INTIM               ; no time for a long drop: try again next frame
-        cmp spare
+Reserve jsr GLand
+        ldx who
         bcc .no
-        beq .no
-        iny
-        cpy #ROWS
-        beq .above
-        lda rOff
-        clc
-        adc #COLS
-        cpy #7
-        beq .page
-.read   sta rOff
-        tax
-        lda TILEMAP,x
-        tax
-        lda GLand,x
-        beq .down
-        lsr
-        bcc .landed
-.above  dey
-.landed cpy rMax
-        beq .ok
-        bcs .no
-.ok     ldx who
         sty guardHi,x
-        sec
-        rts
-.no     ldx who
-        clc
-        rts
-.page   lda PAGE+2
-        lda rCol
-        jmp .read
+.no     rts
 
 ; ---- what Jack touches ---------------------------------------------------------
         subroutine
@@ -728,7 +704,12 @@ JackChecks
         sta gCol
         ldx #1
         stx eOn
-        lda #T_LADDER
+        ldy gRow
+        jsr GOffset
+        lda TILEMAP,x           ; keep the step-off mark
+        and #STEPOFF
+        ora #T_LADDER
+        ldx #1
         ldy #2
         bne TileLook
 .rts    rts
@@ -760,5 +741,3 @@ TileLook                        ; X = first background pattern, Y = step to the 
 
 ; Tiles:       empty stone bedrock ladder rope ember false exit hole plugged
 GWalk   .byte    1,  0,    0,      1,    1,   1,    1,    1,   0,   0   ; can step into
-GStay   .byte    0,  0,    0,      1,    1,   0,    0,    0,   1,   0   ; holds him when he is in it
-GLand   .byte    0,  1,    1,      1,    2,   0,    0,    0,   2,   1   ; falling: 1 stops above, 2 in it

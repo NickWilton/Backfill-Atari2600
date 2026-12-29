@@ -145,6 +145,14 @@ LoadLevel
         stx lCell
 .same   cmp #ROWS
         bne .row
+        jsr BlackFrame
+        lda #0
+        sta lRow
+        lda #7
+        jsr MarkLadders
+        jsr BlackFrame
+        lda #ROWS
+        jsr MarkLadders
         ldy #0                  ; after the map: Jack's tile, then up to four guards
         lda (ptr),y
         asl
@@ -205,6 +213,80 @@ BlackFrame
 LineOf  .byte 0,12,24,36,48,60,72,84,96,108,120,132,144,156
 
 RowPage .byte 1,1,1,1,1,1,1,2,2,2,2,2,2,2
+
+; Marks the ladder tiles, in rows lRow up to A-1, where a guard can step off to one side: the space
+; there is open, and there is something in it or under it to hold him. Two halves, a frame each.
+        subroutine
+MarkLadders
+        sta lByte
+.row    lda #COLS-1
+        sta lCol
+.tile   ldx lCol
+        ldy lRow
+        jsr LGetTile
+        cmp #T_LADDER
+        beq .ladder
+        cmp #T_EXIT
+        bne .next
+.ladder sta lMask
+        ldx lCol
+        inx
+        jsr Side
+        bcs .mark
+        ldx lCol
+        dex
+        jsr Side
+        bcc .next
+.mark   lda lMask
+        ora #STEPOFF
+        ldx lCol
+        ldy lRow
+        jsr LPut
+.next   dec lCol
+        bpl .tile
+        inc lRow
+        lda lRow
+        cmp lByte
+        bne .row
+        rts
+
+; Carry set if column X of row lRow is open and holds whoever steps in
+Side    stx lSlot
+        ldy lRow
+        jsr LGetTile
+        cmp #T_LADDER
+        beq .yes
+        cmp #T_ROPE
+        beq .yes
+        cmp #T_STONE
+        beq .no
+        cmp #T_BED
+        beq .no
+        ldx lSlot
+        ldy lRow
+        iny
+        jsr LGetTile
+        cmp #T_EMPTY
+        beq .no
+        cmp #T_LADDER+1
+        bcs .no
+.yes    sec
+        rts
+.no     clc
+        rts
+
+LPut    pha
+        txa
+        clc
+        adc LMapBase,y
+        ldx LMapPage,y
+        ldy PAGE,x
+        tax
+        pla
+        sta TILEMAP-WP,x
+        rts
+
+        mapreading L
 
 ; Next 3 bits of the level -> A
         subroutine

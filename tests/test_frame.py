@@ -31,3 +31,24 @@ def test_status_bar():
     at = [i for i in range(len(got) - 9) if got[i:i + 10] == want]
     assert len(at) == 1, 'status bar text not found where it should be'
     assert all(not any(r) for i, r in enumerate(got) if not at[0] <= i < at[0] + 10), 'stray pixels around the status bar'
+
+def test_loader_marks_where_guards_can_step_off_a_ladder():
+    c = start(); raw = tiles_now(c, 255)
+    for r in range(14):
+        for col in range(28): assert (raw[r * 28 + col] & 16 > 0) == step_off(LEVEL, col, r), (col, r, hex(raw[r * 28 + col]))
+    assert map_now(c) == LEVEL
+
+def test_guards_who_look_the_same_are_not_drawn_again():
+    """That time is what the guards think with."""
+    s = Stage(['.' * 28, '#' * 28] * 5, (14, 8), [(3, 0), (9, 2), (15, 4), (21, 6)]); c = s.c; L = c.lib
+    paint = c.symbols['Paint'] & 0x1FFF
+    for _ in range(6): c.poke('jackDead', 50); c.frame()          # nobody moves while Jack is caught
+    c.poke('jackDead', 50)
+    for _ in range(20000):
+        L.bf_step()
+        if L.bf_pc() & 0x1FFF == paint: break
+    began = L.bf_cycle()
+    for _ in range(2000):
+        L.bf_step(); at = L.bf_pc() & 0x1FFF
+        if at >= (c.symbols['main'] & 0x1FFF): break
+    assert L.bf_cycle() - began < 1000, f'drawing took {L.bf_cycle() - began} cycles'

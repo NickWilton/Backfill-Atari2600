@@ -44,23 +44,52 @@ uInt32 libretro_read_rom(void* data) {
 
 static TIA& tia() { return st->osystem().console().tia(); }
 
+// Stella clears every held button once, half a second after it starts, so the stick is set again
+// before each frame.
+static int stick[5];
+static void hold() {
+  const Event::Type e[5] = {Event::LeftJoystickUp, Event::LeftJoystickDown, Event::LeftJoystickLeft,
+                            Event::LeftJoystickRight, Event::LeftJoystickFire};
+  for (int i = 0; i < 5; ++i) st->setInputEvent(e[i], stick[i]);
+}
+
+static int watched[2] = {-1, -1}, arrived[2];     // see bf_watch
+
 extern "C" {
 
 int bf_load(const char* path) {
   std::ifstream f(path, std::ios::binary);
   std::vector<char> rom((std::istreambuf_iterator<char>(f)), {});
   if (rom.empty()) return 0;
-  delete st;
+  delete st; memset(stick, 0, sizeof stick); watched[0] = -1;
   st = new StellaLIBRETRO();
   st->setROM(path, rom.data(), rom.size());
   return st->create(false) ? 1 : 0;
 }
 
+int bf_pc() { return st->osystem().console().system().m6502().PC; }
+// CPU cycles since VSYNC
+int bf_cycle() { return int(tia().scanlines()) * 76 + int(tia().clocksThisLine()) / 3; }
+
+// From now on bf_frame notes when the program first gets to each of these two addresses.
+void bf_watch(int a, int b) { watched[0] = a & 0x1FFF; watched[1] = b & 0x1FFF; }
+int bf_arrived(int i) { return arrived[i]; }
+
 // One frame, from one VSYNC to the next. Returns the number of scanlines it took.
 int bf_frame() {
-  st->updateInput();
+  hold(); st->updateInput();
   int guard = 0; // a ROM that crashed or stopped sending VSYNC must fail the test, not hang it
-  do { tia().updateScanline(); if (++guard > 2000) return -1; } while (tia().scanlines() != 0);
+  if (watched[0] < 0)
+    do { tia().updateScanline(); if (++guard > 2000) return -1; } while (tia().scanlines() != 0);
+  else {
+    arrived[0] = arrived[1] = -1;
+    for (int line = 0, last = 0; ; last = line) {
+      tia().updateScanlineByStep(); if (++guard > 200000) return -1;
+      line = int(tia().scanlines()); if (line < last) break;
+      for (int i = 0; i < 2; ++i)
+        if (arrived[i] < 0 && (bf_pc() & 0x1FFF) == watched[i]) arrived[i] = bf_cycle();
+    }
+  }
   if (tia().newFramePending()) tia().renderToFrameBuffer();
   return int(tia().scanlinesLastFrame());
 }
@@ -70,22 +99,17 @@ const char* bf_cart() {
 }
 
 void bf_joy(int up, int down, int left, int right, int fire) {
-  st->setInputEvent(Event::LeftJoystickUp, up);
-  st->setInputEvent(Event::LeftJoystickDown, down);
-  st->setInputEvent(Event::LeftJoystickLeft, left);
-  st->setInputEvent(Event::LeftJoystickRight, right);
-  st->setInputEvent(Event::LeftJoystickFire, fire);
+  const int now[5] = {up, down, left, right, fire};
+  memcpy(stick, now, sizeof stick);
+  hold();
 }
 void bf_switches(int select, int reset) {
   st->setInputEvent(Event::ConsoleSelect, select);
   st->setInputEvent(Event::ConsoleReset, reset);
 }
 
-int bf_pc() { return st->osystem().console().system().m6502().PC; }
 void bf_step() { tia().updateScanlineByStep(); }
-void bf_input() { st->updateInput(); }              // bf_frame does this itself; bf_step doesn't
-// CPU cycles since VSYNC
-int bf_cycle() { return int(tia().scanlines()) * 76 + int(tia().clocksThisLine()) / 3; }
+void bf_input() { hold(); st->updateInput(); }              // bf_frame does this itself; bf_step doesn't
 
 uint8_t* bf_ram() { return const_cast<uint8_t*>(st->osystem().console().system().m6532().getRAM()); }
 uint8_t* bf_cartram() { return static_cast<CartridgeE7&>(st->osystem().console().cartridge()).myRAM.data(); }

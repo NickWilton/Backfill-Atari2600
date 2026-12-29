@@ -3,6 +3,7 @@
         processor 6502
         include "defs.asm"
         include "tiles.asm"
+        include "rows.asm"
 TOPTIME = 48                    ; blank time above and below the picture, in 64-cycle steps
 BOTTIME = 41
 
@@ -34,6 +35,7 @@ BOTTIME = 41
         mapreading G
         mapwriting G
         rowfree G
+        rowscans G,gRow,gCol,rOff,rCol
         include "tables2.inc"
         echo "bank 2 free:", $F800-*
         ds $F800-*,$EA
@@ -44,7 +46,7 @@ BOTTIME = 41
         rorg $F000
         include "think.asm"
         mapreading T
-        rowfree T
+        rowscans T,tRow,tCol,gCol,tCol
         echo "bank 3 free:", $F800-*
         ds $F800-*,$EA
         rend
@@ -91,8 +93,8 @@ main    lda #2
         jsr GuardThink
         lda PAGE+0
         lda RAM1K               ; the picture
-.top    lda INTIM
-        bne .top
+waitTop lda INTIM
+        bne waitTop
         sta WSYNC
         jsr DrawMap
         lda BANK+1

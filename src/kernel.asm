@@ -26,9 +26,9 @@
         lda SHAPE0,y
         sta GRP0                ; 35 (37)
         if {2}
-        sleep 4
+        doze 4
         else
-        sleep 6
+        doze 6
         endif                   ; 41
         bgright {1}             ; 76
         endm
@@ -42,7 +42,7 @@
         lda pfAddr,x
         sta PF1                 ; 55
         lda TINT0,y             ; 59
-        sleep 7                 ; 66
+        doze 7                 ; 66
         sta COLUP0              ; 69
         lda TINT1,y             ; 73
         sta COLUP1              ; 76
@@ -80,61 +80,61 @@ move0   doJack                  ; 27
         dex
         doLeft
         doNudge                 ; 53
-        sleep 9                 ; 62
+        doze 9                 ; 62
         toRow
 move1   doJack
         dex
-        sleep 3                 ; 32
+        doze 3                 ; 32
         sta RESP1               ; 35
         doLeft
         doNudge                 ; 56
-        sleep 6
+        doze 6
         toRow
 move2   dex
         doLeft
-        sleep 3                 ; 37
+        doze 3                 ; 37
         sta RESP1               ; 40
         doJack
         doNudge                 ; 56
-        sleep 6
+        doze 6
         toRow
 move3   doJack
         dex
         doNudge                 ; 36
-        sleep 6                 ; 42
+        doze 6                 ; 42
         sta RESP1               ; 45
         doLeft                  ; 59
-        sleep 3
+        doze 3
         toRow
 move4   doJack
         dex
         doLeft                  ; 43
-        sleep 4                 ; 47
+        doze 4                 ; 47
         sta RESP1               ; 50
         doNudge                 ; 57
-        sleep 5
+        doze 5
         toRow
 move5   doJack
         dex
         doLeft
         doNudge                 ; 50
-        sleep 2                 ; 52
+        doze 2                 ; 52
         sta RESP1               ; 55
-        sleep 7
+        doze 7
         toRow
 move6   doJack
         dex
         doLeft
         doNudge                 ; 50
-        sleep 7                 ; 57
+        doze 7                 ; 57
         sta RESP1               ; 60
-        sleep 2
+        doze 2
         toRow
 move7   doJack
         dex
         doLeft
         doNudge                 ; 50
-        sleep 8                 ; 58
+        doze 8                 ; 58
         lda TINT0,y             ; 62
         sta RESP1               ; 65
         sta.w COLUP0            ; 69
@@ -144,7 +144,7 @@ moveNone doJack
         dex
         doLeft
         doNudge                 ; 50
-        sleep 12
+        doze 12
         toRow
 
 ; ---- one tile row, lines 0 to 10 -------------------------------------------
@@ -157,7 +157,7 @@ rowTop  sta HMOVE               ; 3
         dey
         lda SHAPE0,y
         sta GRP0                ; 29
-        sleep 12                ; 41
+        doze 12                ; 41
         bgright 0
         bgline 1,0,CREAM        ; line 1: ladder, rope, bedrock
         bgline 2,1,CapDark      ; 2
@@ -192,7 +192,7 @@ MapWait dex
         samepage MapWait
         ldx #ROWS               ; 63
         ldy #LINES              ; 65
-        sleep 8                 ; 73
+        doze 8                 ; 73
         jmp rowGap              ; 76
 
 mapDone lda #0                  ; the last row jumps here instead

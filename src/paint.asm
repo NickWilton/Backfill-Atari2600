@@ -9,9 +9,8 @@ ClearShapes
 .wipe   sta SHAPE0-W,x
         sta SHAPE1-W,x
         dex
+        cpx #$FF
         bne .wipe
-        sta SHAPE0-W
-        sta SHAPE1-W
         lda BANK+0
         rts
 
@@ -97,6 +96,15 @@ Paint   lda PAGE+3              ; the shapes
         jsr Moved
         cmp #$F0
         bcs .gone               ; destroyed
+        lda guardHas,x
+        and #$80
+        ora guardArt,x
+        cmp OLDLOOK,x
+        sta OLDLOOK-WP,x
+        bne .draw
+        lda moved
+        beq .gone               ; just as he was
+.draw
         lda #<GuardCol
         ldy guardHas,x
         bpl .plain
@@ -149,8 +157,7 @@ Moved   stx tmp
         bcs .noOld
         tya
         eor #$FF
-        clc
-        adc #158                ; 157 - y
+        adc #158                ; 157 - y (carry is clear)
         ldy #SPRH-1
         cpx #MAXGUARDS
         tax
@@ -163,7 +170,9 @@ Moved   stx tmp
         dey
         bpl .wipe
         ldx tmp
-.noOld  lda #0
+.noOld  lda #$7F                ; must be drawn
+        sta OLDLOOK-WP,x
+        lda #0
         sta moved
 .near   lda newY
         sta oldGuard,x

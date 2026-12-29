@@ -7,9 +7,11 @@
 ; frame. The column it had got to is then looked at again.
 PICKTIME  = 8
 COLUMNTIME = 4                  ; plain floor
-WAYTIME   = 8                   ; one way off this row
-FINISHTIME = 5
+WAYTIME   = 10                  ; one way off this row
+FINISHTIME = 7
+OPTIONEND = 5                   ; what follows the look along a ladder or a drop
 HALFWAY   = $40                 ; in tCol: on a ladder, the way up has been looked at
+LOOKED    = $40                 ; in tEnd: the whole row has been looked at, only the choice is left
 
         subroutine
 GuardThink
@@ -29,7 +31,13 @@ GuardThink
 
 .resume lda tWho
         sta who
-        ldy tRow
+        lda #OPTIONEND
+        sta spare
+        bit tEnd
+        bmi .look
+        bvc .look
+        jmp .finish
+.look   ldy tRow
         lda #>TILEMAP
         sta ptr+1
         sta ptr2+1
@@ -59,6 +67,7 @@ GuardThink
         ldx pgHere
         lda PAGE,x
         lda (ptr),y
+        and #TILE
         tax
         cpy tStart
         beq .enter
@@ -68,6 +77,7 @@ GuardThink
         ldx pgBelow
         lda PAGE,x
         lda (ptr2),y
+        and #TILE
         sta gBelow
         ldx gHere
         cpx #T_LADDER
@@ -112,7 +122,7 @@ GuardThink
         cmp tStart
         beq .next
 .stop   bit tEnd
-        bpl .finish
+        bpl .looked
         ldy tCol                ; left side done, now the right
         iny
         sty tEnd
@@ -161,9 +171,15 @@ GuardThink
         jmp .next
 .rts1   rts
 
+.looked lda tEnd                ; kept, in case the choice has to wait for the next frame
+        ora #LOOKED
+        sta tEnd
 .finish lda INTIM
         cmp #FINISHTIME
         bcc .rts1
+        lda tEnd
+        and #LOOKED-1
+        sta tEnd
         ldx tWho                ; is he still going to be on that row?
         ldy guardState,x
         lda ThinkRow,y
@@ -174,32 +190,46 @@ GuardThink
         lda guardLo,x
 .row    cmp tRow
         bne .drop
-        lda jackCol             ; the nearest he can get to Jack's column on this row
+        ldy tRow
+        cpy jackRow
+        bne .choose
+        lda jackCol             ; on Jack's row with nothing in between: straight at him
+        cmp tEnd
+        bcc .choose
+        cmp tCol
+        bcc .set
+.choose lda tBestPlan
+        ldy tBest
+        cpy #WAITCOST
+        bcc .set
+        beq .prowl              ; the way is taken
+        lda tAltPlan
+        ldy tAlt
+        cpy #$FF
+        bne .set
+.prowl  txa                     ; nowhere to go: pace up and down near Jack's column, changing
+        lsr                     ; direction about once a second
+        lda frame
+        bcc .even
+        eor #$40
+.even   and #$40
+        beq .left
+        lda #4
+.left   clc
+        adc jackCol
+        sec
+        sbc #2
+        bcc .leftEnd            ; keep to the part of the row he can reach
         cmp tEnd
         bcs .notLeft
+.leftEnd
         lda tEnd
-        bcc .near
 .notLeft
         cmp tCol
-        bcc .near
+        bcc .set
         ldy tCol
         dey
         tya
-.near   ldy tRow
-        cpy jackRow
-        bne .choose
-        cmp jackCol
-        beq .set                ; a clear run at him
-.choose ldy tBest
-        cpy #WAITCOST
-        beq .set                ; the way is taken: wait as close as possible
-        bcs .noWay
-        lda tBestPlan
-        jmp .set
-.noWay  ldy tAlt
-        cpy #$FF
-        beq .set
-        lda tAltPlan
 .set    sta guardPlan,x
 .drop   lda #$FF
         sta tRow
@@ -280,15 +310,25 @@ Option  stx gDir
 .pos2   clc
         adc gCost
         sta gCost
-        ldx tWho
-        ldy tRow                ; is the next row free?
-        dey
-        bit gDir
+        bit gDir                ; is the way free, all the way?
         bvs .up
-        iny
-        iny
-.up     tya
-        jsr TRowFree
+        lda gBelow
+        cmp #T_LADDER
+        beq .climb
+        ldy tRow                ; off a ledge, or letting go of a ladder or a rope
+        lda gHere
+        cmp #T_LADDER
+        beq .below
+        cmp #T_ROPE
+        bne .fall
+.below  iny
+.fall   sty rRow
+        jsr TLand
+        jmp .known
+.climb  jsr TRunDown
+        jmp .known
+.up     jsr TRunUp
+.known  ldx tWho
         php
         lda guardHas,x          ; would this undo the detour he has just made?
         and #P_DETOUR

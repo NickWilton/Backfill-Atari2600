@@ -16,6 +16,7 @@
         ldy PAGE,x
         tax
         lda TILEMAP,x
+        and #TILE
         rts
 .edge   cpy #$FF
         beq .sky
