@@ -22,13 +22,16 @@ def climb_out(c):
     """Put Jack at the top of the open exit and let him climb out."""
     c.poke('hold', 0); c.poke('embers', 0); c.poke('exitCol', 0); c.poke('exitRow', 255); c.poke('guards', 0)
     c.lib.bf_cartram()[1280] = LADDER; c.poke('jackX', 0); c.poke('jackY', 0); c.joy('U')
-    until(c, lambda: c.peek('jackDead') > 127, 5); c.joy(); frames(c)
+    until(c, lambda: c.peek('jackDead') > 127 or c.peek3('LIGHT'), 5); c.joy(); frames(c)      # into the other place: the lights go down first
 def finish(c):
     last = c.peek3('LEVEL') == 23; climb_out(c)
     if last: until(c, lambda: c.peek('jackDead') == 0); frames(c, 600); c.joy('F'); frames(c, 8); c.joy()       # the ending waits for Fire
-    until(c, lambda: waiting(c))
-def lose(c):
-    c.poke('hold', 0); c.poke('jackDead', 3); until(c, lambda: waiting(c) or on_title(c))
+    until(c, lambda: waiting(c) and not c.peek3('LIGHT'), 600)
+def is_over(c): return c.peek3('LIGHT') > 127        # the screen that says how far he got
+def lose(c, wait=True):
+    """Jack is caught. After his last life: on to the title, unless the caller wants to see the screen before it."""
+    c.poke('hold', 0); c.poke('jackDead', 3); until(c, lambda: waiting(c) or is_over(c))
+    if is_over(c) and wait: until(c, lambda: not c.peek3('SNDPOS')); c.joy('F'); until(c, lambda: on_title(c)); c.joy(); frames(c, 2)
 def shown(c):
     """The status bar as drawn on the screen."""
     frames(c, 2)

@@ -2,7 +2,6 @@
 ; between levels. Tick runs once a frame, below the picture, before the guards think. Between runs when a level has to be
 ; loaded, draws its own frames, and leaves the game set up for the loader.
 
-LEVELS     = 24
 SOUNDTIME  = 10                 ; what the sound needs, in 64-cycle timer steps
 TICKTIME   = 12                 ; and the longer of Tick's other two jobs
 STARTLIVES = 3
@@ -40,7 +39,7 @@ JackPose
 .later  rts
 Tick    lda INTIM
         bmi .later
-        cmp #5
+        cmp #6                  ; the switches and Fall take up to four and a half steps
         bcc .later
         lda PAGE+3
         jsr Pressed
@@ -50,26 +49,26 @@ Tick    lda INTIM
         bcs .leave
         lda #QUIT
 .leave  sta jackDead            ; the main loop goes to Between
-        jmp .silent
+        bne .silent
 .noSwitch
-        lda SWCHB               ; the colour switch pauses
-        and #PAUSED
+        lda hold                ; the colour switch pauses
+        eor SWCHB
         eor #PAUSED
-        sta tmp
-        lda hold
-        and #$FF-PAUSED
-        ora tmp
+        and #PAUSED
+        eor hold
         sta hold
+        dec tmp                 ; (only to take as long as ever: the recorded solutions depend on it)
         and #PAUSED
         beq .running
 .silent lda #0
         sta AUDV0
         sta AUDV1
         beq .done
+.lights jmp FarLights
 .running
-        lda hold                ; a level starts with the first move
-        and #WAITMOVE
-        beq .playing
+        bit hold                ; a level starts with the first move
+        bmi .lights
+        bvc TickOn
         lda SWCHA
         and #$F0
         eor #$F0
@@ -84,14 +83,13 @@ Tick    lda INTIM
         clc
         adc #ART_STAND
         sta jackArt
-        bne .playing
+        bne TickOn
 .begin  lda #ART_STAND
         sta jackArt
         lda hold
         and #$FF-WAITMOVE
         sta hold
-.playing
-        jsr Fall
+TickOn  jsr Fall
         lda INTIM               ; no time: whatever was due waits for its next turn
         bmi .done
         cmp #SOUNDTIME
@@ -386,11 +384,14 @@ Between lda PAGE+3
         dex
         stx TEXT+11-WP
         bne PlayLevel
-        lda #6
-        sta DIRTY-WP
-        ldy #SND_OVER
-        jsr Interlude
-        jmp Title
+        ldy #SND_OVER           ; the last one. First the screen that says how far he got (text.asm), then the title
+        jsr Play
+        jsr KeepBest
+        lda #QUIT
+        sta jackDead
+        sta LIGHT-WP
+        sta fireOld             ; if he is still digging: that is no reason to start a new game
+        rts
 
 .finished
         lda #5
@@ -405,6 +406,8 @@ Between lda PAGE+3
         ldx LOOPS
         inx
         stx LOOPS-WP
+        lda #0
+        jsr SetPlace
 .ending lda #2                  ; see ending.asm
         jsr Show
         jsr Pressed
@@ -433,6 +436,9 @@ PlayLevel
         jsr Show                ; a whole frame's spare time for what follows
         ldx LEVEL
         jsr ShowLevel
+        lda LEVEL               ; the two places take turns every four levels
+        and #4
+        jsr SetPlace
         lda SWCHB               ; how fast are the guards?
         and #$40
         beq .easy
@@ -465,6 +471,24 @@ PlayLevel
 RunSpeeds   .byte 77,84,90,95,99        ; pixels a frame, in 256ths. Jack does 103
 ClimbSpeeds .byte 230,250,255,255,255   ; scanlines a frame, in 256ths
 
+; Goes to the boilerworks (A = 0) or the Gasworks (4). In a new place its own tune starts from the top, on the next beat
+        subroutine
+SetPlace
+        asl
+        asl
+        asl
+        asl
+        cmp PLACE
+        beq .rts
+        sta PLACE-WP
+        ora #16                 ; the last step of the second half: the first one comes next
+        sta HALF-WP
+        lda #$FF
+        sta STEPNO-WP
+        lda #0                  ; forget the note that was looked up
+        sta READY-WP
+.rts    rts
+
 ; Plays tune Y over a black screen with the status bar
         subroutine
 Interlude
@@ -477,6 +501,8 @@ Interlude
 
         subroutine
 Title   jsr KeepBest
+        lda #0                  ; the title and the ending are in the boilerworks
+        jsr SetPlace
         lda #14                 ; I
         sta LOOPS-WP
         lda #$80                ; the first frame of the title: everybody starts at the left
@@ -539,15 +565,14 @@ KeepBest
         inx
         cpx #5
         bne .digit
-.rts    rts
 .copy   ldx #4
 .next   jsr Digits
         ldy PAGE+0
         sta BEST-WP,x
         dex
         bpl .next
-        ldy PAGE+3
-        rts
+        jmp KeepLevel
+.rts    rts
 
 ; Exchanges the score on show and BEST, and the lives left and "HI"
 Swap    ldx #4

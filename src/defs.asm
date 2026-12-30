@@ -75,6 +75,10 @@ EDOR    = EDAND+MAXEDITS
 PLANNED = EDOR+MAXEDITS         ; the row each guard's sprite move is planned on
 BEST    = PLANNED+14            ; the best score since power-on, five digits. While the title shows it, the last score
 HOME    = BEST+5                ; the row a watchman keeps to, $FF for other guards
+; The look of the level's place, which the drawing code reads. CAPS is free once the level has been loaded
+LOOK    = $F900+$DE             ; cream, then four shades of brick
+BESTLEVEL = $F900+$F1           ; the level BEST was reached on, and how many times all of them had been finished
+CAPS    = ROWBUF                ; floor tops in 13 - row order: 14 light ones, then 14 dark ones
 ; Page 3 holds the sprite shapes and their colours, copied from ROM at power-on
 JackArt  = $F900
 GuardArt = JackArt+66
@@ -108,22 +112,25 @@ OLDSTEP  = OLDDIG+1
 SOON     = OLDSTEP+1             ; quick beats left
 FALLTOP  = SOON+1                ; where Jack's fall began, 0 if he isn't falling
 TEMPO    = FALLTOP+1             ; frames in a step of the theme
-STEPNO   = TEMPO+1                ; the theme: step 0-255, and 0 or 16 for the first or second half
-HALF     = STEPNO+1
+STEPNO   = TEMPO+1                ; the theme: step 0-255,
+HALF     = STEPNO+1              ; and 0 or 16 for the first or second half, plus the PLACE whose tune it is
 NEXTSTEP = HALF+1                ; the frame it is due on
 NOTE     = NEXTSTEP+1            ; what bass and melody are playing
 AGE      = NOTE+2                ; for how many ticks, up to 7
 COMING   = AGE+2                 ; the next step's notes (0: let the last one ring), once READY
 READY    = COMING+2
-FRONTSIZE = READY+1-OLDLOOK
-RUNSP    = READY+1               ; how fast each guard runs and climbs, in 256ths of a pixel a frame
+PLACE    = READY+1               ; 0 in the boilerworks, GASWORKS in the Gasworks: see SetPlace
+FRONTSIZE = PLACE+1-OLDLOOK
+RUNSP    = PLACE+1               ; how fast each guard runs and climbs, in 256ths of a pixel a frame
 CLIMBSP  = RUNSP+MAXGUARDS
 STEPACC  = CLIMBSP+MAXGUARDS     ; and the fraction he has gone so far
 TINTLO   = STEPACC+MAXGUARDS     ; which colours he wears, and so which kind he is
-        if TINTLO+MAXGUARDS > $FA00
+LIGHT    = TINTLO+MAXGUARDS      ; from one place to the other: how much of the crossing is left, see crossing.asm
+        if LIGHT+1 > $FA00
         echo "page 3 is full"
         err
         endif
+GASWORKS = 64                   ; added to the number of a bar of the first tune
 K_STOKER = 0                    ; as in tools/build_levels.py
 K_HOT    = 1
 K_WATCH  = 2
@@ -185,7 +192,7 @@ digCol  ds 1
 digRow  ds 1
 edits   ds 1                    ; background edits waiting
 holeNow ds 1
-hold    ds 1                    ; nonzero stops all movement: WAITMOVE, PAUSED, or 1 in tests
+hold    ds 1                    ; nonzero stops all movement: WAITMOVE, LIGHTS, PAUSED, or 1 in tests
 guards  ds 1                    ; how many guards this level has
 guardX  ds MAXGUARDS
 guardY  ds MAXGUARDS
@@ -219,7 +226,8 @@ LEVELOVER = $80                 ; from here on: leave the level. He has lost a l
 FINISHED = $81                  ; climbed out
 RESTART = $82                   ; Reset was pressed
 QUIT    = $83                   ; Select was pressed
-WAITMOVE = 2                    ; in hold: the level starts with the first move
+WAITMOVE = $40                  ; in hold: the level starts with the first move
+LIGHTS  = $80                   ; in hold: the lights are going down or coming on, see crossing.asm
 PAUSED  = 8                     ; in hold: the colour switch
 ; Where the screen code goes at the end of each tile row: 15 return addresses.
 ; It pulls them off the stack with RTS, so this must end at $FF.

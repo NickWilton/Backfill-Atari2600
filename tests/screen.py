@@ -3,6 +3,11 @@ import os
 from model import *
 from core import *
 
+def place_of(level):
+    """0 the boilerworks, 1 the Gasworks: they take turns every four levels."""
+    return (level - 1) // 4 % 2
+def place_now(c): return place_of(c.peek3('LEVEL') + 1)
+
 LEVEL = build_levels.tiles(build_levels.read(os.path.join(ROOT, 'levels/13.txt')))
 TOP = 41          # scanline of the first map line, counted from VSYNC
 
@@ -95,11 +100,11 @@ def step_off(level, col, row):
 class Stage:
     """A running game with a custom map and Jack on a chosen tile. Short maps are padded with
     empty rows above and a bedrock floor below."""
-    def __init__(self, rows, jack, guards=()):
+    def __init__(self, rows, jack, guards=(), level=13):
         rows = [r.ljust(28, '.') for r in rows]
         self.pad = 13 - len(rows)
         self.level = ['.' * 28] * self.pad + rows + ['=' * 28]
-        c = self.c = start(); m = c.lib.bf_cartram()
+        c = self.c = start(level); m = c.lib.bf_cartram()
         for r in range(14):
             for col in range(28): m[1024 + 256 * (1 + r // 7) + (r % 7) * 28 + col] = build_levels.TILES.index(self.level[r][col]) + 16 * step_off(self.level, col, r)
         for p, regs in enumerate(tables(self.level)):

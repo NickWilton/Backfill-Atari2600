@@ -2,8 +2,8 @@
 ;   Voice 0: effects and tunes, and under them the theme's bass and drums.
 ;   Voice 1: the theme's melody. Without the theme (right difficulty switch at A): footsteps, the
 ;            boiler pulse and the second part of tunes.
-; An effect is a run of notes ending in a zero; a tick is two frames. The theme is 512 steps long:
-; tools/build_sound.py holds the notes.
+; An effect is a run of notes ending in a zero; a tick is two frames. Each place has a theme, 512 steps
+; long: tools/build_sound.py holds the notes, and bank 5 has room for them.
 STEPFRAMES = 8                  ; TEMPO: normally, and once the exit is open. Even numbers only
 FASTSTEPS  = 6
 mPtr    = ptr2                  ; scratch: the level loader, which keeps the theme going, needs tmp
@@ -23,7 +23,8 @@ SoundTick
         bcc .on
 .off    lda #$FF                ; next time it starts from the top
         sta STEPNO-WP
-        lda #16
+        lda PLACE
+        ora #16
         sta HALF-WP
         lda frame
         sta NEXTSTEP-WP
@@ -152,34 +153,9 @@ LookAhead
         lsr
         lsr
         ora HALF
-        sta mBar               ; bar 0-31
-        lda #<Bars
-        sta mPtr
-        ldx #0
-.part   ldy mBar
-        lda BassBars,y          ; TuneBars follows, 32 further on
-        asl
-        asl
-        asl
-        asl
-        tay
-        lda #>Bars
-        adc #0
-        sta mPtr+1
+        sta mBar                ; bar 0-31, or 64-95 in the Gasworks
         lda STEPNO
         and #15
         sta mStep
-        tya
-        ora mStep
-        tay
-        lda (mPtr),y
-        sta COMING-WP,x
-        lda mBar
-        clc
-        adc #32
-        sta mBar
-        inx
-        cpx #2
-        bne .part
-        stx READY-WP
+        jmp ToTunes
 .rts    rts

@@ -4,7 +4,7 @@ from screen import *
 import replay
 
 PART, PARTS_ = int(os.environ.get('PART', 0)), int(os.environ.get('PARTS', 1))
-LEVELS = list(range(1, 25))
+LEVELS = list(range(1, build_levels.count() + 1)); LAST = LEVELS[-1]
 LATEST = 2860, 19595          # see test_guards_random
 
 def test_recorded_solutions_finish_every_level():
@@ -15,14 +15,14 @@ def test_recorded_solutions_finish_every_level():
             c.joy(keys)
             for _ in range(n):
                 lines = c.frame(); f += 1; dead = c.peek('jackDead'); where = f'level {level} frame {f}'
-                if dead > 127: break
+                if dead > 127 or replay.out(c): break
                 assert lines == 262, f'{where}: {lines} scanlines'
                 assert dead == 0, f'{where}: Jack was caught at {c.peek("jackX") / 4, c.peek("jackY") / 12}'
                 top, bottom = c.done_at(); assert top <= LATEST[0] and bottom <= LATEST[1], f'{where}: too close to the limit: {top, bottom}'
-        assert c.peek('jackDead') == c.symbols['FINISHED'], f'level {level}: not finished, {c.peek("embers")} embers left, Jack at {c.peek("jackX") / 4, c.peek("jackY") / 12}'
+        assert replay.out(c), f'level {level}: not finished, {c.peek("embers")} embers left, Jack at {c.peek("jackX") / 4, c.peek("jackY") / 12}'
         loops = c.peek3('LOOPS'); c.joy(); c.frame(200)
-        if level == 24: assert c.peek3('LEVEL') == 23, 'no ending'; c.frame(700); c.joy('F'); c.frame(5); c.joy(); c.frame(100)      # it waits for Fire
-        assert (c.peek3('LEVEL'), c.peek3('LOOPS')) == (level % 24, loops + level // 24), f'level {level} did not lead to the next one'     # after 24 it starts over, faster
+        if level == LAST: assert c.peek3('LEVEL') == LAST - 1, 'no ending'; c.frame(700); c.joy('F'); c.frame(5); c.joy(); c.frame(100)      # it waits for Fire
+        assert (c.peek3('LEVEL'), c.peek3('LOOPS')) == (level % LAST, loops + level // LAST), f'level {level} did not lead to the next one'     # after the last it starts over, faster
         assert c.lib.bf_wrong_port() == 0, f'level {level}: {c.lib.bf_wrong_port()} uses of the cartridge memory through the wrong address'
 
 def test_what_was_in_memory_at_power_on_never_matters():
@@ -78,7 +78,7 @@ def test_loading_a_level_never_runs_late():
                 lines = c.frame(); done = max(c.lib.bf_arrived(0), c.lib.bf_arrived(1)); where = f'level {level}, black frame {f}'
                 assert lines == 262, f'{where}: {lines} scanlines'
                 assert done <= LATEST[1] - 1000, f'{where}: too close to the limit: done at {done}'
-                if c.peek('hold') & 2: break
+                if c.peek('hold') & c.symbols['WAITMOVE']: break
             assert c.peek('embers') and f > 10, f'{where}: the level is not there'
 
 def test_every_level_is_sound():
@@ -91,7 +91,7 @@ def test_guards_and_digging_grow_with_the_levels():
     raw = {n: build_levels.read(build_levels.path(n)) for n in LEVELS}; guards = lambda n: len(build_levels.spots(raw[n], build_levels.GUARDS))
     for first, low, high in ((1, 1, 2), (5, 2, 2), (9, 2, 3), (13, 3, 3), (17, 3, 4), (21, 4, 4)):
         assert all(low <= guards(n) <= high for n in range(first, first + 4)), [(n, guards(n)) for n in range(first, first + 4)]
-    assert len({tuple(r) for r in raw.values()}) == 24, 'two levels are the same'
+    assert len({tuple(r) for r in raw.values()}) == LAST, 'two levels are the same'
     assert not any('~' in r for n in range(1, 13) for r in raw[n]), 'loose plates come in at level 13'
     kinds = {n: ''.join(raw[n][r][c] for c, r in build_levels.spots(raw[n], build_levels.GUARDS)) for n in LEVELS}
     assert all(set(kinds[n]) == {'G'} for n in (1, 2, 3, 4)), 'the other Stokers come in at level 5'

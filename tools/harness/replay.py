@@ -15,6 +15,10 @@ def begin(level):
         if c.peek('hold') & c.symbols['WAITMOVE']: return c
     raise RuntimeError(f'level {level} never started')
 
+def out(c):
+    """Has Jack climbed out? If the next level is in the other place, this one goes dark first."""
+    return c.peek('jackDead') == c.symbols['FINISHED'] or c.peek('hold') & c.symbols['LIGHTS'] != 0
+
 def read(path):
     words = ' '.join(l for l in open(path) if not l.startswith(';')).split()
     return [(w.rstrip('0123456789').replace('.', ''), int(w.lstrip('UDLRF.'))) for w in words]

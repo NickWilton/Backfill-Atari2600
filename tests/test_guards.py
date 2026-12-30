@@ -68,7 +68,7 @@ def test_a_returning_guard_is_drawn_straight_away():
     s.until('', lambda: s.state() != 'G_GONE', 300); c.poke('hold', 1); s.run('', 1)
     jack = (c.peek('jackX'), c.peek('jackY'), c.peek('jackArt'), c.peek('jackFlip') != 0); drawn = guards_now(c); s.run('', 1)
     assert drawn and drawn[0][2] == art, 'he should look the same for this test to mean anything'
-    d = difference(seen(c), picture(None, jack, drawn, background_from(read_tables(c)))); assert not d, d
+    d = difference(seen(c), picture(None, jack, drawn, place_now(c), background_from(read_tables(c), place_now(c)))); assert not d, d
 
 def test_a_returning_guard_comes_in_on_the_other_side_from_jack():
     for jack in (0, 7, 13, 14, 20, 27):
@@ -309,12 +309,12 @@ def test_only_stokers_and_hotheads_pick_up_embers():
         assert s.guard()[0] > 9 and took == (kind in (STOKER, HOTHEAD)), (kind, took, s.guard())
 
 def test_each_kind_has_his_own_colours_with_and_without_an_ember():
-    looks = [tuple(build_art.TINTS[k][e]) for k in range(4) for e in (0, 1) if build_art.TINTS[k][e]]; assert len(looks) == len(set(looks)) == 6
-    for ember in (0, 0x80):
-        kinds = [k for k in range(4) if build_art.TINTS[k][ember > 0]]; s = Stage((['.' * 28, '=' * 28] * 5), (0, 0), [(4 + 5 * i, 2 * i, k) for i, k in enumerate(kinds)]); c = s.c
+    for ember, level in ((0, 1), (0x80, 1), (0, 5), (0x80, 5)):          # the boilerworks and the Gasworks, where embers burn blue
+        tints = build_art.tints(place_of(level)); looks = [tuple(t) for pair in tints for t in pair if t]; assert len(looks) == len(set(looks)) == 6
+        kinds = [k for k in range(4) if tints[k][ember > 0]]; s = Stage((['.' * 28, '=' * 28] * 5), (0, 0), [(4 + 5 * i, 2 * i, k) for i, k in enumerate(kinds)], level); c = s.c
         for i in range(len(kinds)): c.poke('guardHas', ember, i)
         redraw(c); c.poke('hold', 1); s.run('', 3); jack = (c.peek('jackX'), c.peek('jackY'), c.peek('jackArt'), c.peek('jackFlip') != 0)
-        d = difference(seen(c), picture(None, jack, guards_now(c), background_from(read_tables(c)))); assert not d, d
+        d = difference(seen(c), picture(None, jack, guards_now(c), place_now(c), background_from(read_tables(c), place_now(c)))); assert not d, d
 
 def test_every_level_starts_with_the_guards_as_drawn():
     import replay

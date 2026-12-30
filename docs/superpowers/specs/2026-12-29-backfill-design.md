@@ -68,6 +68,8 @@ Each tile row uses the same 12 scanlines:
 
 The cap colour changes with depth: teal, then blue, then violet.
 
+Those are the colours of the boilerworks. Every four levels the game moves to the Gasworks or back **(Nick, after 1.1)**, with the same lines in other colours: white for cream, blues for clay, and caps of white, ice blue and violet. The drawing code reads them from cartridge RAM, where the loader puts them. See `2026-12-30-gasworks-design.md`.
+
 **Line 11 is blank on purpose.** It is where the guard sprite is moved to the next guard.
 
 ### Timing, checked on paper
@@ -109,7 +111,7 @@ As a result guards spread out and cut Jack off instead of bunching up. This is t
 
 **Before the first move** nothing happens and Jack waves both arms, so he is easy to find. He doesn't blink, because that would look like flicker. **(call)**
 
-**Digging** removes the stone tile diagonally below, to one side. It only works on stone, and not if a ladder, rope, loot or guard is in the space above that stone. Jack stands still while he digs. **(call)**
+**Digging** removes the stone tile diagonally below, to one side. It only works on stone, and not if a ladder, rope, loot or guard is in the space above that stone. Jack stands still while he digs. **(call)** If there is something solid that he can't dig, Fire makes a dull clunk **(Nick, after 1.1)**. In the air, over an open hole or where the hidden exit will be it stays silent **(call)**.
 
 **Holes** stay open for about 5 seconds, then refill one course at a time over the last second, so you can see it coming. **(call)**
 
@@ -157,18 +159,27 @@ Every level ships with a recorded set of joystick inputs that completes it. The 
 
 ## Sound
 
-An original chiptune theme plays all the time, on the title and in play. **(Nick, during step 9)** The console has two channels. One is the theme's melody and nothing else. The other plays its bass and drums, and the effects on top of them. A short tick warns when a hole is about to close. Jack lands with a thud after a fall of three rows or more, deeper after a longer one. When the exit opens the theme goes from 112 to 149 beats a minute. It plays on while a level loads. The theme stops while Jack is caught and for the level-clear and game-over tunes, then starts from the top. It is in A minor, because those are the notes the 2600 can play in tune. The right difficulty switch turns it off; footsteps and a boiler pulse that quickens before a hole closes take its place. **(call)**
+An original chiptune theme plays all the time, on the title and in play. **(Nick, during step 9)** The console has two channels. One is the theme's melody and nothing else. The other plays its bass and drums, and the effects on top of them. A short tick warns when a hole is about to close. Jack lands with a thud after a fall of three rows or more, deeper after a longer one. When the exit opens the theme goes from 112 to 149 beats a minute. It plays on while a level loads. The theme stops while Jack is caught and for the level-clear and game-over tunes, then starts from the top. It is in A minor, because those are the notes the 2600 can play in tune. The Gasworks has a second one, a slower-moving music box in E minor at the same tempo **(Nick chose it from two)**. The right difficulty switch turns it off; footsteps and a boiler pulse that quickens before a hole closes take its place. **(call)**
+
+## When the game is over
+
+**(Nick, after 1.1)** After the last life a black screen says, in the status bar's small letters, *You made it to level n* and the score, and below that the high score and the level it was reached on, in the colour of the place's embers. It stays for 17 seconds or until Fire, Reset or Select. Fire only counts once the tune is over, because Jack may still have been digging, and leads to the title, not straight into a new game.
+
+- The high score and its level last until the power goes off. A game that was given up counts too. With the same score the later game counts.
+- Levels count on after level 24: level 2 of the second round is level 26 here. The status bar still says L02.
+- A line has room for 12 characters, so the sentence takes two lines.
+- `text.asm` draws any such screen from a list of lines in `build_art.py`. Another line costs 14 bytes.
 
 ## ROM budget (16 KB, estimates)
 
 | | KB |
 |---|---|
 | Display code, always present | 1.5 |
-| Levels (1 bank, a quarter of it free) | 2 |
-| The ending, and room to grow (1 bank, 1.8 KB of it free) | 2 |
+| Levels (1 bank, a third of it free: room for 35) | 2 |
+| The notes of both themes, the ending and the screens of text (1 bank, 0.25 KB of it free) | 2 |
 | Game logic and guards (3 banks) | 6 |
 | Title, status bar, sprites (1 bank) | 2 |
-| Sound (1 bank) | 2 |
+| Level loader and unpacker, sound, and the crossing between the two places (1 bank, nearly full) | 2 |
 | RAM window and switching addresses | 0.5 |
 
 Outside the picture there are about 5,850 cycles per frame. Measured in play, the fixed work takes about 3,000 on average, and the guards' thinking uses what is left. Tripling the time in an emulator made them no livelier than looking at every plan in turn did, so thinking time is not what limits them.

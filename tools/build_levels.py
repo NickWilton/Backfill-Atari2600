@@ -1,4 +1,4 @@
-"""Packs levels/01.txt to 24.txt into build/levels.inc.
+"""Packs levels/01.txt, 02.txt and so on into build/levels4.inc and levels5.inc, by the bank they go to, and unpack.inc.
 
 In the drawings J is Jack and these are the guards, all on empty tiles:
 G Stoker, R Hothead (red), W Watchman, B Heavy (big).
@@ -72,17 +72,30 @@ def pack(levels):
     return guess, [[int(s[i:i + 8].ljust(8, '0'), 2) for i in range(0, len(s), 8)] for s in strings]
 
 def path(number): return os.path.join(ROOT, f'levels/{number:02d}.txt')
+def count():
+    n = 0
+    while os.path.exists(path(n + 1)): n += 1
+    return n
+ROOM = 0x7F4                    # bank 4, all but the code that fetches a byte from it. What doesn't fit goes to bank 5
 
 if __name__ == '__main__':
-    levels = [read(path(number)) for number in range(1, 25)]
+    levels = [read(path(number)) for number in range(1, count() + 1)]
     for number, rows in enumerate(levels, 1):
         wrong = problems(rows)
         if wrong: raise SystemExit(f'level {number}: ' + '; '.join(wrong))
     guess, packed = pack(levels)
-    with open(os.path.join(ROOT, 'build/levels.inc'), 'w') as f:
-        def table(name, data):
-            f.write(name + '\n')
-            for i in range(0, len(data), 16): f.write('        .byte ' + ','.join(f'${b:02X}' for b in data[i:i + 16]) + '\n')
-        for number, data in enumerate(packed, 1): table(f'Level{number}', data)
-        for name, half in (('LevLo', '<'), ('LevHi', '>')): f.write(name + '\n' + ''.join(f'        .byte {half}Level{number}\n' for number in range(1, 25)))
-        table('Guess', guess)
+    def table(f, name, data):
+        f.write(name + '\n')
+        for i in range(0, len(data), 16): f.write('        .byte ' + ','.join(f'${b:02X}' for b in data[i:i + 16]) + '\n')
+    banks = {4: [], 5: []}; room = ROOM
+    for number, data in enumerate(packed, 1):
+        if len(data) <= room: banks[4].append(number); room -= len(data)
+        else: banks[5].append(number)
+    for bank, numbers in banks.items():
+        with open(os.path.join(ROOT, f'build/levels{bank}.inc'), 'w') as f:
+            for number in numbers: table(f, f'Level{number}', packed[number - 1])
+    with open(os.path.join(ROOT, 'build/unpack.inc'), 'w') as f:
+        f.write(f'LEVELS = {len(levels)}\n')
+        for name, half in (('LevLo', '<Level%d'), ('LevHi', '>[Level%d-%s]')):              # bank 5 is known by its other address
+            f.write(name + '\n' + ''.join(f'        .byte {half % ((n, "$4000" if n in banks[5] else "0") if "s" in half else n)}\n' for n in range(1, len(levels) + 1)))
+        table(f, 'Guess', guess)

@@ -5,7 +5,7 @@ PART, PARTS = int(os.environ.get('PART', 0)), int(os.environ.get('PARTS', 1))
 
 def compare(c, jack, guards):
     place(c, jack, guards); c.frame(2)
-    d = difference(seen(c), picture(LEVEL, jack, guards))
+    d = difference(seen(c), picture(LEVEL, jack, guards, place_now(c)))
     assert not d, f'Jack {jack} guards {guards}: {d}'
 
 def test_every_position():

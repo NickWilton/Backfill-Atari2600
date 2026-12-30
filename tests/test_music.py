@@ -20,18 +20,19 @@ def longest_gap(sounds, voice):
     return worst
 def cents_off(tone, pitch):
     hz = 31440 / {4: 2, 12: 6, 1: 15}[tone] / (pitch + 1); m = 69 + 12 * math.log2(hz / 440); return abs(m - round(m)) * 100
-def busy():
+def busy(level=13):
     """Four guards hunting a Jack they can never reach: the most work there is."""
     floor = '#####H#######H########H#####'; gap = '.....H.......H........H.....'
-    return Stage(['.' * 28, '....===.....................'] + ['.' * 28, floor, gap] * 3 + ['.' * 28], (5, 0), [(2, 2), (25, 5), (8, 8), (20, 11)])
+    return Stage(['.' * 28, '....===.....................'] + ['.' * 28, floor, gap] * 3 + ['.' * 28], (5, 0), [(2, 2), (25, 5), (8, 8), (20, 11)], level)
 
 def test_the_theme_never_stops():
     c = boot(); assert longest_gap(listen(c, 600), 1) < 20, 'gap on the title'
-    c = game(1); assert longest_gap(listen(c, 600), 1) < 20, 'gap while waiting for the first move'
-    c.poke('guards', 0); c.joy('R'); assert longest_gap(listen(c, 600), 1) < 20, 'gap in play'
+    for level in (1, 5):
+        c = game(level); assert longest_gap(listen(c, 600), 1) < 20, f'gap while waiting for the first move of level {level}'
+        c.poke('guards', 0); c.joy('R'); assert longest_gap(listen(c, 600), 1) < 20, f'gap in play on level {level}'
 
-def test_it_is_a_tune_and_every_note_is_in_tune():
-    s = listen(boot(), 4400)[20:]
+def tuneful(c):
+    s = listen(c, 4400)[20:]
     for voice in (0, 1):
         notes = {(t, p) for t, p, v in (x[voice] for x in s) if v and t != 8}
         assert len(notes) >= (4, 10)[voice], notes
@@ -39,16 +40,20 @@ def test_it_is_a_tune_and_every_note_is_in_tune():
     assert {t for (t, p, v), _ in s if v} >= {8}, 'no drums'
     bar = lambda i: [x[1][1] for x in s[i:i + 128]]
     assert len({tuple(bar(i)) for i in range(0, 4096, 128)}) >= 12, 'too repetitive'
+def test_it_is_a_tune_and_every_note_is_in_tune(): tuneful(boot())
+def test_the_gasworks_has_a_tune_too_and_every_note_is_in_tune(): tuneful(game(5))
 
-def test_it_goes_round_after_a_minute_without_a_seam():
-    s = listen(boot(), 4096 + 700); a, b = s[60:660], s[60 + 4096:660 + 4096]
-    assert sum(x == y for x, y in zip(a, b)) > 560
+def test_they_go_round_after_a_minute_without_a_seam():
+    for c in (boot(), game(5)):
+        s = listen(c, 4096 + 700); a, b = s[60:660], s[60 + 4096:660 + 4096]
+        assert sum(x == y for x, y in zip(a, b)) > 560
 
-def test_it_keeps_time_with_four_guards_on_the_move():
-    s = busy(); moved = set(); heard = listen(s.c, 1800, lambda f: moved.add((s.guard(0), s.guard(1), s.guard(2), s.guard(3)))); assert len(moved) > 300
-    starts = [f for f in range(1, 1800) if heard[f][1][2] > heard[f - 1][1][2] or heard[f][1][:2] != heard[f - 1][1][:2]]
-    assert len(starts) > 80; beat = max(range(STEP), key=lambda b: sum(f % STEP == b for f in starts))
-    late = [(f - beat + 2) % STEP - 2 for f in starts]; assert max(late) <= 2 and min(late) >= 0 and late.count(0) > .8 * len(late), late
+def test_they_keep_time_with_four_guards_on_the_move():
+    for level in (1, 5):
+        s = busy(level); moved = set(); heard = listen(s.c, 1800, lambda f: moved.add((s.guard(0), s.guard(1), s.guard(2), s.guard(3)))); assert len(moved) > 300
+        starts = [f for f in range(1, 1800) if heard[f][1][2] > heard[f - 1][1][2] or heard[f][1][:2] != heard[f - 1][1][:2]]
+        assert len(starts) > 80; beat = max(range(STEP), key=lambda b: sum(f % STEP == b for f in starts))
+        late = [(f - beat + 2) % STEP - 2 for f in starts]; assert max(late) <= 2 and min(late) >= 0 and late.count(0) > .8 * len(late), (level, late)
 
 def test_an_effect_covers_the_bass_but_never_the_melody():
     def go(keys): s = Stage(['.' * 28, '#' * 28], (5, 0)); s.run('', 40); return listen(s.c, 40, lambda f: s.c.joy(keys))
@@ -72,12 +77,12 @@ def test_a_hole_about_to_close_ticks_over_the_music():
 def test_it_never_hangs_while_a_guard_is_stuck_for_ideas():
     """Level 4: the guard on the middle platform can't get to Jack, and used to think all the time."""
     import replay
-    for x, y in ((7, 1), (4, 1), (7, 4), (4, 7), (22, 1)):
-        c = replay.begin(4); c.poke('hold', 0); since = longest = 0; old = None
+    for level, x, y in [(4, *at) for at in ((7, 1), (4, 1), (7, 4), (4, 7), (22, 1))] + [(8, 4, 1), (8, 22, 4), (16, 14, 1)]:
+        c = replay.begin(level); c.poke('hold', 0); since = longest = 0; old = None
         for f in range(700):
             c.poke('jackDead', 0); c.poke('jackX', x * 4); c.poke('jackY', y * 12); c.frame(); now = c.peek3('NEXTSTEP')
             if now != old: longest = max(longest, f - since); since, old = f, now
-        assert longest <= STEP + 2, f'Jack at {x, y}: the theme stood still for {longest} frames'
+        assert longest <= STEP + 2, f'level {level}, Jack at {x, y}: the theme stood still for {longest} frames'
 
 def quiet_frames(sounds):
     """The longest silence, with both voices counted together."""

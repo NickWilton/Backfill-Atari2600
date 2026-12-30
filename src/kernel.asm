@@ -5,31 +5,26 @@
 ; Jack is sprite 0 (delayed, so it changes when sprite 1 is written).
 ; All guards share sprite 1, which is moved during the blank line 11 of each row.
 
-; One normal scanline. {1} pattern, {2} 0: colour value {3}, 1: colour table {3}
+; One normal scanline. {1} pattern, {2} 0: colour at {3}, 1: colour table {3}
         mac bgline
         if {2}
-        lda {3},x               ; 4
-        sta COLUPF              ; 7
+        lda {3},x
         else
-        lda #{3}                ; 2
-        sta COLUPF              ; 5
-        endif
+        lda {3}
+        endif                   ; 4
+        sta COLUPF              ; 7
         lda SHAPE1,y
-        sta GRP1                ; 12 (14)
+        sta GRP1                ; 14
         pfaddr {1},0
         lda pfAddr,x
-        sta PF1                 ; 19 (21)
+        sta PF1                 ; 21
         pfaddr {1},1
         lda pfAddr,x
-        sta PF2                 ; 26 (28)
-        dey                     ; 28 (30)
+        sta PF2                 ; 28
+        dey                     ; 30
         lda SHAPE0,y
-        sta GRP0                ; 35 (37)
-        if {2}
-        doze 4
-        else
-        doze 6
-        endif                   ; 41
+        sta GRP0                ; 37
+        doze 4                  ; 41
         bgright {1}             ; 76
         endm
 
@@ -150,7 +145,7 @@ moveNone doJack
 ; ---- one tile row, lines 0 to 10 -------------------------------------------
 rowTop  sta HMOVE               ; 3
         sta COLUP1              ; 6
-        lda CapLight,x
+        lda CAPS,x
         sta COLUPF              ; 13
         lda SHAPE1,y
         sta GRP1                ; 20
@@ -159,16 +154,16 @@ rowTop  sta HMOVE               ; 3
         sta GRP0                ; 29
         doze 12                ; 41
         bgright 0
-        bgline 1,0,CREAM        ; line 1: ladder, rope, bedrock
-        bgline 2,1,CapDark      ; 2
-        bgline 2,1,CapDark      ; 3
-        bgline 3,0,CREAM        ; 4
-        bgline 4,0,CLAY1        ; 5
-        bgline 4,0,CLAY2        ; 6
-        bgline 5,0,CREAM        ; 7
-        bgline 6,0,CLAY3        ; 8
-        bgline 6,0,CLAY4        ; 9
-        bgline 3,0,CREAM        ; 10
+        bgline 1,0,LOOK         ; line 1: ladder, rope, bedrock
+        bgline 2,1,CAPS+ROWS    ; 2
+        bgline 2,1,CAPS+ROWS    ; 3
+        bgline 3,0,LOOK         ; 4
+        bgline 4,0,LOOK+1       ; 5
+        bgline 4,0,LOOK+2       ; 6
+        bgline 5,0,LOOK         ; 7
+        bgline 6,0,LOOK+3       ; 8
+        bgline 6,0,LOOK+4       ; 9
+        bgline 3,0,LOOK         ; 10
 rowGap  lda #0                  ; line 11, always blank
         sta COLUPF              ; 5
         lda SHAPE1,y
@@ -205,6 +200,3 @@ mapDone lda #0                  ; the last row jumps here instead
         ldx saveS
         txs
         rts
-
-; Cap colours, in 13 - row order: violet at the bottom, then blue, then teal
-CapLight .byte VIOLET,VIOLET,VIOLET,VIOLET,BLUE,BLUE,BLUE,BLUE,TEAL,TEAL,TEAL,TEAL,TEAL,TEAL

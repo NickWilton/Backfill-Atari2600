@@ -29,63 +29,23 @@ lSave   = hudTmp
 
 FirstText .byte 10,0,1,12,0,0,0,0,0,12,11,3    ; L01 00000 X3
 
-; Copies the sprite shapes into cartridge RAM, once at power-on
-        subroutine
-PowerOn lda #0
-        tax
-.chip   sta $00,x               ; the video chip
-        inx
-        cpx #$2D
-        bne .chip
-        ldx #varsEnd-$80
-.vars   sta $80-1,x
-        dex
-        bne .vars
-        lda #2
-        sta VBLANK
-        lda #1
-        sta CTRLPF              ; mirrored background
-        sta TIM64T
-        lda PAGE+3
-        ldx #ARTSIZE-1
-.shape  lda ArtRom,x
-        sta JackArt-WP,x
-        dex
-        cpx #$FF
-        bne .shape
-        ldx #FRONTSIZE-1
-        lda #0
-.front  sta OLDLOOK-WP,x
-        dex
-        bpl .front
-        ifconst FIRSTLEVEL      ; make play LEVEL=6
-        lda #FIRSTLEVEL-1
-        sta START-WP
-        endif
-        ifconst ENDING          ; make play ENDING=1: as if level 24 had just been finished
-        lda #LEVELS-1
-        sta LEVEL-WP
-        lda #FINISHED
-        sta jackDead
-        endif
-        ldx #11
-.text   lda FirstText,x
-        sta TEXT-WP,x
-        dex
-        bpl .text
-        lda PAGE+0
-        lda #0                  ; the best score, and the status bar, which is on show once before it is first drawn
-        tax
-.page0  sta PFTAB6-WP,x
-        dex
-        bne .page0
-        rts
-
         subroutine
 LoadLevel
-        jsr FarBetween          ; the title, tunes and so on; then LEVEL is the one to load
         lda PAGE+3
-        lda #0
+        lda jackDead
+        cmp #FINISHED
+        beq .out
+        lda #0                  ; Reset or Select during a crossing
+        sta LIGHT-WP
+.out    jsr FarBetween          ; the title, tunes and so on; then LEVEL is the one to load
+        lda PAGE+3
+        lda LIGHT
+        beq .load
+        jsr FarText
+        lda PAGE+3
+        lda LIGHT
+        bmi LoadLevel           ; the game is over: now Between goes to the title
+.load   lda #0
         sta lRow
         sta lCell
         beq .set
@@ -208,10 +168,36 @@ StartLevel
         sta lRow
         lda #7
         jsr MarkLadders
+        lda PAGE+3
+        lda #WAITMOVE           ; everybody waits for Jack's first move
+        ldx LIGHT
+        beq .hold
+        ora #LIGHTS             ; and for the lights
+.hold   sta lSave
+        lda PLACE
+        beq .look
+        lda #LOOKSIZE
+.look   clc
+        adc #LOOKSIZE-1
+        tay
+        lda PAGE+0
+        ldx #LOOKSIZE-1
+.colour lda Looks,y             ; the colours of this place
+        bit lSave
+        bpl .lit
+        lda #0
+.lit    cpx #5
+        bcs .cap
+        sta LOOK-WP,x
+        bcc .got
+.cap    sta CAPS-5-WP,x
+.got    dey
+        dex
+        bpl .colour
         jsr BlackFrame
         lda #ROWS-1             ; the bottom row is bedrock. Setting up the game has to fit into this frame too
         jsr MarkLadders
-        lda #WAITMOVE           ; everybody waits for Jack's first move
+        lda lSave
         sta hold
         rts
 
@@ -315,3 +301,14 @@ LPut    pha
         mapreading L
 
         include "art.inc"
+
+; X = where the look of this place begins in Looks, A = what glows there. Page 3 is selected
+        subroutine
+Here    ldx #0
+        lda PLACE
+        beq .boiler
+        ldx #LOOKSIZE
+        lda #BELLY1
+        rts
+.boiler lda #BELLY0
+        rts

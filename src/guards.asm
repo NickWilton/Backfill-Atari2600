@@ -674,6 +674,9 @@ Reserve jsr GLand
 ; ---- what Jack touches ---------------------------------------------------------
         subroutine
 JackChecks
+        ifconst CROSSING        ; make play CROSSING=4: every level is over at the first move
+        jmp JackOut
+        endif
         lda embers              ; climbing off the top once the exit is open?
         bne .touch
         lda jackY
@@ -686,9 +689,8 @@ JackChecks
         lda SWCHA
         and #$10
         bne .touch
-        lda #FINISHED
-        sta jackDead
-        rts
+        jmp JackOut
+        ds 2,$EA
 .touch  ldx guards
         beq .collect
         dex

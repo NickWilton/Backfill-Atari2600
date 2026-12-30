@@ -75,6 +75,25 @@ ScWait  dey
         echo "the scene's drawing code is too long:", *
         err
         endif
+; A Stoker who carries an ember glows in its colours, which are not the same in both places
+        subroutine
+GuardsReady
+        jsr GuardSetUp
+        lda #LAMP0
+        ldy #BELLY0
+        ldx PLACE
+        beq .glow
+        lda #LAMP1
+        ldy #BELLY1
+.glow   sta EmberCol-WP
+        sta HotCol+SPRH-WP
+        tya
+        ldx #3
+.belly  sta EmberCol+4-WP,x
+        sta HotCol+SPRH+4-WP,x
+        dex
+        bpl .belly
+        rts
         echo "bank 3 free before the tables:", $F600-*
         ds $F600-*,$EA          ; the tables must not cross a page
         include "scene.inc"

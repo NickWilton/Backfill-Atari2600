@@ -24,6 +24,24 @@ FARCALLS = $F7E0
         lda BANK+6
         rts
         endm
+        mac farlights           ; bank 6 -> 0. Part of Tick: there is no room on the stack for one more call
+        lda BANK+0
+        jsr Lights
+        lda BANK+6
+        jmp TickOn
+        endm
+        mac fartext             ; bank 0 -> 5
+        lda BANK+5
+        jsr TextScreen
+        lda BANK+0
+        rts
+        endm
+        mac farblack            ; bank 5 -> 0
+        lda BANK+0
+        jsr BlackFrame
+        lda BANK+5
+        rts
+        endm
         mac farplan             ; bank 2 -> 1
         lda BANK+1
         jsr PlanRows
@@ -36,10 +54,10 @@ FARCALLS = $F7E0
         lda BANK+2
         rts
         endm
-        mac farlevel            ; bank 0 -> 4
-        ldx BANK+4
-        jsr Unpack
-        ldx BANK+0
+        mac farbyte             ; bank 0 -> X, 4 or 5, and back again with a byte of a level
+        lda BANK,x
+        lda (ptr),y
+        ldy BANK+0
         rts
         endm
         mac farscene            ; bank 6 -> 3
@@ -47,6 +65,12 @@ FARCALLS = $F7E0
         jsr Scene
         lda BANK+6
         rts
+        endm
+        mac fartunes            ; bank 0 -> 5 and back again
+        lda BANK+0              ; read in bank 5: the next instruction comes from bank 0
+        rts
+        lda BANK+5              ; read in bank 0: the next instruction comes from bank 5
+        jmp LookUp
         endm
         mac farstage            ; bank 3 -> 5
         lda BANK+5
@@ -60,27 +84,35 @@ FarStage   = FarScene-10
 FarPlan    = FARCALLS
 FarSound   = FARCALLS+10
 FarTick    = FARCALLS+20
-FarLevel   = $F7D5              ; bank 0 -> 4, see unpack.asm. No RTS may be at $F7FF: the 6502 also reads the byte after
+FromTunes  = FARCALLS-30         ; bank 0 -> 5 and back, for the notes of the themes: see tunes.asm
+ToTunes    = FromTunes+4
+FarLights  = FARCALLS-42
+FarBlack   = FARCALLS-52
+FarText    = FARCALLS-62
+FarByte    = $F7F4              ; bank 0 -> 4 or 5, see unpack.asm. No RTS may be at $F7FF: the 6502 also reads the byte after
                                 ; it, and reading $F800 changes the cartridge RAM
 
-; ==== Bank 0: the level loader and the sound ================================
+; ==== Bank 0: the level loader, the unpacker and the sound ================================
+SOUNDAT = $F39C                 ; where the sound's code is matters to its timing, and so to the recorded solutions
         org 0
         rorg $F000
         include "levels.asm"
+        echo "bank 0 free before the sound:", SOUNDAT-*
+        ds SOUNDAT-*,$EA
         include "sound.asm"
         include "sound.inc"
-        echo "bank 0 free:", LevelTile-*
-        ds FarLevel-8-*,$EA
-LevelTile  lda #0               ; the next tile -> A
-        .byte $2C               ; skips the next lda
-LevelSeven lda #$02             ; the next seven bits
-        .byte $2C
-LevelFive  lda #$08             ; the next five bits
-LevelCall                       ; A = $80: start a level
-        farlevel
+        include "crossing.asm"
+        include "unpack.asm"
+        echo "bank 0 free:", FarText-*
+        ds FarText-*,$EA
+        fartext
+        farblack
+        farlights
+        fartunes
         ds FARCALLS-*,$EA
         farbetween
         farsound
+        farbyte
         ds $F800-*,$EA
         rend
 
@@ -93,6 +125,30 @@ LevelCall                       ; A = $80: start a level
         include "holes.asm"
         include "plan.asm"
         include "tables.inc"
+; The end of TryDig: no dig, but a clunk if there is something solid there. Not in the air, at a rope, an ember or an
+; open hole, nor where the exit will be, which would give it away. Down here it doesn't move the code that runs in play:
+; the guards' timing, and with it the recorded solutions, depend on where that is.
+        subroutine
+Refused lda offY                ; between two rows he hasn't picked a side
+        bne .silent
+        ldx digCol
+        ldy digRow
+        jsr GetTile
+        cmp #T_FALSE
+        beq .clunk
+        cmp #T_STONE
+        bcc .silent
+        cmp #T_LADDER+1         ; stone, bedrock or a ladder
+        bcs .silent
+.clunk  lda PAGE+3
+        lda #SND_CLUNK
+        cmp SNDPOS              ; not over a more important sound
+        bcc .silent
+        sta SNDPOS-WP
+        lda #0
+        sta SNDLEFT-WP
+.silent clc
+        rts
         echo "bank 1 free:", FarPlan-*
         ds FarPlan-*,$EA
         farplan
@@ -118,6 +174,24 @@ MoveUp  dec jackY
         rowscans G,gRow,gCol,rOff,rCol
         include "tables2.inc"
         farfromjack
+; Jack is out of the level. If the next one is in the other place, the lights go down first
+        subroutine
+JackOut lda PAGE+3
+        lda LEVEL
+        cmp #LEVELS-1           ; the ending
+        beq .now
+        and #3
+        cmp #3
+        bne .now
+        lda #FADE+LIGHTUP
+        sta LIGHT-WP
+        lda #LIGHTS
+        sta hold
+        bne .page
+.now    lda #FINISHED
+        sta jackDead
+.page   lda PAGE+0
+        rts
         echo "bank 2 free:", FarPlan-*
         ds FarPlan-*,$EA
         farplan
@@ -143,22 +217,32 @@ MoveUp  dec jackY
 ; ==== Bank 4: the levels ====================================================
         org $2000
         rorg $F000
-        include "levels.inc"
-        include "unpack.asm"
-        echo "bank 4 free:", FarLevel-*
-        ds FarLevel-*,$EA
-        farlevel
+        include "levels4.inc"
+        echo "bank 4 free:", FarByte-*
+        ds FarByte-*,$EA
+        farbyte
         ds $F800-*,$EA
         rend
 
-; ==== Bank 5: the ending, and room to grow ==================================
+; ==== Bank 5: the ending, the notes, the screens of text and the last levels ==
         org $2800
         rorg $F000
         include "ending.asm"
-        echo "bank 5 free:", FarStage-*
+        include "tunes.asm"
+        include "tunes.inc"
+        include "text.asm"
+        include "levels5.inc"   ; those that bank 4 has no room for
+        echo "bank 5 free:", FarText-*
+        ds FarText-*,$EA
+        fartext
+        farblack
+        ds FromTunes-*,$EA
+        fartunes
         ds FarStage-*,$EA
         farstage
         include "ending.inc"
+        ds FarByte-*,$EA
+        farbyte
         ds $F800-*,$EA
         rend
 
@@ -167,11 +251,26 @@ MoveUp  dec jackY
         rorg $F000
         include "logo.asm"
         barkernel DrawBar,HUD,10,0,0
+; The end of KeepBest: the level goes with the score, unless the title has only swapped the two and swaps them back
+        subroutine
+KeepLevel
+        ldy PAGE+3
+        lda TITLE
+        bne KeptBest
+        lda LEVEL
+        ldx LOOPS
+        ldy PAGE+0
+        sta BESTLEVEL-WP
+        stx BESTLEVEL+1-WP
+        ldy PAGE+3
+KeptBest rts
         echo "bank 6 free before the logo:", $F100-*
         ds $F100-*,$EA          ; the logo must start a page
         include "front.inc"
         include "front.asm"
-        echo "bank 6 free:", FarScene-*
+        echo "bank 6 free:", FarLights-*, "and", FarScene-FARCALLS+30
+        ds FarLights-*,$EA
+        farlights
         ds FarScene-*,$EA
         farscene
         farbetween
@@ -197,7 +296,7 @@ load    lda BANK+0
         lda BANK+1
         jsr GameInit
         lda BANK+3
-        jsr GuardSetUp
+        jsr GuardsReady
 bottom  lda INTIM
         bmi main
         bne bottom
@@ -247,7 +346,5 @@ waitTop lda INTIM
         echo "fixed bank free:", $FFE0-*
         ds $FFE0-*,$EA
         ds $FFEC-$FFE0,$EA      ; bank switching addresses: nothing here may be read by accident
-CapDark  .byte VIOLETDARK,VIOLETDARK,VIOLETDARK,VIOLETDARK,BLUEDARK,BLUEDARK,BLUEDARK,BLUEDARK
-         .byte TEALDARK,TEALDARK,TEALDARK,TEALDARK,TEALDARK,TEALDARK
         ds $FFFA-*,$EA
         .word start,start,start

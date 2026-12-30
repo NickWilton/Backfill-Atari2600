@@ -342,10 +342,9 @@ TryDig  lda offY
 .guard  lda digCol
         asl
         asl
-        sec
-        sbc guardX,x
+        sbc guardX,x            ; (carry is clear: one too many)
         clc
-        adc #3
+        adc #4
         cmp #7
         bcs .nextG
         lda jackRow
@@ -363,8 +362,7 @@ TryDig  lda offY
         beq .found
         dex
         bpl .slot
-.no     clc
-        rts
+.no     jmp Refused
 .found  lda #DIGFRAMES
         sta digTime
         lda jackCol

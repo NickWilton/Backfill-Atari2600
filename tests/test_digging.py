@@ -30,9 +30,12 @@ def test_holding_fire_digs_once():
     s = Stage(FLOOR, (5, 0)); s.run('R', 1); s.put(5, 0); s.run('', 2); s.run('F', 20)
     s.run('LF', 1); s.put(5, 0); s.run('F', 30); assert s.tile(6, 1) == HOLE and s.tile(4, 1) == STONE_
 
-def refused(rows, spot, why, keys='R'):
-    s = Stage(rows, spot); s.run(keys, 1); s.put(*spot); dig(s); background_is_whole(s)
-    assert s.c.peek('digTime') == 0, why
+def clunks(c): return c.symbols['SND_CLUNK'] < c.peek3('SNDPOS') < c.symbols['SND_DIG']
+def refused(rows, spot, why, keys='R', clunk=True, guards=()):
+    s = Stage(rows, spot, guards); s.run(keys, 1); s.put(*spot); s.run('', 2); heard = 0
+    for f in range(12): s.run('F', 1); heard += clunks(s.c)           # held down: once is enough
+    background_is_whole(s); assert s.c.peek('digTime') == 0, why
+    assert (3 <= heard <= 8) if clunk else not heard, f'{why}: the clunk lasted {heard} frames'
 
 def test_refuses_to_dig():
     refused(['......', '######'.replace('#', '=')], (2, 0), 'bedrock')
@@ -45,6 +48,22 @@ def test_refuses_to_dig():
     refused(['.' * 28, '#' * 28], (27, 0), 'past the right edge')
     refused(['.' * 28, '#' * 28], (0, 0), 'past the left edge', 'L')
     refused(['.' * 28], (5, 0), 'the bottom of the map')
+    refused(['......', '######'], (2, 0), 'under a Stoker', guards=[(3, 0)])
+
+def test_no_clunk_when_there_is_nothing_to_hit():
+    refused(['......', '###...', '......', '######'], (2, 0), 'thin air', clunk=False)
+    refused(['......', '###-..', '......', '######'], (2, 0), 'a rope', clunk=False)
+    refused(['.......*', '###^....', '........', '########'], (2, 0), 'where the exit ladder will appear', clunk=False)
+    s = Stage(FLOOR, (5, 0)); s.run('R', 1); s.put(5, 0); dig(s); assert s.tile(6, 1) == HOLE; s.run('', 20)
+    for _ in range(12): s.run('F', 1); assert not clunks(s.c), 'a hole that is already there'
+    s = Stage(FLOOR, (5, 0)); s.run('R', 1); s.put(5, 0); s.run('', 2)
+    for _ in range(16): s.run('F', 1); assert not clunks(s.c), 'he can dig here'
+
+def test_every_press_clunks_but_never_over_a_more_important_sound():
+    s = Stage(['......', '======'], (2, 0)); s.run('', 5)
+    for go in range(4): s.run('F', 1); assert any(s.run('F', 1) or clunks(s.c) for _ in range(4)), go; s.run('', 12); assert not clunks(s.c)
+    s.c.poke3('SNDPOS', s.c.symbols['SND_EMBER'] + 1); s.c.poke3('SNDLEFT', 3)
+    for _ in range(4): s.run('F', 1); assert not clunks(s.c) and s.c.peek3('SNDPOS') > s.c.symbols['SND_EMBER'], 'cut the ember off'
 
 def test_cannot_dig_while_falling():
     s = Stage(['......', '......', '......', '######', '......'], (2, 0)); s.run('F', 1); s.run('', 60)

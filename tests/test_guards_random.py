@@ -38,7 +38,7 @@ def test_random_play_obeys_the_rules():
             s.run(keys, 1); above, below = c.done_at()
             assert above <= LATEST[0] and below <= LATEST[1], f'{where}: too close to the limit: done at {above} and {below}'
             if f % 3 == seed % 3:           # the sprites, over whatever the background tables hold
-                d = difference(seen(c), picture(None, jack, drawn, background_from(read_tables(c)))); assert not d, f'{where}: {d}'
+                d = difference(seen(c), picture(None, jack, drawn, place_now(c), background_from(read_tables(c), place_now(c)))); assert not d, f'{where}: {d}'
             spans = []
             for i in range(4):
                 st = s.state(i); seen_states.add(st)

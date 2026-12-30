@@ -4,6 +4,8 @@
 
 The old boilerworks has been shut for years, but the embers in its walls are still warm. Jack, a salvager in a blue hood, has come to collect them. The Stokers, the one-eyed robots who used to feed the furnaces, have never been told to stop working.
 
+Next door is the Gasworks, where it is colder and the embers burn blue. Jack's way leads through both, four levels at a time: levels 1–4 in the boilerworks, 5–8 in the Gasworks, 9–12 back in the boilerworks, and so on. The rules are the same in both, but each has its own music. On the way from one to the other the lights go out behind him and come on ahead of him; press Fire if you can't wait.
+
 ## Playing
 
 Plug a joystick into the left port. Collect every ember. When the last one is in Jack's bag an exit ladder appears: climb off the top of the screen to finish the level.
@@ -29,11 +31,11 @@ They never share a row: when one is in another's way he paces up and down until 
 | **Watchman** (green, from level 6) | Walks up and down his own floor and ignores you, until you step onto it. Then he charges, faster than Jack can run. Get off his floor. |
 | **Heavy** (grey, from level 7) | Slow, but out of a hole in exactly one second. |
 
-Stokers and Hotheads pick up embers they walk over, one each, and drop them when they fall into a hole. One who is carrying an ember has a golden belly. A Watchman knocked off his floor hunts you like the others until he is back on it.
+Stokers and Hotheads pick up embers they walk over, one each, and drop them when they fall into a hole. One who is carrying an ember glows with it: his belly is golden in the boilerworks and ice blue in the Gasworks. A Watchman knocked off his floor hunts you like the others until he is back on it.
 
 ## What things are
 
-- **Brick** can be dug. Every hole you dig fills back in.
+- **Brick** can be dug, but only if the space above it is clear: no ember, ladder, rope or Stoker. Every hole you dig fills back in. A dull clunk means Jack can't dig there.
 - **Bedrock**, the solid striped blocks, can't be dug.
 - **Ladders** and **ropes** hold you up. You can fall any distance without harm.
 - **Loose plates** look like brick but drop you straight through. Look closely: they are a little thinner, with the bottom line missing. They start at level 14.
@@ -50,7 +52,7 @@ Stokers and Hotheads pick up embers they walk over, one each, and drop them when
 
 ## Scoring
 
-An ember is worth 50 points, a destroyed Stoker 100, a finished level 500. You start with three lives and get another every four levels, up to nine. Finish level 24 and the boiler goes out at last. Enjoy the view, then press Fire: it all begins again with faster Stokers, and you keep your score. The title shows your last score and the best one (HI) in turn. The best is forgotten when you switch the console off.
+An ember is worth 50 points, a destroyed Stoker 100, a finished level 500. You start with three lives and get another every four levels, up to nine. Finish level 24 and the boiler goes out at last. Enjoy the view, then press Fire: it all begins again with faster Stokers, and you keep your score. The title shows your last score and the best one (HI) in turn. The best is forgotten when you switch the console off. When your last life is gone, the game tells you how far you made it and the best anyone has done since you switched the console on. Press Fire for the title.
 
 ## Hardware
 

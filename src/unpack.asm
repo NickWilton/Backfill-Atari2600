@@ -1,4 +1,4 @@
-; Unpacks a level, tile by tile. Bank 0 calls it through LevelTile, LevelFive and LevelSeven (see backfill.asm).
+; Unpacks a level, tile by tile, for levels.asm.
 ;
 ; The tile above and the tile to the left say most of the time what comes next, and `Guess` holds the best guess for each
 ; pair. A level is only a list of where the guess is wrong: how many guesses in a row are right, then the tile that comes
@@ -6,9 +6,15 @@
 lAbove  = rowJump               ; column c of the row above is at lAbove+1+c. Free while a level loads
 
         subroutine
-Unpack  tax                     ; A = 0: the next tile. $80: start a level
+LevelTile  lda #0               ; the next tile -> A
+        .byte $2C               ; skips the next lda
+LevelSeven lda #$02             ; the next seven bits
+        .byte $2C
+LevelFive  lda #$08             ; the next five bits
+LevelCall                       ; A = $80: start a level
+        tax
         beq .tile
-        bpl .number             ; $08: five bits. $02: seven bits
+        bpl .number
         sta lBits               ; no bits left
         ldx #COLS
         lda #0
@@ -58,8 +64,12 @@ Unpack  tax                     ; A = 0: the next tile. $80: start a level
 .bit    asl lBits               ; the next bit -> carry
         bne .have
         pha
-        ldy #0
-        lda (ptr),y
+        ldx #4                  ; from which bank? The levels in bank 5 have addresses from $B000 on, which is the same to
+        bit ptr+1               ; the console as $F000
+        bvs .four
+        inx
+.four   ldy #0
+        jsr FarByte
         inc ptr
         bne .same
         inc ptr+1
@@ -68,3 +78,4 @@ Unpack  tax                     ; A = 0: the next tile. $80: start a level
         sta lBits
         pla
 .have   rts
+        include "unpack.inc"

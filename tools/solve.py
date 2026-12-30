@@ -23,7 +23,7 @@ def tiles(c):
 def facts(c, frames):
     """What the search needs to know about a state."""
     p = c.peek; dead = p('jackDead')
-    if dead == c.symbols['FINISHED']: return dict(frames=frames, done=True)
+    if replay.out(c): return dict(frames=frames, done=True)
     if dead: return None
     t = tiles(c); loot = tuple(i for i, v in enumerate(t) if v == EMBER)
     guards = tuple(((p('guardY', i) + 6) // 12 * COLS + (p('guardX', i) + 2) // 4 if p('guardY', i) < 240 else -1, p('guardHas', i) > 127) for i in range(p('guards')))
@@ -38,7 +38,7 @@ def work(level, known, jobs, results):
         c.joy(keys)
         for _ in range(n):
             c.frame()
-            if c.peek('jackDead'): break
+            if c.peek('jackDead') or replay.out(c): break
         now = facts(c, n)
         if not now: break
         starts.append(([(keys, n)], None if now['done'] else save(), now))
@@ -55,9 +55,9 @@ def work(level, known, jobs, results):
                 c.joy(keys); n = 0
                 while n < 14:
                     c.frame(); n += 1; x, y = c.peek('jackX'), c.peek('jackY')
-                    if c.peek('jackDead') or n >= TILE and (not keys or (x % 4 == 0 and y % 12 in (0, 1, 11))): break
+                    if c.peek('jackDead') or replay.out(c) or n >= TILE and (not keys or (x % 4 == 0 and y % 12 in (0, 1, 11))): break
                 played = [(keys, n)]
-                if keys and (x, y) == (x0, y0) and not c.peek('jackDead'): continue      # a wall
+                if keys and (x, y) == (x0, y0) and not (c.peek('jackDead') or replay.out(c)): continue      # a wall
             now = facts(c, sum(n for _, n in played))
             if now: out.append((played, None if now['done'] else save(), now))
         results.put((number, out))
