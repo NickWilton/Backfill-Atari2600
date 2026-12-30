@@ -8,10 +8,17 @@ def compare(c, jack, guards):
     d = difference(seen(c), picture(LEVEL, jack, guards, place_now(c)))
     assert not d, f'Jack {jack} guards {guards}: {d}'
 
+def stokers():
+    """The level with three Stokers, whoever its own guards are."""
+    c = start(); assert c.peek('guards') == 3
+    for i in range(3):
+        for n, v in kind_numbers(c, STOKER).items(): c.poke3(n, v, i)
+    return c
+
 def test_every_position():
     """Jack visits all 109 x 157 positions, facing both ways. Meanwhile the guards sweep
     every x and every y, including partway between rows."""
-    c = start(); n = 0
+    c = stokers(); n = 0
     for y in range(157):
         for x in range(109):
             n += 1
@@ -21,7 +28,7 @@ def test_every_position():
             compare(c, (x, y, 11 * (n % 6), n // 6 % 2 == 1), g)
 
 def test_every_guard_position():
-    c = start(); n = 0
+    c = stokers(); n = 0
     for y in range(157):
         for x in range(109):
             n += 1

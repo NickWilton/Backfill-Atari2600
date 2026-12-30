@@ -118,6 +118,7 @@ def danger(level, keys):
         for _ in range(n):
             c.joy(stick); c.frame(); f += 1
             if replay.out(c): return caught * 100 // max(1, tried)
+            if c.peek('jackDead'): raise RuntimeError(f'level {level}: he is caught after {f / 60:.0f} seconds')
             if f % 20: continue
             c.lib.bf_save(room, size); state = room.raw; c.joy(); tried += 1
             for _ in range(90):
@@ -192,6 +193,11 @@ def picture(j, path):
             for y in range(b * 12, d * 12 + 12): lines[y][a * 4] = lines[y][c * 4 + 3] = 0x1E
     was, core.W = core.W, 112; core.png([bytes(l) for l in lines], path, 6, 3); core.W = was
 
+def check(what):
+    """Stops with a sentence if the drawing is no use at all. In a worker process that would only leave the others waiting"""
+    path = build_levels.path(what) if isinstance(what, int) else what; bad = [w for w in build_levels.problems(build_levels.read(path)) if w.startswith('nothing to stand on')]
+    if bad: raise SystemExit(f'{path}: {bad[0]}')
+
 def work(job):
     what, draw = job; j = judge(what)
     if draw: os.makedirs(os.path.join(ROOT, 'build/critic'), exist_ok=True); picture(j, os.path.join(ROOT, 'build/critic', f'{what:02d}.png' if isinstance(what, int) else os.path.basename(what)[:-4] + '.png'))
@@ -199,6 +205,7 @@ def work(job):
 
 if __name__ == '__main__':
     asked = [int(a) if a.isdigit() else a for a in sys.argv[1:]]; jobs = [(w, bool(asked)) for w in asked or range(1, build_levels.count() + 1)]
+    for what, _ in jobs: check(what)
     with mp.get_context('spawn').Pool(min(len(jobs), 6), maxtasksperchild=8) as pool:
         bad = total = 0
         for j in pool.imap(work, jobs):

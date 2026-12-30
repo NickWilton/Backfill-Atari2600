@@ -108,3 +108,23 @@ def test_exceptions_are_written_in_the_level_and_need_a_reason():
 def test_the_curve_rises():
     bands = [critic.band(n) for n in range(1, 36)]; assert bands[0][0] == 0 and bands[-1][1] == 60
     assert all(a[0] <= b[0] and a[1] <= b[1] for a, b in zip(bands, bands[1:]))
+
+def test_a_broken_drawing_is_refused_in_words():
+    """Instead of a crash, or of waiting for ever for a worker who has given up."""
+    import subprocess, tempfile
+    good = drawing('four_guards'); row = next(r for r in range(14) if 'G' in good[r])
+    for change, words in ((lambda r: r[:-1], '27 columns'), (lambda r: r, 'nothing to stand on')):
+        rows = list(good)
+        if words == '27 columns': rows[12] = change(rows[12])
+        else: rows[row], rows[row + 1] = rows[row].replace('G', '.'), rows[row + 1]; rows[3] = 'G' + '.' * 27; rows[4] = '.' * 28
+        with tempfile.TemporaryDirectory() as there:
+            path = os.path.join(there, 'sketch.txt'); open(path, 'w').write('; a sketch\n' + '\n'.join(rows) + '\n')
+            try: done = subprocess.run([sys.executable, os.path.join(ROOT, 'tools/critic.py'), path], capture_output=True, text=True, timeout=20)
+            except subprocess.TimeoutExpired: assert False, f'{words}: it hangs'
+            assert done.returncode == 1 and words in done.stdout + done.stderr and 'Traceback' not in done.stderr, (words, done.stderr[-300:])
+
+def test_a_recording_in_which_he_is_caught_is_no_solution():
+    """If it goes on for long enough he loses all his lives, Fire starts a new game, and the lights that come on look as if he had got out."""
+    try: found = critic.danger(5, [('R', 12), ('', 600), ('F', 10)] * 12)
+    except RuntimeError as e: assert 'caught' in str(e), e; return
+    assert False, f'it counts as a solution, with {found}% danger'

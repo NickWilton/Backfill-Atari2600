@@ -103,7 +103,7 @@ def test_after_level_24_it_starts_again_with_faster_guards():
 
 def test_losing_a_life_restarts_the_level():
     c = game(13); c.poke('hold', 0); c.poke('embers', 5); lose(c)
-    assert text(c) == 'L13 00000 X2' == shown(c) and map_now(c) == LEVEL and c.peek('embers') == 13
+    assert text(c) == 'L13 00000 X2' == shown(c) and map_now(c) == LEVEL and c.peek('embers') == ''.join(LEVEL).count('*')
 
 def test_the_last_life_ends_the_game_on_the_title_with_the_score_showing():
     c = game(1); finish(c)
