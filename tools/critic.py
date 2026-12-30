@@ -40,8 +40,8 @@ def joined(rows):
     return [(r, c) for r in range(ROWS) for c in range(COLS - 1) if rows[r][c:c + 2] == '**']
 
 def at_wall(rows):
-    """Embers right beside brick, on the same row: they look like more brick"""
-    return [(r, c) for r in range(ROWS) for c in range(COLS) if rows[r][c] == '*' and '#' in rows[r][max(0, c - 1):c + 2]]
+    """Embers right beside brick or bedrock, on the same row: they look like more of it"""
+    return [(r, c) for r in range(ROWS) for c in range(COLS) if rows[r][c] == '*' and set(rows[r][max(0, c - 1):c + 2]) & set('#=')]
 
 def over_floor(rows):
     """Ropes right above a floor. They are no use there, and nobody can dig below a rope."""

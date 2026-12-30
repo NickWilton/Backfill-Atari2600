@@ -78,6 +78,7 @@ def test_embers_against_a_wall_are_found():
     """For the same reason an ember right beside brick looks like more brick."""
     assert critic.at_wall(drawing('twin_stacks_bridge')) == [(4, 3), (4, 24)]
     assert critic.at_wall(drawing('four_guards')) == []
+    rows = ['.' * 28] * 14; rows[5] = '...=*.....*=....*.=.........'; assert critic.at_wall(rows) == [(5, 4), (5, 10)], 'bedrock is no different'
 
 def test_ropes_over_a_floor_are_found():
     """Nobody can dig below a rope: over the box of Level 4 they left one tile to dig in (Nick)."""
