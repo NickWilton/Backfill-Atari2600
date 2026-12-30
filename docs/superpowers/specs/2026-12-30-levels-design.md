@@ -108,7 +108,7 @@ Danger rises from 0% to about 60%. The first level after a change of place is a 
 | Levels | 1–4 | 5–8 | 9–12 | 13–16 | 17–20 | 21–24 | 25–28 | 29–32 | 33–35 |
 |---|---|---|---|---|---|---|---|---|---|
 | Danger | 0–10 | 8–16 | 14–22 | 20–28 | 26–34 | 32–40 | 38–50 | 44–54 | 52–60 |
-| Guards | 1–2 | 2 | 2–3 | 3 | 3 | 3–4 | 3–4 | 4 | 4 |
+| Guards | 1–2 | 2 | 2–3 | 3 | 3–4 | 3–4 | 3–4 | 4 | 4 |
 
 Today's level 16, which Nick found hard but possible, with little room for error, stands at 51%. It becomes level 28. Only the last few are harder.
 
@@ -139,10 +139,10 @@ The place changes every four levels, as today. The last three are in the boilerw
 | 15 | Carriers | 17, rework | Every ember lies on a Stoker's way. They are never where you saw them last |
 | 16 | Quick Fill | 15, rework | Three layers down, and the bricks don't wait |
 | | **Boilerworks: look closely** | | |
-| 17 | Loose Floor | 14, rework | Loose plates are the short cuts, and the traps. You need to spot them |
-| 18 | Condenser | 12, rework | Five tubes with loose plates at the bottom: whoever goes in comes out below |
-| 19 | Two Keys | new | The hole that opens one chamber closes the way to the other. Find the order |
-| 20 | Crossways | 13, polish | The most open map: many ways everywhere, for you and for them |
+| 17 | Loose Floor | 14, rework | Loose plates are the short cuts, and the traps. A rope low over a floor gives some of them away. You need to spot the others |
+| 18 | Condenser | 12, rework | Four tubes under a brick roof, with loose plates at the bottom: whoever goes in comes out below. Dig right above the ember, you only fall past it once |
+| 19 | Two Keys | new | Two lids on one shelf. The near one opens only the lower chamber, the far one gets you into both. Find the order |
+| 20 | Crossways | 13, polish | The most open map: many ways everywhere, for you and for four guards |
 | | **Gasworks: plan ahead** | | |
 | 21 | The Safe | 18, rework | Two locks to one vault, and this time somebody guards it |
 | 22 | One Way Round | new | Drops that make the whole level a single lap. Miss an ember and you go round again |
