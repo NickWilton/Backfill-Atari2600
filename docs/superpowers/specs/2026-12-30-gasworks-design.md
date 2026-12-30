@@ -42,7 +42,7 @@ The crossing is in `crossing.asm`. `LIGHT` counts its frames down and `hold` kee
 | Still free in bank 5 | 251 |
 | Still free in bank 0 | 46 (148 in 1.1) |
 | Still free in bank 4 | 720 (462 in 1.1) |
-| Still free in bank 2 | 17 (52 before the crossing): the next rule for Stokers needs room made first |
+| Still free in bank 2 | 2 (52 before the crossing): 15 went to embers that are too hot to hold, and the clocks for that took 37 of the 80 in bank 1. Another rule for Stokers needs room made first |
 
 Levels take 55 bytes each on average (36 to 78), the last eight 63. **There is room for 35 (Nick's number).** The unpacker is in bank 0 now, with the table of guesses and where each level is (2 bytes a level), so bank 4 holds nothing but levels: 720 bytes are free, which is 11 more of the size of the last eight. Whatever doesn't fit there goes to bank 5 by itself. Tried with throwaway cartridges of 35 levels, the eleven biggest twice: all of them load exactly as drawn and can be finished, and the ending follows level 35. With 35 levels bank 0 has 24 bytes left, bank 5 has 251.
 

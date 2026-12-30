@@ -127,11 +127,18 @@ class Stage:
         c = self.c; r = row + self.pad
         for n, v in dict(guardX=col * 4, guardY=r * 12, guardLo=r, guardHi=r, guardState=c.symbols[state], guardPlan=time, guardHas=0).items(): c.poke(n, v, i)
         for n, v in kind_numbers(c, self.kinds[i]).items(): c.poke3(n, v, i)
-        self.home(i, row if self.kinds[i] == WATCHMAN else None)
+        self.heat(i, 0); self.home(i, row if self.kinds[i] == WATCHMAN else None)
 
     def home(self, i, row):
         """The floor a watchman keeps to."""
         self.c.lib.bf_cartram()[1024 + (self.c.symbols['HOME'] & 255) + i] = 255 if row is None else row + self.pad
+
+    def heat(self, i, ticks=None):
+        """How long until guard i has to put his ember down, or may take another, in steps of 64 frames."""
+        m = self.c.lib.bf_cartram(); at = 1024 + (self.c.symbols['HOT'] & 255) + i
+        if ticks is not None: m[at] = ticks
+        return m[at]
+    def carry(self, i, ticks=8): self.c.poke('guardHas', 0x80, i); self.heat(i, ticks)
 
     def guard(self, i=0):
         c = self.c; return c.peek('guardX', i) / 4, c.peek('guardY', i) / 12 - self.pad

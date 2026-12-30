@@ -370,27 +370,42 @@ Decide  stx who
         lda guardState,x
         bne .ready
         inc guardState,x        ; G_READY
+        lda guardHas,x
+        bmi .carries
         lda gHere
         cmp #T_EMBER
         bne .ready
-        lda guardHas,x
-        bmi .ready
         lda PAGE+3
         lda TINTLO,x
         cmp #<WatchCol          ; a Watchman or a Heavy
         bcs .ready
         lda STEPACC,x           ; takes about half the embers he passes
         and #$10
+        bne .swap
         beq .ready
+.carries
+        lda gHere               ; T_EMPTY, that is, free floor: there he can put it down
+        bne .ready
+.swap   lda PAGE+0              ; once it is too hot to hold, or his hands have cooled down
+        lda HOT,x
+        bne .ready
         lda edits
         cmp #MAXEDITS-3
         bcs .ready
+; Guard X takes the ember at gCol, gRow, or leaves his there: gHere says what is there now
+TakeOrLeave
         lda guardHas,x
-        ora #$80
+        eor #$80
         sta guardHas,x
-        lda #0
+        asl                     ; carry: he has one now
+        lda PAGE+0
+        lda #COOLTIME
+        bcc .cool
+        lda #HOTTIME
+.cool   sta HOT-WP,x
+        lda gHere
+        eor #T_EMBER            ; the other of T_EMBER and T_EMPTY, which is 0
         sta eOn
-        lda #T_EMPTY
         jmp EmberTile
 
 .ready  lda guardPlan,x
@@ -558,18 +573,13 @@ Trapped lda guardHas,x
         jsr GGetTile
         cmp #T_EMPTY
         bne .noEmber
+        sta gHere
         lda edits
         cmp #MAXEDITS-3
         bcs .rts                ; not now: try again next frame
-        ldx who
-        lda guardHas,x
-        and #$7F
-        sta guardHas,x
         dec gRow
-        lda #1
-        sta eOn
-        lda #T_EMBER
-        jsr EmberTile
+        ldx who
+        jsr TakeOrLeave
         inc gRow
 .noEmber
         ldx who
@@ -676,9 +686,10 @@ Reserve jsr GLand
 JackChecks
         ifconst CROSSING        ; make play CROSSING=4: every level is over at the first move
         jmp JackOut
-        endif
+        else
         lda embers              ; climbing off the top once the exit is open?
         bne .touch
+        endif
         lda jackY
         bne .touch
         lda jackCol
@@ -690,7 +701,6 @@ JackChecks
         and #$10
         bne .touch
         jmp JackOut
-        ds 2,$EA
 .touch  ldx guards
         beq .collect
         dex

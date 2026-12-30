@@ -31,7 +31,7 @@ They never share a row: when one is in another's way he paces up and down until 
 | **Watchman** (green, from level 6) | Walks up and down his own floor and ignores you, until you step onto it. Then he charges, faster than Jack can run. Get off his floor. |
 | **Heavy** (grey, from level 7) | Slow, but out of a hole in exactly one second. |
 
-Stokers and Hotheads pick up embers they walk over, one each, and drop them when they fall into a hole. One who is carrying an ember glows with it: his belly is golden in the boilerworks and ice blue in the Gasworks. A Watchman knocked off his floor hunts you like the others until he is back on it.
+Stokers and Hotheads pick up embers they walk over, one each, and drop them when they fall into a hole. Embers are too hot to hold for long: after about eight seconds he puts his down on the next free piece of floor, and can't take another for about four. One who is carrying an ember glows with it: his belly is golden in the boilerworks and ice blue in the Gasworks. A Watchman knocked off his floor hunts you like the others until he is back on it.
 
 ## What things are
 

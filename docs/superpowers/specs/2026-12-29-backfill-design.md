@@ -128,7 +128,7 @@ As a result guards spread out and cut Jack off instead of bunching up. This is t
 
 Only Stokers and Hotheads pick up embers: the memory the picture is drawn from has room for six sets of guard colours, not eight. A Watchman keeps his row for good, so he also keeps the other guards from passing. No level puts one on the top two rows, where destroyed guards come back.
 
-**Loot:** guards can pick up one ember each and drop it when trapped. Collecting every ember makes the exit ladder appear, and climbing off the top finishes the level.
+**Loot:** guards can pick up one ember each and drop it when trapped. An ember is too hot to hold for long **(Nick, after 1.1)**: after 7 to 8 seconds a guard puts it down on the next free floor he comes to, not on a ladder, a rope or another ember, and his hands need 3 to 4 seconds before he takes another. So a Stoker who can't get to Jack no longer keeps an ember out of reach for good. Collecting every ember makes the exit ladder appear, and climbing off the top finishes the level.
 
 **False stone** looks solid but drops you through. It is drawn without the bottom line of a brick, so that a careful player can spot it: when it looked exactly like brick, falling through seemed like a bug **(Nick, after 1.0)**. It first appears in level 14. **(call)**
 

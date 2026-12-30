@@ -130,3 +130,13 @@ def test_pause_and_select_during_a_crossing():
         c.switches(); until(c, lambda: waiting(c) and not c.peek3('LIGHT'), 500); assert c.peek3('LEVEL') == 4
         c = game(4); climb_out(c); until(c, lambda: when(c), 400); press(c, select=True); until(c, lambda: on_title(c)); frames(c, 100); assert on_title(c) and tune(c) == [0]
         press(c, reset=True); until(c, lambda: waiting(c)); assert not c.peek3('LIGHT'), 'a new game starts at once'
+
+def test_the_previews_still_fit():
+    """make play LEVEL=, CROSSING= and ENDING= build cartridges of their own, with a little more code in some banks."""
+    import subprocess, tempfile
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for flags in (['-DFIRSTLEVEL=5'], ['-DFIRSTLEVEL=4', '-DCROSSING=1'], ['-DENDING=1']):
+        with tempfile.TemporaryDirectory() as there:
+            rom = os.path.join(there, 'preview.bin')
+            done = subprocess.run(['dasm', 'src/backfill.asm', '-Isrc', '-Ibuild', '-f3', *flags, '-o' + rom], cwd=root, capture_output=True, text=True)
+            assert 'Complete. (0)' in done.stdout and os.path.getsize(rom) == 16384, f'{flags}: ' + next((l for l in done.stdout.splitlines() if 'error' in l and 'Mnemonic' not in l), 'no ROM')

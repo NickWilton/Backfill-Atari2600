@@ -78,6 +78,9 @@ HOME    = BEST+5                ; the row a watchman keeps to, $FF for other gua
 ; The look of the level's place, which the drawing code reads. CAPS is free once the level has been loaded
 LOOK    = $F900+$DE             ; cream, then four shades of brick
 BESTLEVEL = $F900+$F1           ; the level BEST was reached on, and how many times all of them had been finished
+HOT     = BESTLEVEL+2           ; for each guard: until his ember is too hot to hold, or until he can take another, in steps of 64 frames
+HOTTIME = 8
+COOLTIME = 4
 CAPS    = ROWBUF                ; floor tops in 13 - row order: 14 light ones, then 14 dark ones
 ; Page 3 holds the sprite shapes and their colours, copied from ROM at power-on
 JackArt  = $F900

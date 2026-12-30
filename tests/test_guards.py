@@ -96,7 +96,7 @@ def test_picks_up_one_ember_and_drops_it_when_trapped():
     s.put_guard(0, 27, 0, 'G_TRAPPED', 0xFE); assert read_tables(s.c) == tables(map_now(s.c)), 'the picture lost track of an ember'
 
 def test_a_destroyed_guard_keeps_an_ember_he_could_not_drop():
-    s = Stage(FLOOR, (4, 0), [(19, 0)]); s.run('R', 1); s.put(4, 0); trap(s, 5); s.c.poke('guardHas', 0x80)
+    s = Stage(FLOOR, (4, 0), [(19, 0)]); s.run('R', 1); s.put(4, 0); trap(s, 5); s.carry(0, 200)
     s.until('', lambda: s.state() == 'G_GONE', 250); s.until('', lambda: s.state() != 'G_GONE', 300); assert s.c.peek('guardHas') > 127
 
 def test_jack_cannot_dig_under_a_guard():
@@ -173,7 +173,7 @@ def test_an_ember_jack_takes_as_it_is_dropped_leaves_the_screen():
     taken = 0
     for wait in range(20, 42):
         s = Stage(FLOOR, (5, 0), [(20, 0)]); c = s.c; s.run('R', 1); s.put(5, 0); s.run('', 2); s.run('F', 14); assert s.tile(6, 1) == HOLE
-        s.put(2, 0); s.run('R', wait); s.put_guard(0, 6, 0); c.poke('guardHas', 0x80); c.poke('embers', 5); c.poke3('OLDEMB', 5); s.run('R', 40); taken += c.peek('embers') < 5
+        s.put(2, 0); s.run('R', wait); s.put_guard(0, 6, 0); s.carry(0); c.poke('embers', 5); c.poke3('OLDEMB', 5); s.run('R', 40); taken += c.peek('embers') < 5
         assert read_tables(c) == tables(map_now(c)), f'wait {wait}: the picture shows an ember that is not there'
     assert taken > 3
 
@@ -312,7 +312,7 @@ def test_each_kind_has_his_own_colours_with_and_without_an_ember():
     for ember, level in ((0, 1), (0x80, 1), (0, 5), (0x80, 5)):          # the boilerworks and the Gasworks, where embers burn blue
         tints = build_art.tints(place_of(level)); looks = [tuple(t) for pair in tints for t in pair if t]; assert len(looks) == len(set(looks)) == 6
         kinds = [k for k in range(4) if tints[k][ember > 0]]; s = Stage((['.' * 28, '=' * 28] * 5), (0, 0), [(4 + 5 * i, 2 * i, k) for i, k in enumerate(kinds)], level); c = s.c
-        for i in range(len(kinds)): c.poke('guardHas', ember, i)
+        for i in range(len(kinds)): c.poke('guardHas', ember, i); s.heat(i, 200)
         redraw(c); c.poke('hold', 1); s.run('', 3); jack = (c.peek('jackX'), c.peek('jackY'), c.peek('jackArt'), c.peek('jackFlip') != 0)
         d = difference(seen(c), picture(None, jack, guards_now(c), place_now(c), background_from(read_tables(c), place_now(c)))); assert not d, d
 
@@ -324,3 +324,31 @@ def test_every_level_starts_with_the_guards_as_drawn():
         c = replay.begin(level); got = [tuple(c.peek3(n, i) for n in fields) for i in range(c.peek('guards'))]; homes = [c.cartram()[1024 + (c.symbols['HOME'] & 255) + i] for i in range(len(want))]
         assert got == [tuple(kind_numbers(c, k)[n] for n in fields) for k in want], f'level {level}: {got}'
         assert homes == [r if k == WATCHMAN else 255 for k, (_, r) in zip(want, build_levels.spots(rows, build_levels.GUARDS))], f'level {level}: {homes}'
+
+# ---- embers are too hot to hold for long ----------------------------------------
+AWAY = ['......................=.....', '......................=.....', '......................=.....']          # Jack behind a wall, the guard to himself
+def test_an_ember_gets_too_hot_to_hold():
+    for kind in (STOKER, HOTHEAD):
+        s = Stage(AWAY[:2] + ['.*.*.*.*.*.*.*.*.*.*..=.....'], (26, 2), [(8, 2, kind)]); held = lambda: s.c.peek('guardHas') > 127; n = s.count(EMBER)
+        for go in range(3):
+            s.until('', held, 1500); assert s.count(EMBER) == n - 1; t = s.until('', lambda: not held(), 700); assert 7 * 64 <= t <= 9 * 64, f'held it for {t} frames'
+            x, y = s.guard(); assert x == int(x) and s.tile(int(x), 2) == EMBER and s.count(EMBER) == n, 'it should lie where he stands'
+            s.run('', 2); assert read_tables(s.c) == tables(map_now(s.c)), 'the picture lost track of an ember'
+            for f in range(3 * 64): s.run('', 1); assert not held(), f'took another one after {f} frames'
+
+def test_he_puts_it_down_on_free_floor_only():
+    s = Stage(['.' * 22 + '=.....', '-' * 22 + '=.....'], (26, 1), [(8, 1)]); s.carry(0, 1); s.run('', 400); assert s.heat(0) == 0 and s.c.peek('guardHas') > 127 and s.count(EMBER) == 0, 'not on a rope'
+    s = Stage(['.' * 22 + '=.....', '-' * 10 + '..' + '-' * 10 + '=.....', '#' * 22 + '=.....'], (26, 1), [(3, 1)]); s.carry(0, 0); s.until('', lambda: s.count(EMBER), 900); assert s.tile(10, 1) == EMBER or s.tile(11, 1) == EMBER
+    s = Stage(AWAY[:2] + ['*' * 22 + '=.....'], (26, 2), [(8, 2)]); s.carry(0, 0); s.run('', 300); assert s.count(EMBER) == 22 and s.c.peek('guardHas') > 127, 'not on another ember'
+
+def test_every_guard_has_his_own_clock_and_a_new_level_starts_cold():
+    s = Stage(['.' * 22 + '=.....', '=' * 22 + '=.....'] * 3 + AWAY, (26, 8), [(4, 0), (10, 2), (16, 4)])
+    for i, t in enumerate((2, 6, 4)): s.carry(i, t)
+    order = []
+    for f in range(8 * 64):
+        s.run('', 1); order += [i for i in range(3) if s.c.peek('guardHas', i) < 128 and i not in order]
+    assert order == [0, 2, 1], order
+    s.c.poke('jackDead', 2); s.until('', lambda: s.c.peek('hold')); assert [s.heat(i) for i in range(4)] == [0] * 4
+
+def test_a_trapped_guard_cannot_take_his_ember_back_at_once():
+    s = Stage(FLOOR, (10, 0), [(2, 0)]); s.run('L', 1); s.put(10, 0); s.carry(0); trap(s, 9); assert s.count(EMBER) == 1 and s.c.peek('guardHas') < 128 and s.heat(0) >= 3
