@@ -1,6 +1,4 @@
-; Screen code that can live in a switchable bank
-
-        barkernel DrawHud,HUD,10,0,0
+; Screen code that can live in a switchable bank. The status bar itself is drawn from bank 6
 
 ; Puts sprite 0 at Jack's position. Takes two scanlines.
         subroutine

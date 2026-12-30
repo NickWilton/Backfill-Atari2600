@@ -137,10 +137,58 @@ def test_a_full_height_ladder_never_makes_a_frame_run_long():
         assert far >= 11, f'never found the time to climb it: got {far} rows'
 
 def test_prowls_above_jack_when_there_is_no_way_down():
-    s = Stage(['.' * 28, '=' * 28, '.' * 28], (20, 2), [(3, 0)]); s.run('', 300); cols = []; still = 0
-    for _ in range(400): s.run('', 1); still += bool(cols) and s.guard()[0] == cols[-1]; cols.append(s.guard()[0])
-    assert 17.9 <= min(cols) and max(cols) <= 22.1, f'strayed from Jack: {min(cols)}-{max(cols)}'
+    s = Stage(['.' * 28, '=' * 28, '.' * 28], (20, 2), [(3, 0)]); s.run('', 300); cols, still = walked(s)
+    assert 16.9 <= min(cols) and max(cols) <= 23.1, f'strayed from Jack: {min(cols)}-{max(cols)}'
     assert max(cols) - min(cols) >= 3, f'hardly moved: {min(cols)}-{max(cols)}'
+    assert still <= 20, f'stood still for {still} frames'
+
+def walked(s, i=0, frames=400):
+    """Where guard i goes, and the longest time he stands still."""
+    cols = [s.guard(i)[0]]; still = longest = 0
+    for _ in range(frames): s.run('', 1); cols.append(s.guard(i)[0]); still = still + 1 if cols[-1] == cols[-2] else 0; longest = max(longest, still)
+    return cols, longest
+
+def test_paces_at_the_near_end_of_his_floor_when_jack_is_beyond_it():
+    for jack, low, high in ((25, 4, 11), (1, 4, 11)):
+        s = Stage(['...=' + '.' * 8 + '=' + '.' * 15, '=' * 28, '.' * 28], (jack, 2), [(8, 0)]); s.run('', 200); cols, still = walked(s)
+        assert low <= min(cols) and max(cols) <= high and max(cols) - min(cols) >= 3, f'Jack at {jack}: walked {min(cols)}-{max(cols)}'
+        assert (max(cols) >= high - 1) if jack > 12 else (min(cols) <= low + 1), f'Jack at {jack}: kept away from him, {min(cols)}-{max(cols)}'
+        assert still <= 20, f'Jack at {jack}: stood still for {still} frames'
+
+def test_no_guard_is_left_standing_with_somewhere_to_go():
+    """The second and the fourth guard once stood for seconds in busy levels: nobody ever looked at their plans."""
+    import replay
+    for level in (11, 18, 19, 20):
+        c = replay.begin(level); stood = [0] * 4; was = [None] * 4
+        for f, keys in enumerate([k for k, n in replay.read(replay.keys_path(level)) for _ in range(n)][:1300]):
+            c.poke('jackDead', 0); c.joy(keys); c.frame()
+            for i in range(c.peek('guards')):
+                x, row, plan = c.peek('guardX', i), c.peek('guardLo', i), c.peek('guardPlan', i); col = x // 4; to = plan & 31; step = col + (1 if to > col else -1)
+                free = c.peek('guardState', i) == c.symbols['G_READY'] and plan != 255 and to != col and tile(c, step, row) == EMPTY and tile(c, step, row + 1) in (STONE_, BED)
+                stood[i] = stood[i] + 1 if free and x == was[i] else 0; was[i] = x
+                assert stood[i] < 12, f'level {level} frame {f}: guard {i} at {col},{row} has been standing for {stood[i]} frames and wants to go to {to}'
+
+def test_an_ember_jack_takes_as_it_is_dropped_leaves_the_screen():
+    """He runs over a hole while the guard in it lets go of his ember, in every possible frame."""
+    taken = 0
+    for wait in range(20, 42):
+        s = Stage(FLOOR, (5, 0), [(20, 0)]); c = s.c; s.run('R', 1); s.put(5, 0); s.run('', 2); s.run('F', 14); assert s.tile(6, 1) == HOLE
+        s.put(2, 0); s.run('R', wait); s.put_guard(0, 6, 0); c.poke('guardHas', 0x80); c.poke('embers', 5); c.poke3('OLDEMB', 5); s.run('R', 40); taken += c.peek('embers') < 5
+        assert read_tables(c) == tables(map_now(c)), f'wait {wait}: the picture shows an ember that is not there'
+    assert taken > 3
+
+def test_the_list_of_picture_changes_never_overflows():
+    """Two guards pick up embers in the same frame, at every point of a dig."""
+    most = 0
+    for wait in range(14):
+        s = Stage(['.' * 28, '#' * 28, '..*' + '.' * 25, '#' * 28, '....*' + '.' * 23, '#' * 28], (20, 0), [(2, 2), (4, 4)]); c = s.c; s.run('R', 1); s.put(20, 0); s.run('', 2)
+        for i, at in enumerate(((2, 2), (4, 4))): s.put_guard(i, *at, 'G_TRAPPED', 0xFE)
+        for f in range(30):
+            if f == wait:
+                for i, at in enumerate(((2, 2), (4, 4))): s.put_guard(i, *at); c.poke3('STEPACC', 0x10, i)      # both willing to pick it up
+            s.run('F' if f < 3 else '', 1); most = max(most, c.peek('edits')); assert most <= 6, f'wait {wait} frame {f}: {most} changes, there is room for 6'
+        assert read_tables(c) == tables(map_now(c)), f'wait {wait}: the picture is wrong'
+    assert most >= 4
 
 def test_looks_around_while_he_cannot_move():
     s = Stage(['#####' + '.' * 23, '###H#' + '.' * 23, '###H' + '#' * 24] + TWO_FLOORS[2:], (13, 4), [(8, 4), (3, 1)])

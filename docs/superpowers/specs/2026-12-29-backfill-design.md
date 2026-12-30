@@ -98,6 +98,8 @@ The 2600 has two sprites per scanline. Jack always owns the first. All guards sh
 - **At most one guard occupies any map row.** A guard between two rows, on a ladder or falling, occupies both.
 - A guard reserves a row before entering it. Before stepping off a ledge, it reserves every row down to where it will land.
 - If a row is taken, the guard waits or picks another route. It never blocks Jack, who can go anywhere.
+- A guard who has to wait paces up and down, as near to Jack as he can get, and turns about once a second. Standing still looked like hesitation **(Nick, after 1.0)**. Pacing over six columns **(call)**.
+- Every guard's plan must be looked at every few frames, however busy the level is. In 1.0 the second and the fourth guard could stand for seconds with somewhere to go; `test_no_guard_is_left_standing_with_somewhere_to_go` watches for it.
 
 As a result guards spread out and cut Jack off instead of bunching up. This is the biggest difference from the genre's usual feel, so milestone 3 tests whether it is fun.
 
@@ -126,7 +128,7 @@ Only Stokers and Hotheads pick up embers: the memory the picture is drawn from h
 
 **Loot:** guards can pick up one ember each and drop it when trapped. Collecting every ember makes the exit ladder appear, and climbing off the top finishes the level.
 
-**False stone** looks solid but drops you through. It first appears in level 13. **(call)**
+**False stone** looks solid but drops you through. It is drawn without the bottom line of a brick, so that a careful player can spot it: when it looked exactly like brick, falling through seemed like a bug **(Nick, after 1.0)**. It first appears in level 14. **(call)**
 
 **Lives (call):** start with 3, gain one every 4 levels, 9 maximum. Losing one restarts the level. The title shows the last score and the best since power-on in turn.
 
@@ -136,7 +138,7 @@ Only Stokers and Hotheads pick up embers: the memory the picture is drawn from h
 
 ## Levels
 
-24 original levels, which fill the two ROM banks set aside. Each takes 157 bytes: 147 for the map (3 bits a tile) and 10 for starting positions. Several have solid ground to dig through and not just ledges. **(Nick, during step 9)**
+24 original levels. They are packed: the tile above and the tile to the left say most of the time what comes next, so a level is only a list of where that guess is wrong, and takes 55 bytes on average instead of 157. `tools/build_levels.py` explains the format. A level loads in 17 black frames, each with work cut to fit; the last one also sets up the game, and every one has at least 1,000 cycles to spare at any moment of the music. Several have solid ground to dig through and not just ledges. **(Nick, during step 9)**
 
 | Levels | Guards | What is new |
 |---|---|---|
@@ -162,13 +164,14 @@ An original chiptune theme plays all the time, on the title and in play. **(Nick
 | | KB |
 |---|---|
 | Display code, always present | 1.5 |
-| Levels (2 banks) | 4 |
+| Levels (1 bank, a quarter of it free) | 2 |
+| The ending, and room to grow (1 bank, 1.8 KB of it free) | 2 |
 | Game logic and guards (3 banks) | 6 |
 | Title, status bar, sprites (1 bank) | 2 |
 | Sound (1 bank) | 2 |
 | RAM window and switching addresses | 0.5 |
 
-Outside the picture there are about 5,090 cycles per frame. Current guess for the work: 3,300. To hold that, only two guards make a routing decision in any frame.
+Outside the picture there are about 5,850 cycles per frame. Measured in play, the fixed work takes about 3,000 on average, and the guards' thinking uses what is left. Tripling the time in an emulator made them no livelier than looking at every plan in turn did, so thinking time is not what limits them.
 
 ## If the timing doesn't fit
 

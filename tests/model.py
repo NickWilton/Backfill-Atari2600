@@ -7,7 +7,7 @@ import build_levels, build_art
 CREAM, CLAY = 0x2E, {5: 0x36, 6: 0x34, 8: 0x32, 9: 0x30}
 CAPS = [(0xAA, 0xA4)] * 6 + [(0x8A, 0x84)] * 4 + [(0x68, 0x62)] * 4
 STONE, RUNGS = {0, 2, 3, 5, 6, 8, 9}, {1, 4, 7, 10}
-LIT = {'.': set(), '#': STONE, '=': STONE | RUNGS, 'H': RUNGS, '-': {1}, '*': {5, 6, 7, 8, 9}, '~': STONE, '^': set()}
+LIT = {'.': set(), '#': STONE, '=': STONE | RUNGS, 'H': RUNGS, '-': {1}, '*': {5, 6, 7, 8, 9}, '~': STONE - {8, 9}, '^': set()}
 MAPX = 24
 
 def line_colour(row, l):

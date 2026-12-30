@@ -19,7 +19,6 @@ DIGS       = 32                 ; on the title: the frames Jack digs for, and wh
 CLOSES     = 176
 
 ; Which way Jack stands on the title -> Y: he digs, watches, and cheers when the bricks come back.
-; It fills a gap: what follows runs during play, and if that moves, every level needs a new recording
         subroutine
 JackPose
         ldy #ART_STAND
@@ -35,7 +34,6 @@ JackPose
         bcs .done
         ldy #JACK_DIG
         rts
-        ds JackPose+27-*,0
         include "glyphs.inc"
 
         subroutine

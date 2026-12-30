@@ -62,7 +62,7 @@
         ldy hudRow              ; 76
         bpl {1}Line               ; 79, cycle 3 of the next line
         samepage {1}Line
-        lda #0
+{1}End  lda #0
         sta GRP0
         sta GRP1
         sta GRP0

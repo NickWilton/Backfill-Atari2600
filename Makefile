@@ -13,7 +13,7 @@ TV := -format PAL60
 else
 SHOW := $(ROM)
 endif
-build/levels1.inc: tools/build_levels.py tools/routes.py $(wildcard levels/*.txt)
+build/levels.inc: tools/build_levels.py tools/routes.py $(wildcard levels/*.txt)
 	@mkdir -p build
 	python3 tools/build_levels.py
 build/art.inc: tools/build_art.py
@@ -24,7 +24,7 @@ build/pal/art.inc: tools/build_art.py
 build/sound.inc: tools/build_sound.py
 	@mkdir -p build
 	python3 tools/build_sound.py
-$(ROM): $(wildcard src/*.asm) build/levels1.inc build/art.inc build/sound.inc
+$(ROM): $(wildcard src/*.asm) build/levels.inc build/art.inc build/sound.inc
 	dasm src/backfill.asm -Isrc -Ibuild -f3 -o$@ -sbuild/backfill.sym -lbuild/backfill.lst
 $(PALROM): $(ROM) build/pal/art.inc
 	dasm src/backfill.asm -Ibuild/pal -Isrc -Ibuild -f3 -o$@ -sbuild/backfill-pal60.sym

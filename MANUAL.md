@@ -20,7 +20,7 @@ A level doesn't start until you move, so take your time to look at it. Jack wave
 
 ## The Stokers
 
-They never share a row: when one is in another's way he waits and looks around. There are four kinds, and the title shows them all, in this order from the top:
+They never share a row: when one is in another's way he paces up and down until the way is free. There are four kinds, and the title shows them all, in this order from the top:
 
 | | |
 |---|---|
@@ -36,7 +36,7 @@ Stokers and Hotheads pick up embers they walk over, one each, and drop them when
 - **Brick** can be dug. Every hole you dig fills back in.
 - **Bedrock**, the solid striped blocks, can't be dug.
 - **Ladders** and **ropes** hold you up. You can fall any distance without harm.
-- **Loose plates** look like brick but drop you straight through. They start at level 13.
+- **Loose plates** look like brick but drop you straight through. Look closely: they are a little thinner, with the bottom line missing. They start at level 14.
 
 ## The switches
 

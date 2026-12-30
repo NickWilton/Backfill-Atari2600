@@ -39,6 +39,15 @@ def shown(c):
         out += next(ch for ch, g in build_art.GLYPH.items() if g == look)
     return out
 
+def test_no_junk_on_the_screen_at_power_on():
+    """Memory holds anything then, and the status bar is on show once before it is first drawn."""
+    for _ in range(3):
+        c = Core(); m = c.lib.bf_cartram()
+        for i in range(2048): m[i] = 0xAA
+        for f in range(8):
+            c.frame(); junk = [y for y, row in enumerate(c.screen()[185:]) if f < 3 and any(row)]
+            assert not junk, f'frame {f}: something on lines {junk} below the picture'
+
 def test_starts_on_the_title_and_fire_or_reset_begins():
     for how in ('fire', 'reset'):
         c = boot(); frames(c, 300); assert on_title(c), 'should wait on the title'

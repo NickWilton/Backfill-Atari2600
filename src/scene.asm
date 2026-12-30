@@ -75,6 +75,7 @@ ScWait  dey
         echo "the scene's drawing code is too long:", *
         err
         endif
+        echo "bank 3 free before the tables:", $F600-*
         ds $F600-*,$EA          ; the tables must not cross a page
         include "scene.inc"
 SceneDone

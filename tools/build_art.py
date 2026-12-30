@@ -82,7 +82,6 @@ if __name__ == '__main__':
         # Order must match JackArt, GuardArt, JackCol, GuardCol, EmberCol in defs.asm
         byte(f, 'ArtRom', [b for s in JACK.values() for b in rows(s)]
              + [b for m in (False, True) for s in GUARD.values() for b in rows(s, m)] + tv(JACK_COL + GUARD_COL + EMBER_COL))
-    with open(os.path.join(OUT, 'kinds.inc'), 'w') as f: byte(f, 'KindCols', tv([v for pair in TINTS[1:] for t in pair if t for v in t]))   # HotCol, HotEmber, WatchCol, HeavyCol
     with open(os.path.join(OUT, 'art.inc'), 'a') as f:
         for i, n in enumerate(JACK): f.write(f'JACK_{n.upper()} = {i * 11}\n')
     with open(os.path.join(OUT, 'tables.inc'), 'w') as f:
@@ -96,7 +95,8 @@ if __name__ == '__main__':
     with open(os.path.join(OUT, 'front.inc'), 'w') as f:            # bank 6; the logo must start a page
         for c in range(6):
             strip = [''.join(LOGO[ch].split()[r] + '.' for ch in 'BACKFILL')[c * 8:c * 8 + 8] for r in range(10)]
-            byte(f, 'Logo' if c == 0 else f'Logo{c}', [int(strip[l // 3].replace('#', '1').replace('.', '0'), 2) for l in range(29, -1, -1)])
+            byte(f, 'Logo' if c == 0 else f'Logo{c}', [int(r.replace('#', '1').replace('.', '0'), 2) for r in strip[::-1]])
+        byte(f, 'LogoRow', [255] + [r for r in range(10) for _ in range(3)])          # which row a line shows, counted from the bottom
         byte(f, 'LogoCol', tv([LOGO_COL[l // 3] for l in range(29, -1, -1)]))
         # Lines 0-10 of a row; line 11 is always blank. Tiles light the same patterns there as in the game (TileLines in levels.asm)
         pattern = [0, 1, 2, 2, 3, 4, 4, 5, 6, 6, 3]; lit = {'.': 0, '#': 0x55, '=': 0x7F, 'H': 0x2A, '*': 0x70}

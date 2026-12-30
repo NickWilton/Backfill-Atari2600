@@ -47,14 +47,8 @@ GuardThink
         sta pgHere
         lda TMapBase+1,y
         sta ptr2
-        lda TMapPage+1,y
+        lda TMapPage+1,y        ; (the bottom row is always bedrock, so nobody is ever on it)
         sta pgBelow
-        cpy #ROWS-1
-        bne .column
-        lda #<Bedrock           ; under the bottom row
-        sta ptr2
-        lda #>Bedrock
-        sta ptr2+1
 
 .column lda INTIM
         cmp #COLUMNTIME
@@ -217,29 +211,7 @@ GuardThink
         ldy tAlt
         cpy #$FF
         bne .set
-.prowl  txa                     ; nowhere to go: pace up and down near Jack's column, changing
-        lsr                     ; direction about once a second
-        lda frame
-        bcc .even
-        eor #$40
-.even   and #$40
-        beq .left
-        lda #4
-.left   clc
-        adc jackCol
-        sec
-        sbc #2
-        bcc .leftEnd            ; keep to the part of the row he can reach
-        cmp tEnd
-        bcs .notLeft
-.leftEnd
-        lda tEnd
-.notLeft
-        cmp tCol
-        bcc .set
-        ldy tCol
-        dey
-        tya
+.prowl  jsr Pace
 .set    sta guardPlan,x
 .drop   lda #$FF
         sta tRow
@@ -258,7 +230,6 @@ GuardThink
         sta RUNSP-WP,x
         pla
         bpl .set
-        ds 4                    ; not used. If what follows moves, every level needs a new recording
 .patrol lda GRUN
         sta RUNSP-WP,x
         lda guardX,x
@@ -291,7 +262,7 @@ Hotter  clc
 GuardSetUp
         lda PAGE+3
         ldx #KINDSIZE-1
-.tint   lda KindCols,x
+.tint   lda SceneTint,x
         sta HotCol-WP,x
         dex
         bpl .tint
@@ -490,9 +461,52 @@ Option  stx gDir
         sta tAltPlan
         rts
 
+; Nowhere to go: he paces up and down below or above Jack, or at the end of his row that is nearest to him, and changes
+; direction about once a second. Returns the column in A.
+PACE    = 6                     ; columns: more than he walks in that time, so that he hardly ever stands still
+        subroutine
+Pace    ldy tCol
+        dey
+        sty gCost               ; the last column he can reach
+        tya
+        sec
+        sbc #PACE
+        bcs .room
+        lda #0
+.room   sta gDir                ; the left end of his walk: no further right than this,
+        lda jackCol             ; Jack in the middle if possible,
+        sec
+        sbc #PACE/2
+        bcs .inside
+        lda #0
+.inside cmp gDir
+        bcc .notRight
+        lda gDir
+.notRight
+        cmp tEnd                ; and only where he can go
+        bcs .notLeft
+        lda tEnd
+.notLeft
+        sta gDir
+        txa                     ; every other guard the other way round
+        lsr
+        lda frame
+        bcc .even
+        eor #$40
+.even   and #$40
+        beq .toLeft
+        lda gDir
+        clc
+        adc #PACE
+        cmp gCost
+        bcc .rts
+        lda gCost
+        rts
+.toLeft lda gDir
+.rts    rts
+
 ; May he plan in this state? No while he is in a hole or destroyed.
 ThinkRow .byte 1,1,0,0,0,1,1,1,1,1,0,0
 ; Tiles:       empty stone bedrock ladder rope ember false exit hole plugged
 TWalk   .byte    1,  0,    0,      1,    1,   1,    1,    1,   0,   0   ; can step into
 GFloor  .byte    0,  1,    1,      2,    0,   0,    0,    0,   1,   1   ; 1 walks over it, 2 ladder top
-Bedrock ds COLS,T_BED

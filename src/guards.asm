@@ -130,10 +130,11 @@ GuardDecide
         ldy guardPlan,x         ; standing still: leave the time to whoever is thinking. Without
         iny                     ; a plan (NOPLAN + 1 = 0) there is nothing to decide, and with one
         beq .skip               ; every other frame is soon enough to see if the way is free
-        txa
+        txa                     ; (bit 1 of the frame: above the picture this runs in even frames only)
+        asl
         eor frame
-        lsr
-        bcs .skip
+        and #2
+        bne .skip
         lda #G_READY
 .now    jsr Decide
 .skip   dec turn
@@ -382,7 +383,7 @@ Decide  stx who
         and #$10
         beq .ready
         lda edits
-        cmp #MAXEDITS-2
+        cmp #MAXEDITS-3
         bcs .ready
         lda guardHas,x
         ora #$80
@@ -558,8 +559,8 @@ Trapped lda guardHas,x
         cmp #T_EMPTY
         bne .noEmber
         lda edits
-        cmp #MAXEDITS-2
-        bcs .rts                ; no room to draw it: try again next frame
+        cmp #MAXEDITS-3
+        bcs .rts                ; not now: try again next frame
         ldx who
         lda guardHas,x
         and #$7F
@@ -590,7 +591,6 @@ Trapped lda guardHas,x
 .rts    rts
 
 ; A destroyed guard looks for a way back in along the top row, in the half that Jack isn't in.
-; Mind the length: if what follows moves, every level needs a new recording
         subroutine
 Return  lda spare               ; only above the picture: below it the rows are already planned
         cmp #SPARETOP
@@ -716,7 +716,7 @@ JackChecks
         cmp #COLLECTTIME
         bcc .rts
         lda edits
-        cmp #MAXEDITS-2
+        cmp #MAXEDITS-3
         bcs .rts
         ldx jackCol
         stx gCol
@@ -754,6 +754,9 @@ JackChecks
 .rts    rts
 
 ; Put tile A at gCol, gRow and queue the background change
+; An ember is three changes, and so is each rung of the exit ladder. Whoever comes here first makes sure that no other three are
+; waiting (edits < MAXEDITS-3): ApplyEdits works from the last one back, so an ember dropped and taken in the same frame
+; would stay on the screen. It also leaves room for the steps of a dig, which don't look
         subroutine
 EmberTile
         ldx #4

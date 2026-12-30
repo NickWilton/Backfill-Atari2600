@@ -1,8 +1,13 @@
-"""Packs levels/01.txt to 24.txt into build/levels1.inc and build/levels2.inc, twelve each.
+"""Packs levels/01.txt to 24.txt into build/levels.inc.
 
-Each level is 157 bytes: the map at 3 bits a tile, then Jack's column and row, then four guards:
-column * 4 + kind, and row ($FF for none). In the drawings J is Jack and these are the guards, all on empty tiles:
-G Stoker, R Hothead (red), W Watchman, B Heavy (big)."""
+In the drawings J is Jack and these are the guards, all on empty tiles:
+G Stoker, R Hothead (red), W Watchman, B Heavy (big).
+
+The tile above and the tile to the left say most of the time what comes next, so there is one table, shared by all levels,
+with the best guess for each such pair. A level is a string of bits (src/unpack.asm reads it):
+    a run: how many guesses in a row are right, 0 to 127; then the right tile, 3 bits, where the guess is wrong; and so on
+    Jack's column and row, 5 bits each
+    for each guard column * 4 + kind, 7 bits, and row, 5 bits; 127 after the last one if there are fewer than four"""
 import os, sys
 from routes import problems, GUARDS
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -26,20 +31,58 @@ def spots(rows, who):
 def tiles(rows):
     return [''.join('.' if ch in 'J' + GUARDS else ch for ch in r) for r in rows]
 
-def pack(rows):
-    bits = ''.join(format(TILES.index(c), '03b') for r in tiles(rows) for c in r)
-    where = [n for p in spots(rows, 'J') for n in p] + [n for c, r in spots(rows, GUARDS) for n in (c * 4 + GUARDS.index(rows[r][c]), r)]
-    return [int(bits[i:i + 8].ljust(8, '0'), 2) for i in range(0, len(bits), 8)] + (where + [255] * 10)[:10]
+def run_bits(n):
+    """n + 2 in binary without its leading 1. In front of every digit a 1, but a 0 in front of the last."""
+    digits = bin(n + 2)[3:]; return ''.join('1' + d for d in digits[:-1]) + '0' + digits[-1]
+
+RUNS = [run_bits(n) for n in range(128)]
+LAST = [min(RUNS[n:], key=len) for n in range(128)]               # the last run may claim more than there is
+
+def cells(rows):
+    """(the tile above * 8 + the one to the left, the tile) for the whole map"""
+    g = [[TILES.index(ch) for ch in r] for r in tiles(rows)]
+    return [((g[r - 1][c] if r else 0) * 8 + (g[r][c - 1] if c else 0), g[r][c]) for r in range(ROWS) for c in range(COLS)]
+
+def pack_map(cells, guess):
+    out = []; run = 0
+    for pair, tile in cells:
+        if guess[pair] == tile and run < 127: run += 1
+        else: out.append(RUNS[run] + format(tile, '03b')); run = 0
+    return ''.join(out) + LAST[run]
+
+def pack_people(rows):
+    guards = spots(rows, GUARDS); (c, r), = spots(rows, 'J')
+    return format(c, '05b') + format(r, '05b') + ''.join(format(c * 4 + GUARDS.index(rows[r][c]), '07b') + format(r, '05b') for c, r in guards) + '1' * 7 * (len(guards) < 4)
+
+def pack(levels):
+    """The guesses that make all levels together the shortest, and each level's bytes"""
+    maps = [cells(rows) for rows in levels]; people = [pack_people(rows) for rows in levels]
+    seen = {}
+    for pair, tile in (cell for m in maps for cell in m): seen.setdefault(pair, []).append(tile)
+    guess = [max(range(8), key=seen.get(pair, [0]).count) for pair in range(64)]
+    def size(guess): bits = [len(pack_map(m, guess)) for m in maps]; return sum((b + len(p) + 7) // 8 for b, p in zip(bits, people)), sum(bits)
+    best = size(guess); better = True
+    while better:                                                   # the commonest tile is not always the cheapest guess
+        better = False
+        for pair in seen:
+            for tile in set(seen[pair]) - {guess[pair]}:
+                other = guess[:pair] + [tile] + guess[pair + 1:]; now = size(other)
+                if now < best: best, guess, better = now, other, True
+    strings = [pack_map(m, guess) + p for m, p in zip(maps, people)]
+    return guess, [[int(s[i:i + 8].ljust(8, '0'), 2) for i in range(0, len(s), 8)] for s in strings]
 
 def path(number): return os.path.join(ROOT, f'levels/{number:02d}.txt')
 
 if __name__ == '__main__':
-    for part in (0, 1):
-        with open(os.path.join(ROOT, f'build/levels{part + 1}.inc'), 'w') as f:
-            for number in range(part * 12 + 1, part * 12 + 13):
-                rows = read(path(number)); wrong = problems(rows)
-                if wrong: raise SystemExit(f'level {number}: ' + '; '.join(wrong))
-                data = pack(rows)
-                f.write(f'Level{number}\n')
-                for i in range(0, len(data), 16):
-                    f.write('        .byte ' + ','.join(f'${b:02X}' for b in data[i:i + 16]) + '\n')
+    levels = [read(path(number)) for number in range(1, 25)]
+    for number, rows in enumerate(levels, 1):
+        wrong = problems(rows)
+        if wrong: raise SystemExit(f'level {number}: ' + '; '.join(wrong))
+    guess, packed = pack(levels)
+    with open(os.path.join(ROOT, 'build/levels.inc'), 'w') as f:
+        def table(name, data):
+            f.write(name + '\n')
+            for i in range(0, len(data), 16): f.write('        .byte ' + ','.join(f'${b:02X}' for b in data[i:i + 16]) + '\n')
+        for number, data in enumerate(packed, 1): table(f'Level{number}', data)
+        for name, half in (('LevLo', '<'), ('LevHi', '>')): f.write(name + '\n' + ''.join(f'        .byte {half}Level{number}\n' for number in range(1, 25)))
+        table('Guess', guess)

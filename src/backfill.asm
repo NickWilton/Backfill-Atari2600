@@ -36,9 +36,9 @@ FARCALLS = $F7E0
         lda BANK+2
         rts
         endm
-        mac farfetch            ; bank 0 -> 4 or 5: A = the level byte at ptr. X must be 0, Y the bank - 4
-        lda BANK+4,y
-        lda (ptr,x)
+        mac farlevel            ; bank 0 -> 4
+        ldx BANK+4
+        jsr Unpack
         ldx BANK+0
         rts
         endm
@@ -60,21 +60,27 @@ FarStage   = FarScene-10
 FarPlan    = FARCALLS
 FarSound   = FARCALLS+10
 FarTick    = FARCALLS+20
-FarFetch   = $F7F6              ; its RTS must not be at $F7FF: the 6502 also reads the byte after it, and
-                                ; reading $F800 changes the cartridge RAM
+FarLevel   = $F7D5              ; bank 0 -> 4, see unpack.asm. No RTS may be at $F7FF: the 6502 also reads the byte after
+                                ; it, and reading $F800 changes the cartridge RAM
 
-; ==== Bank 0: levels and the code that unpacks them =========================
+; ==== Bank 0: the level loader and the sound ================================
         org 0
         rorg $F000
         include "levels.asm"
         include "sound.asm"
         include "sound.inc"
-        echo "bank 0 free:", FARCALLS-*
+        echo "bank 0 free:", LevelTile-*
+        ds FarLevel-8-*,$EA
+LevelTile  lda #0               ; the next tile -> A
+        .byte $2C               ; skips the next lda
+LevelSeven lda #$02             ; the next seven bits
+        .byte $2C
+LevelFive  lda #$08             ; the next five bits
+LevelCall                       ; A = $80: start a level
+        farlevel
         ds FARCALLS-*,$EA
         farbetween
         farsound
-        ds FarFetch-*,$EA
-        farfetch
         ds $F800-*,$EA
         rend
 
@@ -124,7 +130,6 @@ MoveUp  dec jackY
         org $1800
         rorg $F000
         include "think.asm"
-        include "kinds.inc"
         mapreading T
         rowscans T,tRow,tCol,gCol,tCol
         include "scene.asm"
@@ -135,32 +140,34 @@ MoveUp  dec jackY
         ds $F800-*,$EA
         rend
 
-; ==== Banks 4 and 5: twelve levels each =====================================
+; ==== Bank 4: the levels ====================================================
         org $2000
         rorg $F000
-        include "levels1.inc"
-        ds FarFetch-*,$EA
-        farfetch
+        include "levels.inc"
+        include "unpack.asm"
+        echo "bank 4 free:", FarLevel-*
+        ds FarLevel-*,$EA
+        farlevel
         ds $F800-*,$EA
         rend
+
+; ==== Bank 5: the ending, and room to grow ==================================
         org $2800
         rorg $F000
-        include "levels2.inc"
         include "ending.asm"
         echo "bank 5 free:", FarStage-*
         ds FarStage-*,$EA
         farstage
         include "ending.inc"
-        ds FarFetch-*,$EA
-        farfetch
         ds $F800-*,$EA
         rend
 
 ; ==== Bank 6: title, score, sound ===========================================
         org $3000
         rorg $F000
-        barkernel DrawLogo,Logo,30,1,LogoCol
+        include "logo.asm"
         barkernel DrawBar,HUD,10,0,0
+        echo "bank 6 free before the logo:", $F100-*
         ds $F100-*,$EA          ; the logo must start a page
         include "front.inc"
         include "front.asm"
@@ -220,8 +227,8 @@ waitTop lda INTIM
 .late
         sta WSYNC
         jsr DrawMap
-        lda BANK+1
-        jsr DrawHud
+        lda BANK+6
+        jsr DrawBar
         lda #2
         sta VBLANK
         lda #BOTTIME

@@ -8,7 +8,7 @@ TileLines
         .byte $2A               ; ladder
         .byte $02               ; rope
         .byte $70               ; ember
-        .byte $55               ; false stone looks like stone
+        .byte $15               ; false stone: stone without its bottom line, for those who look closely
         .byte $00               ; exit ladder, hidden
 ; Each column's register (0 PF1 left, 1 PF2 left, 2 PF2 right, 3 PF1 right) and bit
 ColReg  .byte 0,0,0,0,0,0, 1,1,1,1,1,1,1,1, 2,2,2,2,2,2,2,2, 3,3,3,3,3,3
@@ -20,26 +20,14 @@ ColBit  .byte $20,$10,$08,$04,$02,$01
 lRow    = tmp
 lCol    = tmp+1
 lByte   = tmp+2
-lBits   = tmp+3
+lRun    = tmp+3                 ; how many more guesses are right (see unpack.asm)
 lMask   = tmp+4
 lSlot   = tmp+5
 lCell   = tmp+6                 ; index into the tile map page
-lBank   = tmp+7                 ; which of the two level banks
+lBits   = tmp+7                 ; packed bits that haven't been used yet
 lSave   = hudTmp
 
 FirstText .byte 10,0,1,12,0,0,0,0,0,12,11,3    ; L01 00000 X3
-LevelLo
-.n      set 0
-        repeat 12
-        .byte <($F000+.n*157)
-.n      set .n+1
-        repend
-LevelHi
-.n      set 0
-        repeat 12
-        .byte >($F000+.n*157)
-.n      set .n+1
-        repend
 
 ; Copies the sprite shapes into cartridge RAM, once at power-on
         subroutine
@@ -86,34 +74,26 @@ PowerOn lda #0
         dex
         bpl .text
         lda PAGE+0
-        lda #0
-        ldx #4
-.best   sta BEST-WP,x
+        lda #0                  ; the best score, and the status bar, which is on show once before it is first drawn
+        tax
+.page0  sta PFTAB6-WP,x
         dex
-        bpl .best
+        bne .page0
         rts
 
         subroutine
 LoadLevel
         jsr FarBetween          ; the title, tunes and so on; then LEVEL is the one to load
         lda PAGE+3
-        ldy #0
-        lda LEVEL
-        cmp #12
-        bcc .bank
-        sbc #12
-        iny
-.bank   sty lBank
-        tax
-        lda LevelLo,x
-        sta ptr
-        lda LevelHi,x
-        sta ptr+1
         lda #0
         sta lRow
-        sta lBits
         sta lCell
-        sta embers
+        beq .set
+StartLevel
+        jsr ClearShapes
+        lda #$80                ; start a level
+        jmp LevelCall
+.set    sta embers
         sta jackDead
         sta jackDir
         sta jackFlip
@@ -130,7 +110,7 @@ LoadLevel
         dex
         bpl .blank
         jsr BlackFrame
-        jsr ClearShapes
+        jsr StartLevel
 .row    jsr BlackFrame
         lda PAGE+0
         lda #0
@@ -141,9 +121,9 @@ LoadLevel
         bpl .wipe
         inx
         stx lCol
-.tile   jsr NextTile            ; A = tile
+.tile   jsr LevelTile           ; A = tile
         ldx lRow
-        ldy RowPage,x
+        ldy LMapPage,x
         ldx PAGE,y
         ldx lCell
         sta TILEMAP-WP,x
@@ -191,35 +171,27 @@ LoadLevel
         stx lCell
 .same   cmp #ROWS
         bne .row
-        jsr BlackFrame
-        lda #0
-        sta lRow
-        lda #7
-        jsr MarkLadders
-        jsr BlackFrame
-        lda #ROWS
-        jsr MarkLadders
-        jsr NextByte            ; after the map: Jack's tile, then up to four guards
+        jsr LevelFive           ; after the map: Jack's column and row, then up to four guards
         asl
         asl
         sta jackX
-        jsr NextByte
+        jsr LevelFive
         tax
-        lda LineOf,x
+        lda LRowTop,x
         sta jackY
         ldx #0
 .guard  stx lSave
-        jsr NextByte
+        jsr LevelSeven          ; column * 4 + kind, which GuardSetUp takes out
         ldx lSave
-        cmp #$FF
+        cmp #$7F
         beq .last
-        sta guardX,x            ; column * 4 + kind, which GuardSetUp takes out
-        jsr NextByte
+        sta guardX,x
+        jsr LevelFive
         ldx lSave
         sta guardLo,x
         sta guardHi,x
         tay
-        lda LineOf,y
+        lda LRowTop,y
         sta guardY,x
         lda #0
         sta guardState,x        ; G_ARRIVED
@@ -231,6 +203,14 @@ LoadLevel
         cpx #MAXGUARDS
         bne .guard
 .last   stx guards
+        jsr BlackFrame
+        lda #0
+        sta lRow
+        lda #7
+        jsr MarkLadders
+        jsr BlackFrame
+        lda #ROWS-1             ; the bottom row is bedrock. Setting up the game has to fit into this frame too
+        jsr MarkLadders
         lda #WAITMOVE           ; everybody waits for Jack's first move
         sta hold
         rts
@@ -259,9 +239,6 @@ BlackFrame
         lda PAGE+3
         jmp SoundTick
 .rts    rts
-LineOf  .byte 0,12,24,36,48,60,72,84,96,108,120,132,144,156
-
-RowPage .byte 1,1,1,1,1,1,1,2,2,2,2,2,2,2
 
 ; Marks the ladder tiles, in rows lRow up to A-1, where a guard can step off to one side: the space
 ; there is open, and there is something in it or under it to hold him. Two halves, a frame each.
@@ -336,36 +313,5 @@ LPut    pha
         rts
 
         mapreading L
-
-; Next 3 bits of the level -> A
-        subroutine
-NextTile
-        lda #0
-        ldx #3
-.bit    dec lBits
-        bpl .have
-        pha
-        stx lSave
-        jsr NextByte
-        sta lByte
-        ldx lSave
-        lda #7
-        sta lBits
-        pla
-.have   asl lByte
-        rol
-        dex
-        bne .bit
-        rts
-
-; The next byte of the level -> A
-NextByte
-        ldy lBank
-        ldx #0
-        jsr FarFetch
-        inc ptr
-        bne .same
-        inc ptr+1
-.same   rts
 
         include "art.inc"

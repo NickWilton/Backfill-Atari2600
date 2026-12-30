@@ -60,6 +60,27 @@ def with_guards(rows, n):
     for i in range(n): r[(1, 3, 4, 12)[i]] = r[(1, 3, 4, 12)[i]][:20] + 'G' + r[(1, 3, 4, 12)[i]][21:]
     return r
 
+def test_every_level_unpacks_exactly_as_drawn():
+    for level in LEVELS[PART::PARTS_]:
+        rows = build_levels.read(build_levels.path(level)); plain = build_levels.tiles(rows); c = replay.begin(level)
+        assert map_now(c) == plain, f'level {level}: the map is different'
+        assert read_tables(c) == tables(plain), f'level {level}: the picture is different'
+        (col, row), = build_levels.spots(rows, 'J'); assert (c.peek('jackX'), c.peek('jackY')) == (col * 4, row * 12), f'level {level}: Jack is somewhere else'
+        assert [(c.peek('guardX', i) // 4, c.peek('guardY', i) // 12) for i in range(c.peek('guards'))] == build_levels.spots(rows, build_levels.GUARDS), f'level {level}: the guards are somewhere else'
+        assert c.peek('embers') == ''.join(plain).count('*'), f'level {level}: {c.peek("embers")} embers'
+
+def test_loading_a_level_never_runs_late():
+    """The work of each black frame is cut to fit. The music adds up to 1,100 cycles to it, so this looks at several moments of it."""
+    for level in LEVELS[PART::PARTS_]:
+        for wait in (17, 108, 199):
+            c = Core(); c.frame(wait); c.poke3('START', level - 1); c.switches(reset=True); c.frame(2); c.switches(); c.lib.bf_watch(c.symbols['BlackFrame'], c.symbols['bottom'])
+            for f in range(40):
+                lines = c.frame(); done = max(c.lib.bf_arrived(0), c.lib.bf_arrived(1)); where = f'level {level}, black frame {f}'
+                assert lines == 262, f'{where}: {lines} scanlines'
+                assert done <= LATEST[1] - 1000, f'{where}: too close to the limit: done at {done}'
+                if c.peek('hold') & 2: break
+            assert c.peek('embers') and f > 10, f'{where}: the level is not there'
+
 def test_every_level_is_sound():
     from routes import problems
     for level in LEVELS: assert problems(build_levels.read(build_levels.path(level))) == [], level
