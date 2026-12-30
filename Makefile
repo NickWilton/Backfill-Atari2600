@@ -1,10 +1,10 @@
-# make        builds build/backfill.a26 (16 KB, E7 cartridge) for NTSC consoles, and build/backfill-pal60.a26 for PAL ones
+# make        builds build/backfill.bin (16 KB, E7 cartridge) for NTSC consoles, and build/backfill-pal60.bin for PAL ones
 # make test   runs every automated test in Stella's core
 # make play   opens the game in Stella; make play LEVEL=6 has the title offer that level first; make play PAL=1 shows the PAL version,
 #             make play ENDING=1 what happens after level 24
 # make solve  finds and records new solutions for every level (minutes); needed after changes to the game's rules or timing
-ROM := build/backfill.a26
-PALROM := build/backfill-pal60.a26
+ROM := build/backfill.bin
+PALROM := build/backfill-pal60.bin
 all: $(ROM) $(PALROM)
 ifdef PAL
 SHOW := $(PALROM)
@@ -34,8 +34,8 @@ test: $(ROM) $(PALROM) build/harness/libbf.dylib
 	python3 tests/run.py
 play: $(SHOW)
 ifneq ($(LEVEL)$(ENDING),)
-	@dasm src/backfill.asm $(COLOURS) -Isrc -Ibuild -f3 $(if $(ENDING),-DENDING=1,-DFIRSTLEVEL=$(LEVEL)) -obuild/from-level.a26 > /dev/null
-	tools/vendor/stella-7.0/stella -bs E7 $(TV) build/from-level.a26
+	@dasm src/backfill.asm $(COLOURS) -Isrc -Ibuild -f3 $(if $(ENDING),-DENDING=1,-DFIRSTLEVEL=$(LEVEL)) -obuild/from-level.bin > /dev/null
+	tools/vendor/stella-7.0/stella -bs E7 $(TV) build/from-level.bin
 else
 	tools/vendor/stella-7.0/stella -bs E7 $(TV) $(SHOW)
 endif

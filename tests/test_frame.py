@@ -5,7 +5,7 @@ from screen import *
 def test_cartridge_is_plain_e7():
     c = Core()
     assert c.cart == 'CartridgeE7', c.cart
-    assert os.path.getsize(os.path.join(ROOT, 'build/backfill.a26')) == 16384
+    assert os.path.getsize(os.path.join(ROOT, 'build/backfill.bin')) == 16384
 
 def test_every_frame_is_262_scanlines():
     c = start(); rnd = random.Random(1)

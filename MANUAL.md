@@ -60,7 +60,7 @@ There are two versions of the same game. They differ only in their colour number
 
 | | |
 |---|---|
-| `backfill.a26` | NTSC consoles (North America, Japan) |
-| `backfill-pal60.a26` | PAL consoles (Europe, Australia). The picture is 60 Hz, so the game runs at full speed; the television has to accept that, and most do. |
+| `backfill.bin` | NTSC consoles (North America, Japan) |
+| `backfill-pal60.bin` | PAL consoles (Europe, Australia). The picture is 60 Hz, so the game runs at full speed; the television has to accept that, and most do. |
 
 To play on a real console with an SD card cartridge, copy the right file to the card and give its name the ending `.e7`.

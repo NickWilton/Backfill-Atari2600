@@ -19,7 +19,7 @@ class Core:
         for f in ('bf_ram', 'bf_cartram', 'bf_screen'):
             getattr(L, f).restype = C.POINTER(C.c_uint8)
         L.bf_cart.restype = C.c_char_p
-        rom = rom or os.environ.get('BF_ROM') or os.path.join(ROOT, 'build/backfill.a26')
+        rom = rom or os.environ.get('BF_ROM') or os.path.join(ROOT, 'build/backfill.bin')
         if not L.bf_load(rom.encode()):
             raise RuntimeError('Stella could not start ' + rom)
         self.symbols = self._symbols(os.path.splitext(rom)[0] + '.sym')

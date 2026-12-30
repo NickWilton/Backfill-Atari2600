@@ -2,7 +2,7 @@
 from screen import *
 import build_art, replay
 
-NTSC, PAL = (os.path.join(ROOT, 'build', n) for n in ('backfill.a26', 'backfill-pal60.a26'))
+NTSC, PAL = (os.path.join(ROOT, 'build', n) for n in ('backfill.bin', 'backfill-pal60.bin'))
 
 def test_only_colours_differ():
     a, b = open(NTSC, 'rb').read(), open(PAL, 'rb').read(); assert len(a) == len(b) == 16384
