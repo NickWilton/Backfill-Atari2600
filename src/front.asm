@@ -354,6 +354,7 @@ ShowLevel
         bne .tens
 .ones   sta TEXT+2-WP
         stx TEXT+1-WP
+WholeBar
         ldx #6
         stx DIRTY-WP
 .column jsr BarColumn
@@ -377,8 +378,12 @@ Between lda PAGE+3
         beq .finished
         cpx #RESTART
         beq .again
+        lda SWCHB               ; Reset on the screen after the last life: the same first level again, as during the game
+        lsr
+        bcc .again
 .title  jmp Title               ; power-on, or Select
-.again  jmp NewGame
+.again  jsr FarBest
+        jmp NewGame
 
 .died   ldx TEXT+11
         dex
@@ -386,7 +391,7 @@ Between lda PAGE+3
         bne PlayLevel
         ldy #SND_OVER           ; the last one. First the screen that says how far he got (text.asm), then the title
         jsr Play
-        jsr KeepBest
+        jsr FarBest
         lda #QUIT
         sta jackDead
         sta LIGHT-WP
@@ -403,9 +408,6 @@ Between lda PAGE+3
         inx
         cpx #LEVELS
         bcc .level
-        ldx LOOPS
-        inx
-        stx LOOPS-WP
         lda #0
         jsr SetPlace
 .ending lda #2                  ; see ending.asm
@@ -422,6 +424,9 @@ Between lda PAGE+3
         sta fireOld
         lda #LIGHTUP
         sta LIGHT-WP
+        ldx LOOPS               ; only now: whoever gives up in the ending got to level 24
+        inx
+        stx LOOPS-WP
         ldx #0
 .level  stx LEVEL-WP
         txa
@@ -502,20 +507,44 @@ Interlude
         rts
 
         subroutine
-Title   jsr KeepBest
+Title   jsr FarBest
+        jsr Keep                ; the last game, to show it in turn with the best
+        ifconst FIRSTLEVEL
+        lda #FIRSTLEVEL-1
+        else
+        lda #0                  ; unless Select says otherwise, the next one starts on level 1
+        endif
+        sta START-WP
         lda #0                  ; the title and the ending are in the boilerworks
         jsr SetPlace
-        lda #14                 ; I
-        sta LOOPS-WP
         lda #$80                ; the first frame of the title: everybody starts at the left
         sta TITLE-WP
         jsr Show
-.level  ldx START
-        jsr ShowLevel
-.wait   lda frame
+        jmp .last
+.wait   lda frame               ; about two seconds each
+        sec
+        sbc TURNED
         and #127
         bne .show
-        jsr Swap                ; the last score, then the best, about two seconds each
+        lda TEXT+10
+        cmp #12                 ; a space: Select has been pressed, and only its level is on show
+        beq .show
+        bcs .last               ; H
+        ldy #BEST-LAST+7
+        ldx #7
+        jsr PutX
+        ldx #13                 ; HI
+        stx TEXT+10-WP
+        inx
+        stx TEXT+11-WP
+        jsr WholeBar            ; at once, so that nobody sees half of each
+        beq .show
+.last   ldy #10
+        ldx #10
+        jsr PutX
+        jsr WholeBar
+        lda frame
+        sta TURNED-WP
 .show   lda #1
         jsr Show
         lda INPT4               ; Fire pressed just now?
@@ -532,8 +561,7 @@ Title   jsr KeepBest
         bne .select
         lda tmp
         beq .wait
-NewGame jsr KeepBest
-        lda #0
+NewGame lda #0
         sta TITLE-WP
         sta LOOPS-WP
         ldx #4
@@ -556,55 +584,25 @@ NewGame jsr KeepBest
         bcc .set
         lda #0
 .set    sta START-WP
-        jmp .level
+        ldx #8
+        lda #12
+.blank  sta TEXT+3-WP,x
+        dex
+        bpl .blank
+        ldx START
+        jsr ShowLevel
+        beq .show
 
-; Is the score on show better than BEST? Either of them may be the last score, see Swap
+; Shows X+1 characters, the last of them from LAST+Y, after the L of the status bar
         subroutine
-KeepBest
-        ldx #0
-.digit  jsr Digits
-        cmp tmp
-        bcc .rts
-        bne .copy
-        inx
-        cpx #5
-        bne .digit
-.copy   ldx #4
-.next   jsr Digits
-        ldy PAGE+0
-        sta BEST-WP,x
+PutX
+.char   bit PAGE+0
+        lda LAST,y
+        bit PAGE+3
+        sta TEXT+1-WP,x
+        dey
         dex
-        bpl .next
-        jmp KeepLevel
-.rts    rts
-
-; Exchanges the score on show and BEST, and the lives left and "HI"
-Swap    ldx #4
-.swap   jsr Digits
-        ldy PAGE+0
-        sta BEST-WP,x
-        ldy PAGE+3
-        lda tmp
-        sta TEXT+4-WP,x
-        dex
-        bpl .swap
-        lda TEXT+10
-        eor #11^13              ; X or H
-        sta TEXT+10-WP
-        ldx LOOPS               ; not needed on the title: holds the other of the two
-        lda TEXT+11
-        sta LOOPS-WP
-        stx TEXT+11-WP
-        lda #6
-        sta DIRTY-WP
-        rts
-
-; tmp = digit X of BEST, A = the same digit of the score on show
-Digits  lda PAGE+0
-        lda BEST,x
-        sta tmp
-        lda PAGE+3
-        lda TEXT+4,x
+        bpl .char
         rts
 
 ; One whole frame, in step with the game's own: A = 1 the title ($80 its first frame), 2 the ending, 0 only the status bar.

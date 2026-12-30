@@ -16,8 +16,8 @@ tChar   = guardX+7
 tSwap   = guardX+8
 tByte   = guardX+9
 tRows   = guardX+10
-tNums   = guardX+11             ; characters that the words can ask for: the status bar's 12, then the best score and its level
-        if tNums+19 > guardHas+MAXGUARDS
+tNums   = guardX+11             ; characters that the words can ask for: the status bar's 12, then BEST
+        if tNums+20 > guardHas+MAXGUARDS
         echo "the text needs more variables than the guards have"
         err
         endif
@@ -41,21 +41,13 @@ TextScreen
         ldy #BELLY1
 .glow   sty tGlow
         lda LIGHT
-        bpl .screen
-        lda LEVEL
-        ldy LOOPS
-        ldx #1
-        jsr Number
+        bpl .screen             ; the game is over: KeepBest has just put the number of the level in TEXT
         lda PAGE+0
-        ldx #4
+        ldx #7
 .best   lda BEST,x
         sta tNums+12,x
         dex
         bpl .best
-        lda BESTLEVEL
-        ldy BESTLEVEL+1
-        ldx #17
-        jsr Number
         ldx #OVER
 .screen lda TextTime,x
         sta tTime

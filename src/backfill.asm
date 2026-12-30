@@ -42,6 +42,12 @@ FARCALLS = $F7E0
         lda BANK+5
         rts
         endm
+        mac farbest             ; bank 6 -> 5
+        lda BANK+5
+        jsr KeepBest
+        lda BANK+6
+        rts
+        endm
         mac farplan             ; bank 2 -> 1
         lda BANK+1
         jsr PlanRows
@@ -84,9 +90,10 @@ FarStage   = FarScene-10
 FarPlan    = FARCALLS
 FarSound   = FARCALLS+10
 FarTick    = FARCALLS+20
-FromTunes  = FARCALLS-30         ; bank 0 -> 5 and back, for the notes of the themes: see tunes.asm
+FromTunes  = FARCALLS-32         ; bank 0 -> 5 and back, for the notes of the themes: see tunes.asm
 ToTunes    = FromTunes+4
-FarLights  = FARCALLS-42
+FarLights  = FARCALLS-22
+FarBest    = FARCALLS-42
 FarBlack   = FARCALLS-52
 FarText    = FARCALLS-62
 FarByte    = $F7F4              ; bank 0 -> 4 or 5, see unpack.asm. No RTS may be at $F7FF: the 6502 also reads the byte after
@@ -107,8 +114,9 @@ SOUNDAT = $F39C                 ; where the sound's code is matters to its timin
         ds FarText-*,$EA
         fartext
         farblack
-        farlights
+        ds FromTunes-*,$EA
         fartunes
+        farlights
         ds FARCALLS-*,$EA
         farbetween
         farsound
@@ -231,12 +239,13 @@ JackOut lda PAGE+3
         include "tunes.asm"
         include "tunes.inc"
         include "text.asm"
+        include "savekey.asm"
         include "levels5.inc"   ; those that bank 4 has no room for
         echo "bank 5 free:", FarText-*
         ds FarText-*,$EA
         fartext
         farblack
-        ds FromTunes-*,$EA
+        farbest
         fartunes
         ds FarStage-*,$EA
         farstage
@@ -251,24 +260,23 @@ JackOut lda PAGE+3
         rorg $F000
         include "logo.asm"
         barkernel DrawBar,HUD,10,0,0
-; The end of KeepBest: the level goes with the score, unless the title has only swapped the two and swaps them back
+; The other way round than PutX (front.asm): keeps all that is on show but its L at LAST
         subroutine
-KeepLevel
-        ldy PAGE+3
-        lda TITLE
-        bne KeptBest
-        lda LEVEL
-        ldx LOOPS
-        ldy PAGE+0
-        sta BESTLEVEL-WP
-        stx BESTLEVEL+1-WP
-        ldy PAGE+3
-KeptBest rts
+Keep    ldx #10
+.char   lda TEXT+1,x
+        bit PAGE+0
+        sta LAST-WP,x
+        bit PAGE+3
+        dex
+        bpl .char
+        rts
         echo "bank 6 free before the logo:", $F100-*
         ds $F100-*,$EA          ; the logo must start a page
         include "front.inc"
         include "front.asm"
-        echo "bank 6 free:", FarLights-*, "and", FarScene-FARCALLS+30
+        echo "bank 6 free:", FarBest-*, "and", FarLights-FarBest-10
+        ds FarBest-*,$EA
+        farbest
         ds FarLights-*,$EA
         farlights
         ds FarScene-*,$EA
@@ -291,6 +299,8 @@ start   cld
         txs
         lda BANK+0
         jsr PowerOn
+        lda BANK+5
+        jsr KeyLoad
 load    lda BANK+0
         jsr LoadLevel           ; about 15 black frames, in step with the TV
         lda BANK+1

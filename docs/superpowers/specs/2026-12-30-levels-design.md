@@ -86,7 +86,7 @@ Every recorded solution has to be found again after this change, also for the le
 | Embers apart | never two side by side: a tile is one dot of the background wide, the least the 2600 can draw, so they look like one long bar **(Nick)** | from the drawing |
 | Embers off the walls | never right beside brick, for the same reason: they look like more brick. Level 1's chute is the exception, it has to be one tile wide | from the drawing |
 | Ropes | none runs over a floor, where nobody could dig below it **(Nick, level 4)** | from the drawing |
-| Room | all 35 fit: 58 bytes a level on average, or 65 with the overflow bank | the packer |
+| Room | all 35 fit: 58 bytes a level on average (65 with the overflow bank, until the SaveKey moved in there) | the packer |
 
 **A better measure of danger.** So far it follows one route, the fastest the solver found. A person takes a safer one. So the solver looks for three routes, one of them keeping away from guards, and the lowest figure counts.
 

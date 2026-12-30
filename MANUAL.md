@@ -8,7 +8,7 @@ Next door is the Gasworks, where it is colder and the embers burn blue. Jack's w
 
 ## Playing
 
-Plug a joystick into the left port. Collect every ember. When the last one is in Jack's bag an exit ladder appears: climb off the top of the screen to finish the level.
+Plug a joystick into the left port. The right one can hold a SaveKey for the best score (see Scoring). Collect every ember. When the last one is in Jack's bag an exit ladder appears: climb off the top of the screen to finish the level.
 
 | | |
 |---|---|
@@ -44,15 +44,17 @@ Stokers and Hotheads pick up embers they walk over, one each, and drop them when
 
 | | |
 |---|---|
-| **Reset** | Start, or start again |
-| **Select** | On the title: choose the first level (1, 5, 9, 13, 17 or 21). During a game: back to the title |
+| **Reset** | On the title: start. During a game, or when it is over: start again on the level where that game began |
+| **Select** | On the title: choose the first level (1, 5, 9, 13, 17 or 21); without it a game starts on level 1. During a game: back to the title |
 | **Left difficulty** | A: faster Stokers. B: normal |
 | **Right difficulty** | A: no music, only sounds. B: normal |
 | **Colour / B·W** | B·W pauses the game |
 
 ## Scoring
 
-An ember is worth 50 points, a destroyed Stoker 100, a finished level 500. You start with three lives and get another every four levels, up to nine. Finish level 24 and the boiler goes out at last. Enjoy the view, then press Fire: it all begins again with faster Stokers, and you keep your score. The title shows your last score and the best one (HI) in turn. The best is forgotten when you switch the console off. When your last life is gone, the game tells you how far you made it and the best anyone has done since you switched the console on. Press Fire for the title.
+An ember is worth 50 points, a destroyed Stoker 100, a finished level 500. You start with three lives and get another every four levels, up to nine. Finish level 24 and the boiler goes out at last. Enjoy the view, then press Fire: it all begins again with faster Stokers, and you keep your score. The title shows your last game and the best one (HI) in turn: the level reached and the score. Only games that start on level 1 can be the best. When your last life is gone, the game tells you how far you made it and the best anyone has done. Press Fire for the title.
+
+The best is forgotten when you switch the console off, unless there is a **SaveKey** or an **AtariVox** in the right port. Plug it in before you switch the console on. The best score and its level are then saved at the end of every game from level 1 that beats them, also one you leave with Select or Reset.
 
 ## Hardware
 

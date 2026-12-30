@@ -159,7 +159,7 @@ def test_pause_and_select_during_a_crossing():
         frames(c, 50); assert c.peek3('LIGHT') == at and [bytes(r) for r in seen(c)] == [bytes(r) for r in picture_], 'paused'
         c.switches(); until(c, lambda: waiting(c) and not c.peek3('LIGHT'), 500); assert c.peek3('LEVEL') == 4
         c = game(4); climb_out(c); until(c, lambda: when(c), 400); press(c, select=True); until(c, lambda: on_title(c)); frames(c, 100); assert on_title(c) and tune(c) == [0]
-        press(c, reset=True); until(c, lambda: waiting(c) and not c.peek3('LIGHT'), 500); assert c.peek3('LEVEL') == 3, 'and a new game starts as always'
+        press(c, reset=True); until(c, lambda: waiting(c) and not c.peek3('LIGHT'), 500); assert c.peek3('LEVEL') == 0, 'and a new game starts as always'
 
 def test_the_previews_still_fit():
     """make play LEVEL=, CROSSING= and ENDING= build cartridges of their own, with a little more code in some banks."""
@@ -168,5 +168,8 @@ def test_the_previews_still_fit():
     for flags in (['-DFIRSTLEVEL=5'], ['-DFIRSTLEVEL=4', '-DCROSSING=1'], ['-DENDING=1']):
         with tempfile.TemporaryDirectory() as there:
             rom = os.path.join(there, 'preview.bin')
-            done = subprocess.run(['dasm', 'src/backfill.asm', '-Isrc', '-Ibuild', '-f3', *flags, '-o' + rom], cwd=root, capture_output=True, text=True)
+            done = subprocess.run(['dasm', 'src/backfill.asm', '-Isrc', '-Ibuild', '-f3', *flags, '-o' + rom, '-s' + rom[:-3] + 'sym'], cwd=root, capture_output=True, text=True)
             assert 'Complete. (0)' in done.stdout and os.path.getsize(rom) == 16384, f'{flags}: ' + next((l for l in done.stdout.splitlines() if 'error' in l and 'Mnemonic' not in l), 'no ROM')
+            c = Core(rom); c.frame(10); level = {5: 5, 4: 4}.get(int(flags[0][-1]) if 'LEVEL' in flags[0] else 0)
+            if level: c.joy('F'); frames(c, 5); c.joy(); until(c, lambda: waiting(c) and not c.peek3('LIGHT'), 600); assert c.peek3('LEVEL') == level - 1, 'the title forgot which level to start on'
+            assert c.peek3('START') > 0, 'trying out a level is no best score'

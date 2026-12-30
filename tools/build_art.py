@@ -38,7 +38,7 @@ MESSAGE = words('YOU DID IT!')
 # The screens of text, see text.asm: up to 12 characters a line, whether it glows in the colour of the place, and the black lines above it.
 # Small letters are the numbers put there in play. First between the two places, for each one on the way in, then when the game is over (Nick's words)
 CROSSING = [('ENTERING THE', 'BOILERWORKS'), ('ARRIVING AT', 'THE GASWORKS')]
-GAMEOVER = ['YOU MADE IT', 'TO LEVEL bc', 'SCORE efghi', 'HIGH SCORE', 'mnopq', 'LEVEL rs']
+GAMEOVER = ['YOU MADE IT', 'TO LEVEL bc', 'SCORE efghi', 'HIGH SCORE', 'pqrst', 'LEVEL mn']
 SCREENS = [[(a, 1, 51), (b, 1, 13), ('abcdefghijkl', 0, 64)] for a, b in CROSSING] + [[(t, i > 2, (13, 6, 6, 20, 6, 6)[i]) for i, t in enumerate(GAMEOVER)]]
 CODES = '0123456789LX HI'            # as in the status bar's TEXT
 CODES += ''.join(sorted({ch for s in SCREENS for t, *_ in s for ch in t if not ch.islower()} - set(CODES)))

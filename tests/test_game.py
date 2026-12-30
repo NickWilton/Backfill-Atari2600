@@ -268,7 +268,7 @@ def test_holding_fire_in_the_ending_does_not_dig_in_the_next_level():
 
 def test_reset_and_select_work_in_the_ending():
     c = ending(); frames(c, 100); press(c, reset=True); until(c, lambda: waiting(c)); assert text(c) == 'L24 00000 X3' and c.peek3('LOOPS') == 0, text(c)
-    c = ending(); frames(c, 700); press(c, select=True); until(c, lambda: on_title(c)); frames(c, 200); assert on_title(c) and text(c)[:3] == 'L24'
+    c = ending(); c.poke3('START', 0); frames(c, 700); press(c, select=True); until(c, lambda: on_title(c)); frames(c, 200); assert on_title(c) and text(c)[:3] == 'L24'
     assert len([at for t in [t for k in range(1, 4) for t in build_art.TINTS[k] if t] for at in seen(c.screen()[60:], GUARDS, t)]) == 3, 'the title is lit again'
 
 def test_the_title_takes_turns_between_the_last_score_and_the_best():

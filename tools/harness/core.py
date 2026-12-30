@@ -14,14 +14,16 @@ class Poke(C.Structure):
 
 class Core:
     mute = False          # right difficulty switch: no music
-    def __init__(self, rom=None):
+    def __init__(self, rom=None, key=None):
+        """key: the 32 KB of a SaveKey in the right port. Without them there is nothing in it."""
         self.lib = L = C.CDLL(os.path.join(ROOT, 'build/harness/libbf.dylib'))
-        for f in ('bf_ram', 'bf_cartram', 'bf_screen'):
+        for f in ('bf_ram', 'bf_cartram', 'bf_screen', 'bf_eeprom'):
             getattr(L, f).restype = C.POINTER(C.c_uint8)
         L.bf_cart.restype = C.c_char_p
         rom = rom or os.environ.get('BF_ROM') or os.path.join(ROOT, 'build/backfill.bin')
         if not L.bf_load(rom.encode()):
             raise RuntimeError('Stella could not start ' + rom)
+        if key is not None: assert len(key) == 32768; L.bf_key(bytes(key))
         self.symbols = self._symbols(os.path.splitext(rom)[0] + '.sym')
 
     @staticmethod
@@ -73,6 +75,10 @@ class Core:
 
     def cartram(self):
         return C.string_at(self.lib.bf_cartram(), 2048)
+
+    def key(self):
+        """What is on the SaveKey now."""
+        return C.string_at(self.lib.bf_eeprom(), 32768)
 
     def pokes(self):
         """Run one frame, returning every write to the video chip as (addr, value, line, clock)."""

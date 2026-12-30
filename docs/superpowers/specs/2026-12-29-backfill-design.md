@@ -165,7 +165,7 @@ An original chiptune theme plays all the time, on the title and in play. **(Nick
 
 **(Nick, after 1.1)** After the last life a black screen says, in the status bar's small letters, *You made it to level n* and the score, and below that the high score and the level it was reached on, in the colour of the place's embers. It stays for 17 seconds or until Fire, Reset or Select. Fire only counts once the tune is over, because Jack may still have been digging, and leads to the title, not straight into a new game.
 
-- The high score and its level last until the power goes off. A game that was given up counts too. With the same score the later game counts.
+- The high score and its level last until the power goes off. A game that was given up counts too. With the same score the earlier game counts. Only games that start on level 1 count (see 2026-12-30-savekey-design.md).
 - Levels count on after level 24: level 2 of the second round is level 26 here. The status bar still says L02.
 - A line has room for 12 characters, so the sentence takes two lines.
 - `text.asm` draws any such screen from a list of lines in `build_art.py`. Another line costs 14 bytes.

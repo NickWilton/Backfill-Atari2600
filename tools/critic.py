@@ -207,5 +207,5 @@ if __name__ == '__main__':
             for check, words, _ in j['wrong']: print(f'    {check}: {words}')
             for check, why in j['meant'].items(): print(f'    ({check} is meant to be so: {why})')
             sys.stdout.flush()
-    print(f'{total / len(jobs):.1f} bytes a level on average; 35 levels fit at 58, or at 65 with the second bank')
+    print(f'{total / len(jobs):.1f} bytes a level on average; 35 levels fit at 58')
     sys.exit(bad > 0)
