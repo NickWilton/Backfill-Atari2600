@@ -22,7 +22,7 @@ IsOpen  jsr GetTile
 ; ---- holes --------------------------------------------------------------------
 ; Each hole is looked at every other frame. HOLET counts down; 0 means unused.
 HOLETICKS = 150                 ; five seconds
-HOLEEDITS = 2                   ; holes redrawn in one frame
+HOLEEDITS = 1                   ; holes redrawn in one frame. With two, frames in which much else happened ran long
 FILL3   = 24                    ; the last second: courses return from the bottom up
 FILL2   = 16
 FILL1   = 8

@@ -219,6 +219,17 @@ JackOut lda PAGE+3
         ds FarStage-*,$EA
         farstage
         farscene
+; For GuardSetUp in think.asm, which has no room for them
+KindTint  .byte <GuardCol,<HotCol,<WatchCol,<HeavyCol
+KindClimb .byte 0,HOTCLIMB,0,HEAVYCLIMB
+; The speed of a Hothead
+        subroutine
+Hotter  clc
+        adc #HOTTER
+        cmp #HOTRUN
+        bcc .rts
+        lda #HOTRUN
+.rts    rts
         ds $F800-*,$EA
         rend
 

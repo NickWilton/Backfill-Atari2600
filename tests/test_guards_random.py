@@ -64,7 +64,9 @@ def test_random_play_obeys_the_rules():
     if parts == 1: assert len(seen_states) >= 11, seen_states
 
 def test_the_busiest_moments_never_make_a_frame_run_long():
-    """Jack falls down a shaft full of embers, or climbs and digs beside one, while twelve holes close around him and four guards hunt."""
+    """Jack falls down a shaft full of embers, or climbs and digs beside one, while twelve holes close around him and four guards hunt.
+    Every tenth frame is also tried with all of it at once: two holes due, one to close and one to fill, everybody moving, and Fire just
+    pressed. Once in 200,000 frames of play that came about, and the frame ran long."""
     part = int(os.environ.get('PART', 0)); parts = int(os.environ.get('PARTS', 1)); worst = {}
     for run in range(part, 8, parts):
         rnd = random.Random(run); gap = '.' * 14 + '*' + '.' * 6 + 'H' + '.' * 6; floor = '#' * 14 + '*' + '#' * 6 + 'H' + '#' * 6
@@ -82,6 +84,15 @@ def test_the_busiest_moments_never_make_a_frame_run_long():
             c.poke('embers', 40); c.poke('jackDead', 0); c.poke3('SNDPOS', c.peek3('SNDPOS'))
             for i, (col, row) in enumerate(holes[:11] if not c.peek('digTime') else ()):          # a slot must stay free while he digs, as in play
                 if m[page0('HOLET', i)] == 0: m[page0('HOLEC', i)], m[page0('HOLER', i)] = col, row; m[page0('HOLET', i)] = rnd.randrange(4, 28); m[at(col, row)] = HOLE
+            if f % 10 == 0:
+                here = c.save(); due = [i for i in range((c.peek('frame') + 1) % 2, 12, 2) if m[page0('HOLET', i)] > 1][:2]
+                for keys in ('DF', 'F', 'D', ''):
+                    for left in (9, 25):
+                        for i, n in zip(due, (2, left)): m[page0('HOLET', i)] = n
+                        for i in range(4): c.poke3('STEPACC', 255, i)
+                        for n, v in dict(climbAcc=255, runAcc=255, fireOld=0).items(): c.poke(n, v)
+                        c.joy(keys); lines = c.frame(); above, below = c.done_at(); c.restore(here)
+                        assert lines == 262 and below <= LATEST[1], f'run {run} frame {f}, all at once with {keys!r}: {lines} lines, done at {above} and {below}'
             before = c.peek('embers'); c.joy(rnd.choice(('L', 'R', 'D', '', 'F')) if f % 180 < 90 else rnd.choice(('U', 'D', 'R', 'F', 'DF'))); lines = c.frame(); above, below = c.done_at(); got += c.peek('embers') < before
             assert lines == 262 and above <= LATEST[0] and below <= LATEST[1], f'run {run} frame {f}: {lines} lines, done at {above} and {below}'
         assert got > 40, f'only {got} embers picked up'

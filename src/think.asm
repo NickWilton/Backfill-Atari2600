@@ -259,11 +259,6 @@ GuardThink
         lda tEnd
         bpl .set
 
-Hotter  clc
-        adc #HOTTER
-        cmp #HOTRUN
-        bcc .rtsH
-        lda #HOTRUN
 .rtsH   rts
 
 ; After a level has been loaded: splits the kinds of guard from their columns and gives each his colours, speed and floor
@@ -307,11 +302,10 @@ GuardSetUp
         sta HOME-WP,x
         ldy PAGE+3
         jmp .guard
-KindTint  .byte <GuardCol,<HotCol,<WatchCol,<HeavyCol
-KindClimb .byte 0,HOTCLIMB,0,HEAVYCLIMB
 
 WAITCOST = $FE
 WAITTURN = $3F
+WAITLATE = $80                  ; dearer than any way that is free
 
 ; The next guard to think about: first anyone without a plan, otherwise take turns
         subroutine
@@ -404,7 +398,12 @@ Option  stx gDir
 .climb  jsr TRunDown
         jmp .known
 .up     jsr TRunUp
-.known  ldx tWho
+.known  bcs .sure
+        lda INTIM               ; "no" for lack of time says nothing about the way: on with this column in the next frame
+        cmp spare
+        bcc .enough
+        clc
+.sure   ldx tWho
         php
         lda guardHas,x          ; would this undo the detour he has just made?
         and #P_DETOUR
@@ -442,6 +441,9 @@ Option  stx gDir
         lda #WAITCOST
         sta tBest
 .rts    rts
+.enough pla
+        pla
+        rts
 .free   lda gCost
         cmp tBest
         bcs .rts
@@ -455,10 +457,14 @@ Option  stx gDir
         plp
         bcs .open
         lda frame               ; someone is there: go and wait for them to move. For one second
-        and #$C0                ; in four he may give up and undo his detour instead, or two
-        beq .rts                ; guards could wait for each other for ever
-        lda #WAITTURN
-        ldx #0
+        cmp #$40                ; in four he rather gives up and undoes his detour, or two guards
+        lda #WAITTURN           ; could wait for each other for ever. If there is nothing to undo
+        bcs .queue              ; he stays, so that he is there when the way comes free
+        ldx tWho
+        lda guardHas,x
+        bmi .rts                ; but not with an ember: that he can only put down on a floor
+        lda #WAITLATE
+.queue  ldx #0
 .open   cmp tAlt
         bcs .rts
         sta tAlt

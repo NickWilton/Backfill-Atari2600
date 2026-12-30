@@ -60,6 +60,12 @@ class Core:
         The right one follows self.mute."""
         self.lib.bf_switches(int(select), int(reset), int(pause), int(hard), int(self.mute))
 
+    def save(self):
+        """The whole machine, to go back to later."""
+        n = self.lib.bf_state_size(); b = C.create_string_buffer(n); self.lib.bf_save(b, n); return b.raw
+
+    def restore(self, state): self.lib.bf_restore(state, len(state))
+
     def peek(self, name, i=0):
         return self.lib.bf_ram()[self.symbols[name] + i - 0x80]
 

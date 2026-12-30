@@ -79,9 +79,7 @@ JackTick
 
 .held   lda fireNew
         beq .noDig
-        jsr TryDig
-        bcc .noDig
-        rts
+        jmp TryDig              ; and nothing else in this frame, dug or not: there is no time for a step as well
 .noDig  lda climbStep
         sta steps
         lda stick

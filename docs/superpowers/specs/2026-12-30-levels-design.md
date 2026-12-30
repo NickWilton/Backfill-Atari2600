@@ -66,6 +66,13 @@ Today a guard who finds the way towards Jack taken always waits. From now on he 
 
 It helps where a map offers another way: level 18 went from 70% to 37% stuck, level 17 only from 27% to 25%. It does nothing where there is none, so the maps still have to follow the rule above. Giving every guard his own second, or twice the time, was no better.
 
+Two faults in this were found and mended on 2026-12-31, after level 16:
+
+- In his free second a guard with no other way strolled off, just when the other one stepped aside. Now he stays by the way he is waiting for, unless he carries an ember, which he can only put down on a floor.
+- A look up a long ladder that ran out of time counted as "somebody is there", so guards dithered below ladders that were free: 18 of 100 plans on level 10, 13 on level 15. Now the look goes on in the next frame.
+
+Two guards in each other's way, measured from 64 moments: 35 seconds on average and once over two minutes before, 12 seconds and at most 20 now.
+
 Every recorded solution has to be found again after this change, also for the levels that are replaced later, so that the tests stay whole all the way.
 
 ## The critic

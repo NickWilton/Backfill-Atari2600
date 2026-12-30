@@ -354,12 +354,22 @@ def test_a_trapped_guard_cannot_take_his_ember_back_at_once():
     s = Stage(FLOOR, (10, 0), [(2, 0)]); s.run('L', 1); s.put(10, 0); s.carry(0); trap(s, 9); assert s.count(EMBER) == 1 and s.c.peek('guardHas') < 128 and s.heat(0) >= 3
 
 # ---- guards in each other's way --------------------------------------------------
+CELLAR = ['............................', '..==================H.......', '....................H.......', '....................H.......', '....................H.......', '..===H=====.........H.......',
+          '.....H..............H.......', '.....H..............H.......', '========================H===', '........................H...', '........................H...', '........................H...']
+
 def test_guards_do_not_block_each_other_for_ever():
     """The lower guard's way up to Jack passes the upper guard's floor, and the upper one can only get off it onto the lower one's. There is a cellar to step aside into.
-    How long it takes them depends on the moment: from 10 seconds to 102 in 32 measurements, while Jack stands still."""
-    rows = ['............................', '..==================H.......', '....................H.......', '....................H.......', '....................H.......', '..===H=====.........H.......',
-            '.....H..............H.......', '.....H..............H.......', '====================.===H===', '........................H...', '........................H...', '........................H...']
-    rows[8] = '========================H==='; s = Stage(rows, (4, 0), [(8, 4), (12, 7)])
-    for moment in (0, 48, 128, 200):
+    The upper one has to be at his ladder when the lower one steps aside: he used to stroll away just then, and it took them up to two minutes."""
+    s = Stage(CELLAR, (4, 0), [(8, 4), (12, 7)]); took = []
+    for moment in range(0, 256, 32):
         s.c.poke('frame', moment); s.put(4, 0); s.put_guard(0, 8, 4); s.put_guard(1, 12, 7); s.c.poke('jackDead', 0)
-        s.until('', lambda: any(s.guard(i)[1] <= 0 for i in range(2)), 150 * 60)
+        took.append(s.until('', lambda: any(s.guard(i)[1] <= 0 for i in range(2)), 30 * 60))
+    assert sum(took) / len(took) < 18 * 60, took
+
+def test_a_guard_does_not_dither_on_his_way_to_a_long_ladder():
+    """There isn't always time to look all the way up it. That has to wait for the next frame, and doesn't mean that somebody is in the way.
+    He has just come down the short ladder, which leads nowhere."""
+    s = Stage(CELLAR, (4, 0), [(8, 7), (24, 11)])
+    for moment in range(0, 256, 32):
+        s.c.poke('frame', moment); s.put(4, 0); s.put_guard(0, 8, 7); s.put_guard(1, 24, 11); s.c.poke('jackDead', 0); s.c.poke('guardHas', 5 + 0x40 + 0x20)
+        took = s.until('', lambda: s.guard()[1] <= 0, 600); assert took <= 300, f'from moment {moment} it takes him {took} frames; without turning back it is 288'
