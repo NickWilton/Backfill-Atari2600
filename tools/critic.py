@@ -39,6 +39,10 @@ def joined(rows):
     """Embers with another one right beside them. A tile is a single dot of the background wide, so they look like one long bar."""
     return [(r, c) for r in range(ROWS) for c in range(COLS - 1) if rows[r][c:c + 2] == '**']
 
+def at_wall(rows):
+    """Embers right beside brick, on the same row: they look like more brick"""
+    return [(r, c) for r in range(ROWS) for c in range(COLS) if rows[r][c] == '*' and '#' in rows[r][max(0, c - 1):c + 2]]
+
 def over_floor(rows):
     """Ropes right above a floor. They are no use there, and nobody can dig below a rope."""
     return [(r, c) for r in range(ROWS - 1) for c in range(COLS) if rows[r][c] == '-' and rows[r + 1][c] in '#=']
@@ -136,8 +140,8 @@ def routes(level):
     first = replay.keys_path(level); there = os.path.join(ROOT, 'build/routes'); start = f'{level:02d}-{stamp(level)}-'
     return [p for p in [first] + [os.path.join(there, f) for f in sorted(os.listdir(there) if os.path.isdir(there) else []) if f.startswith(start)] if os.path.exists(p)]
 def stamp(level):
-    """Changes when the level or the game does"""
-    return hashlib.sha1(open(build_levels.path(level), 'rb').read() + open(os.path.join(ROOT, 'build/backfill.bin'), 'rb').read()).hexdigest()[:8]
+    """Changes when the drawing does. When the game does, a route may not finish any more; then it doesn't count"""
+    return hashlib.sha1('\n'.join(build_levels.read(build_levels.path(level))).encode()).hexdigest()[:8]
 
 def judge(what):
     """what: a level's number or a file. Returns the facts and what is wrong, as [(check, words, [marks: first column, row, last column, row])]"""
@@ -151,6 +155,8 @@ def judge(what):
     if ends: say('ends', f'Jack can get to {len(ends)} tiles from where he can\'t finish, such as row {ends[0][0]} column {ends[0][1]}', [(c, r, c, r) for r, c in ends])
     pairs, ropes = joined(rows), over_floor(rows)
     if pairs: say('joined', f'{len(pairs)} times two embers side by side, which look like one: row {pairs[0][0]} column {pairs[0][1]}', [(c, r, c + 1, r) for r, c in pairs])
+    walls = at_wall(rows)
+    if walls: say('walls', f'{len(walls)} embers right beside brick, which look like part of it: row {walls[0][0]} column {walls[0][1]}', [(c, r, c, r) for r, c in walls])
     if ropes: say('ropes', f'a rope runs over floor on {len(ropes)} tiles, where nobody can dig: row {ropes[0][0]} column {ropes[0][1]}', [(c, r, c, r) for r, c in ropes])
     gone = lost(rows)
     if gone: say('lost', f'a guard can put an ember down on {len(gone)} tiles where Jack can\'t get it, such as row {gone[0][0]} column {gone[0][1]}', [(c, r, c, r) for r, c in gone])
@@ -170,7 +176,8 @@ def judge(what):
         low, high = band(level); found = []
         for p in routes(level):
             try: found.append(danger(level, replay.read(p)))
-            except RuntimeError: say('solution', f'{os.path.basename(p)} does not finish it')
+            except RuntimeError:
+                if p == replay.keys_path(level): say('solution', f'{os.path.basename(p)} does not finish it')
         if found:
             facts['danger'] = min(found); facts['routes'] = len(found)
             if not low - NEAR <= min(found) <= high + NEAR: say('danger', f'danger {min(found)}%, should be {low} to {high}')

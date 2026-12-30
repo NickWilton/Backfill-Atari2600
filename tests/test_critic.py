@@ -74,10 +74,25 @@ def test_embers_side_by_side_are_found():
     assert critic.joined(drawing('twin_stacks_bridge')) == [(9, 13)], 'in the box'
     assert critic.joined(drawing('four_guards')) == []
 
+def test_embers_against_a_wall_are_found():
+    """For the same reason an ember right beside brick looks like more brick."""
+    assert critic.at_wall(drawing('twin_stacks_bridge')) == [(4, 3), (4, 24)]
+    assert critic.at_wall(drawing('four_guards')) == []
+
 def test_ropes_over_a_floor_are_found():
     """Nobody can dig below a rope: over the box of Level 4 they left one tile to dig in (Nick)."""
     assert critic.over_floor(drawing('twin_stacks_bridge')) == [(7, 11), (7, 12), (7, 14), (7, 15), (7, 16)]
     rows = list(drawing('twin_stacks_bridge')); rows[7] = '..#.*..H.--..G..---.H..*.#..'; assert critic.over_floor(rows) == [(7, 16)]
+
+def test_careful_routes_are_kept_as_long_as_the_drawing_is_the_same():
+    """They used to be forgotten when anything in the game changed, and then only the fastest and most dangerous route counted."""
+    here = critic.stamp(1); path = build_levels.path; text = open(path(1)).read()
+    with __import__('tempfile').TemporaryDirectory() as there:
+        other = os.path.join(there, '01.txt'); build_levels.path = lambda n: other
+        try:
+            open(other, 'w').write('; another heading\n' + text); assert critic.stamp(1) == here
+            open(other, 'w').write(text.replace('*', '.', 1)); assert critic.stamp(1) != here
+        finally: build_levels.path = path
 
 def test_an_unfair_start_is_found():
     rows = [r.replace('J', '.') for r in drawing('four_guards')]; rows[12] = rows[12].replace('*....B', '*..J.B'.replace('J', 'J'))

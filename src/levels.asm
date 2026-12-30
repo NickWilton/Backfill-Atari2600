@@ -123,15 +123,24 @@ StartLevel
         cmp #COLS
         bne .tile
         jsr StoreRow
+        ldx lRow                ; now the ladders in the row above can be marked. Row 12 has to wait: the frame of the
+        dex                     ; last row has the guards to do too
+        bmi .first
+        cpx #ROWS-2
+        beq .first
+        stx lRow
+        jsr MarkLadders
         inc lRow
+.first  inc lRow
         lda lRow
         cmp #7
         bne .same
         ldx #0
         stx lCell
 .same   cmp #ROWS
-        bne .row
-        jsr LevelFive           ; after the map: Jack's column and row, then up to four guards
+        beq .people
+        jmp .row
+.people jsr LevelFive           ; after the map: Jack's column and row, then up to four guards
         asl
         asl
         sta jackX
@@ -164,9 +173,8 @@ StartLevel
         bne .guard
 .last   stx guards
         jsr BlackFrame
-        lda #0
+        lda #ROWS-2             ; the bottom row is bedrock
         sta lRow
-        lda #7
         jsr MarkLadders
         lda PAGE+3
         lda #WAITMOVE           ; everybody waits for Jack's first move
@@ -195,9 +203,7 @@ StartLevel
         dex
         bpl .colour
         jsr BlackFrame
-        lda #ROWS-1             ; the bottom row is bedrock. Setting up the game has to fit into this frame too
-        jsr MarkLadders
-        lda lSave
+        lda lSave               ; setting up the game has to fit into this frame too
         sta hold
         rts
 
@@ -226,12 +232,11 @@ BlackFrame
         jmp SoundTick
 .rts    rts
 
-; Marks the ladder tiles, in rows lRow up to A-1, where a guard can step off to one side: the space
-; there is open, and there is something in it or under it to hold him. Two halves, a frame each.
+; Marks the ladder tiles in row lRow where a guard can step off to one side: the space there is open, and
+; there is something in it or under it to hold him. So the row below has to be there already
         subroutine
 MarkLadders
-        sta lByte
-.row    lda #COLS-1
+        lda #COLS-1
         sta lCol
 .tile   ldx lCol
         ldy lRow
@@ -256,10 +261,6 @@ MarkLadders
         jsr LPut
 .next   dec lCol
         bpl .tile
-        inc lRow
-        lda lRow
-        cmp lByte
-        bne .row
         rts
 
 ; Carry set if column X of row lRow is open and holds whoever steps in

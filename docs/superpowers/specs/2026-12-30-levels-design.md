@@ -84,6 +84,7 @@ Every recorded solution has to be found again after this change, also for the le
 | Sameness | at most 40% of its pieces are in the same places as in any other level, at most 80% mirrored | from the drawing |
 | Finishable | a recorded solution | the solver, as today |
 | Embers apart | never two side by side: a tile is one dot of the background wide, the least the 2600 can draw, so they look like one long bar **(Nick)** | from the drawing |
+| Embers off the walls | never right beside brick, for the same reason: they look like more brick. Level 1's chute is the exception, it has to be one tile wide | from the drawing |
 | Ropes | none runs over a floor, where nobody could dig below it **(Nick, level 4)** | from the drawing |
 | Room | all 35 fit: 58 bytes a level on average, or 65 with the overflow bank | the packer |
 
@@ -117,7 +118,7 @@ The place changes every four levels, as today. The last three are in the boilerw
 | 4 | Twin Stacks | 4, rework | Two towers joined by a rope at the top and a bridge below, and a box under the bridge to break out of at the right moment |
 | | **Gasworks: meeting the guards** | | |
 | 5 | Backstairs | new | The Hothead: he wins on the flat, so lose him on the stairs |
-| 6 | The Lure | 6, polish | The Watchman: lead him to one end, then cross |
+| 6 | The Lure | 6, polish | The Watchman on the only way up: dig in front of him as he charges, then cross |
 | 7 | Lattice | 7, polish | Hardly any floor. The Heavy is out of a hole in a second, so holes are no shelter |
 | 8 | Two Deep | 8, polish | A hole two bricks deep needs a start two bricks wide |
 | | **Boilerworks: digging is a road** | | |
