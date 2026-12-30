@@ -30,7 +30,7 @@ def test_random_play_obeys_the_rules():
             free = [c for c in range(28) if rows[r][c] == '.' and (r == 12 or rows[r + 1][c] in '#=H')]
             if free: spots.append((rnd.choice(free), r))
         rnd.shuffle(spots); kinds = [seed % 4, STOKER, STOKER, 0 if seed % 4 == WATCHMAN else seed // 4 % 4]; s = Stage(rows, spots[0], [(*at, k) for at, k in zip(spots[1:5], kinds)]); c = s.c; c.watch(); total = c.peek('embers'); taken = 0; loose = [0] * 4; planless = [0] * 4; was = [''] * 4
-        c.poke('stackGuard', 0xA5)
+        c.poke('stackGuard', 0xA5); order = []
         for f in range(1500):
             if f % 14 == 0: keys = ''.join(k for k in 'UDLRF' if rnd.random() < (.4 if seed % 2 else dict(U=.9, F=0).get(k, .3)))
             c.poke('jackDead', 0); where = f'map {seed} frame {f}'
@@ -53,6 +53,9 @@ def test_random_play_obeys_the_rules():
                 free = st in ('G_ARRIVED', 'G_READY') and here not in (LADDER, ROPE, HOLE) and below not in HOLDS + (HOLE,)
                 loose[i] = loose[i] + 1 if free else 0
                 assert loose[i] < 60, f'{where}: guard {i} floating at {col},{row}'
+            now = [i for y, i in sorted((c.peek('guardY', i), i) for i in range(4) if s.state(i) != 'G_GONE')]; both = set(now) & set(order)
+            assert [i for i in now if i in both] == [i for i in order if i in both], f'{where}: guards have passed each other'
+            order = [i for i in now]      # one who comes back does so at the top
             spans.sort(); assert all(a[1] < b[0] for a, b in zip(spans, spans[1:])), f'{where}: two guards share a row {spans}'
             held = sum(c.peek('guardHas', i) > 127 for i in range(4))
             assert s.count(EMBER) + held == c.peek('embers'), f'{where}: {s.count(EMBER)} on the map, {held} carried, {c.peek("embers")} left to collect'

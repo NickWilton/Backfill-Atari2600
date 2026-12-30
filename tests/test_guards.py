@@ -352,3 +352,11 @@ def test_every_guard_has_his_own_clock_and_a_new_level_starts_cold():
 
 def test_a_trapped_guard_cannot_take_his_ember_back_at_once():
     s = Stage(FLOOR, (10, 0), [(2, 0)]); s.run('L', 1); s.put(10, 0); s.carry(0); trap(s, 9); assert s.count(EMBER) == 1 and s.c.peek('guardHas') < 128 and s.heat(0) >= 3
+
+# ---- guards in each other's way --------------------------------------------------
+def test_guards_do_not_block_each_other_for_ever():
+    """The lower guard's way up to Jack passes the upper guard's floor, and the upper one can only get off it onto the lower one's. There is a cellar to step aside into."""
+    rows = ['............................', '..==================H.......', '....................H.......', '....................H.......', '....................H.......', '..===H=====.........H.......',
+            '.....H..............H.......', '.....H..............H.......', '====================.===H===', '........................H...', '........................H...', '........................H...']
+    rows[8] = '========================H==='; s = Stage(rows, (4, 0), [(8, 4), (12, 7)])
+    s.until('', lambda: any(s.guard(i)[1] <= 0 for i in range(2)), 30 * 60)

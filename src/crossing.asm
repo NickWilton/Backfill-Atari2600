@@ -1,6 +1,7 @@
 ; From one place to the other. When Jack climbs out of the last level of a place, the place goes dark first (JackOut in
 ; backfill.asm starts that), a few words say where he is going while the other tune begins (text.asm), and the new place lights up
 ; from the bottom. Only then can the level start. LIGHT counts the frames of all that down; otherwise it is 0.
+; A new game begins with the words (NewGame in front.asm): there is nothing to go dark then.
 LIGHTUP    = 48                 ; two frames for each floor, then the last 20 for ladders, embers and brick
 LIGHTREST  = 20
 FADE       = 32

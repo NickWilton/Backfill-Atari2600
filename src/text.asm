@@ -22,7 +22,8 @@ tNums   = guardX+11             ; characters that the words can ask for: the sta
         err
         endif
 
-; Shows the screen that LIGHT asks for until its time is up, or Fire (after the tune, if there is one), Reset or Select
+; Shows the screen that LIGHT asks for until its time is up, or Fire (after the tune, if there is one), Reset or Select. If one
+; of them is still down from before, such as the one that has just started the game, it has to be let go of first
         subroutine
 TextScreen
         jsr FarBlack            ; first of all: there isn't much time left
@@ -147,13 +148,19 @@ TextScreen
         lda SWCHB
         and #3
         eor #3
-        bne .rts
+        tax
         lda PAGE+3
         lda INPT4
         bmi .noFire
         lda SNDPOS
+        bne .noFire
+        inx
+.noFire txa                     ; X = 0: nothing is down
+        beq .free
+        ldx tChar               ; still 12 from putting the words together: nothing has been let go of yet
         beq .rts
-.noFire lda frame
+.free   stx tChar
+        lda frame
         and #3
         bne .frame
         dec tTime

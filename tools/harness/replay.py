@@ -9,11 +9,15 @@ def keys_path(level): return os.path.join(ROOT, f'levels/{level:02d}.keys')
 
 def begin(level):
     """The level, loaded and waiting for the first move. Always takes the same number of frames."""
-    c = Core(); c.frame(10); c.poke3('START', level - 1); c.switches(reset=True); c.frame(2); c.switches()
-    for _ in range(200):
+    c = Core(); c.frame(10); c.poke3('START', level - 1); c.switches(reset=True); straight_in(c, 2); c.switches(); straight_in(c); return c
+
+def straight_in(c, frames=0):
+    """This many frames, or until the level waits for the first move. Leaves out the words before the first level of a game: LIGHT asks for them."""
+    for _ in range(frames or 200):
         c.frame()
-        if c.peek('hold') & c.symbols['WAITMOVE']: return c
-    raise RuntimeError(f'level {level} never started')
+        if 0 < c.peek3('LIGHT') < 128: c.poke3('LIGHT', 0)
+        if not frames and c.peek('hold') & c.symbols['WAITMOVE']: return
+    if not frames: raise RuntimeError('the level never started')
 
 def out(c):
     """Has Jack climbed out? If the next level is in the other place, this one goes dark first."""

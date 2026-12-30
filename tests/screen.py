@@ -2,6 +2,7 @@
 import os
 from model import *
 from core import *
+import replay
 
 def place_of(level):
     """0 the boilerworks, 1 the Gasworks: they take turns every four levels."""
@@ -13,11 +14,7 @@ TOP = 41          # scanline of the first map line, counted from VSYNC
 
 def start(level=13):
     """A game that has just begun on this level, with everybody free to move."""
-    c = Core(); c.frame(10); c.poke3('START', level - 1); c.switches(reset=True); c.frame(2); c.switches()
-    for _ in range(200):
-        c.frame()
-        if c.peek('hold') & c.symbols['WAITMOVE']: break
-    c.poke('hold', 0); c.frame(3); return c
+    c = replay.begin(level); c.poke('hold', 0); c.frame(3); return c
 
 def redraw(c):
     """Make the game draw every guard again. Needed after a test has moved several of them at once: one

@@ -420,6 +420,8 @@ Between lda PAGE+3
         bmi .ending
         lda #$80                ; this press is used up: Jack mustn't dig
         sta fireOld
+        lda #LIGHTUP
+        sta LIGHT-WP
         ldx #0
 .level  stx LEVEL-WP
         txa
@@ -544,6 +546,8 @@ NewGame jsr KeepBest
         sta TEXT+10-WP
         lda START
         sta LEVEL-WP
+        lda #LIGHTUP            ; before the first level: a few words about where he is, and the lights come on (crossing.asm)
+        sta LIGHT-WP
         jmp PlayLevel
 .select lda START
         clc

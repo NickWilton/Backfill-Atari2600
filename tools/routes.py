@@ -13,7 +13,7 @@ class Distances:
     def into(self, exit_open):
         back = [[] for _ in range(COLS * ROWS)]
         t = lambda c, r: BED if not 0 <= c < COLS or r >= ROWS else 0 if r < 0 else (LADDER if exit_open else 0) if self.rows[r][c] == '^' else NAMES.index(self.rows[r][c])
-        wall = lambda v: v in (STONE, BED)
+        wall = lambda v: v in (STONE, BED); clear = lambda v: v in (0, EMBER, FALSE, EXIT)      # he can dig below these. An ember he takes first
         for r in range(ROWS):
             for c in range(COLS):
                 here, below = t(c, r), t(c, r + 1)
@@ -23,16 +23,17 @@ class Distances:
                     if 0 <= c2 < COLS and 0 <= r2 < ROWS: back[r2 * COLS + c2].append((r * COLS + c, cost))
                 if here == STONE:                                  # inside a brick somebody dug out
                     go(c, r + 1, TILE if not wall(below) else 40 if below == STONE else 9999)
-                    for d in (-1, 1): go(c + d, r, 40 if t(c + d, r) != BED else 9999)
+                    for d in (-1, 1):                              # next door: open, or a brick that he can have dug out from above
+                        v = t(c + d, r); go(c + d, r, 40 if not wall(v) or v == STONE and (clear(t(c + d, r - 1)) or t(c + d, r - 1) == STONE) else 9999)
                     continue
                 if not held: go(c, r + 1, TILE); continue
                 for d in (-1, 1):
                     if not wall(t(c + d, r)):
                         go(c + d, r, TILE)
-                        if t(c + d, r + 1) == STONE: go(c + d, r + 1, 34)
+                        if t(c + d, r + 1) == STONE and clear(t(c + d, r)): go(c + d, r + 1, 34)
                 if here == LADDER and not wall(t(c, r - 1)): go(c, r - 1, TILE)
                 if not wall(below): go(c, r + 1, TILE)
-                elif below == STONE: go(c, r + 1, 60)
+                elif below == STONE and clear(here): go(c, r + 1, 60)
         return back
     def to(self, target, exit_open=False):
         key = target, exit_open

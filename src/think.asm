@@ -206,8 +206,16 @@ GuardThink
         ldy tBest
         cpy #WAITCOST
         bcc .set
-        beq .prowl              ; the way is taken
-        lda tAltPlan
+        bne .alt
+        lda guardPlan,x         ; the way is taken. He waits near it, but for one second in four he may leave this row by another way: maybe
+        cmp #NOPLAN             ; he is in the way himself. Guards never pass each other, so one of them has to step aside
+        beq .stuck
+        and #P_DETOUR           ; once on his way he sees it through
+        bne .alt
+.stuck  lda frame
+        and #$C0
+        bne .prowl
+.alt    lda tAltPlan
         ldy tAlt
         cpy #$FF
         bne .set

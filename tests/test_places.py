@@ -1,7 +1,7 @@
 """The boilerworks and the Gasworks: two looks and two tunes, taking turns every four levels."""
 from screen import *
 import build_sound, replay
-from test_game import boot, game, frames, until, waiting, press, finish, climb_out, lose, on_title, ending
+from test_game import boot, game, frames, until, press, finish, climb_out, lose, on_title, ending
 from test_music import listen, longest_gap, pace, STEP
 
 def once(notes): return [a for a, b in zip(notes, [None] + notes) if a != b]
@@ -12,6 +12,7 @@ def tune(c, n=200):
         whole = once([build_sound.PITCH[w] for b in t['song'].split() * 2 for w in t['melody'][b.split('/')[0]].split() if w != '.'])
         if any(whole[k:k + len(heard)] == heard for k in range(len(whole))): found.append(i)
     return found
+def waiting(c): return c.peek('hold') & c.symbols['WAITMOVE'] != 0          # loaded, but it may still be dark
 def fresh(c): return c.peek3('HALF') & 16 == 0 and c.peek3('STEPNO') < 24          # it has just started from the top
 
 def test_the_places_take_turns_every_four_levels():
@@ -98,15 +99,44 @@ def test_a_crossing_dims_the_old_place_says_where_he_is_going_and_lights_the_new
         low, high = [next((f for f, rows in enumerate(up) if sum(v > 0 for v in rows[12 * r][24:136]) >= 12), None) for r in (13, max(r for r in range(9) if sum(ch in '#=' for ch in map_now(c)[r]) >= 6))]
         assert low is not None and high is not None and low < high, f'from the bottom up: {low, high}'
 
-def test_only_a_crossing_has_words():
+def test_only_a_crossing_and_a_new_game_have_words():
     for level in (1, 5, 7):
         c = game(level); climb_out(c)
         for _ in range(400):
             assert not c.peek3('LIGHT') and (c.peek3('LEVEL') < level or len([t for t in written(c) if t[0] in words_of(0) + words_of(1)]) == 0); frames(c)
             if waiting(c): break
         assert waiting(c)
-    for start in (lose, lambda c: (c.poke('hold', 0), c.poke3('START', 0), press(c, reset=True), until(c, lambda: waiting(c)))):
-        c = game(5); start(c); assert waiting(c) and not c.peek3('LIGHT')
+    c = game(5); lose(c); assert waiting(c) and not c.peek3('LIGHT'), 'not after a lost life'
+
+def opening(c, begin):
+    """Starts a game and films it until the level can start: (frames with the words, frames of lighting up)."""
+    begin(c); words = 0; lit = 0
+    for f in range(600):
+        t = [] if waiting(c) or on_title(c) else written(c); words += [l for l, _ in t] == words_of(place_of(c.peek3('LEVEL') + 1)); lit += waiting(c)
+        if waiting(c) and not c.peek3('LIGHT'): return words, lit
+        assert c.peek('jackDead') > 127 or not lit or waiting(c), 'started before the lights were on'
+        frames(c)
+    raise AssertionError('the level never started')
+def by_fire(n): return lambda c: (c.joy('F'), frames(c, n), c.joy())
+def by_reset(n): return lambda c: press(c, n, reset=True)
+
+def test_a_new_game_says_where_he_is_and_lights_up():
+    for level in (1, 5, 21):
+        for how in (by_fire(3), by_reset(3)):
+            c = boot(); frames(c, 100); c.poke3('START', level - 1); words, lit = opening(c, how); assert 90 < words < 130 and 30 < lit < 70, (level, words, lit)
+            assert c.peek3('LEVEL') == level - 1 and tune(c) == [place_of(level)]
+            c.poke('hold', 1); c.frame(3); jack = (c.peek('jackX'), c.peek('jackY'), c.peek('jackArt'), c.peek('jackFlip') != 0)
+            d = difference(seen(c), picture(map_now(c), jack, guards_now(c), place_of(level))); assert not d, f'level {level}: {d}'
+
+def test_the_button_that_starts_the_game_does_not_skip_the_words():
+    """It is still down when they come up. Only a new press counts."""
+    for how in (by_fire(45), by_reset(45)): c = boot(); frames(c, 100); words, _ = opening(c, how); assert words > 60, words
+    c = boot(); frames(c, 100); by_fire(12)(c); until(c, lambda: len(written(c)) == 2); frames(c, 20)
+    c.joy('F'); frames(c, 3); c.joy(); m = until(c, lambda: waiting(c)); assert m < 60, m; until(c, lambda: not c.peek3('LIGHT')); frames(c, 20); assert waiting(c) and not c.peek('digTime'), 'and it does nothing else'
+
+def test_a_new_game_after_the_ending_or_in_the_middle_of_one():
+    c = game(2); c.poke('hold', 0); frames(c, 50); words, lit = opening(c, by_reset(3)); assert words > 90 and lit and c.peek3('LEVEL') == 1
+    c = game(24); climb_out(c); until(c, lambda: c.peek('jackDead') == 0); frames(c, 600); words, lit = opening(c, by_fire(8)); assert words > 90 and lit and (c.peek3('LEVEL'), c.peek3('LOOPS')) == (0, 1)
 
 def test_nothing_starts_before_the_lights_are_on():
     c = game(4); climb_out(c); until(c, lambda: waiting(c)); assert c.peek3('LIGHT'); at = c.peek('jackX'), c.peek('jackY'); c.joy('LF')
@@ -119,7 +149,7 @@ def test_fire_skips_the_words_and_does_nothing_else():
     until(c, lambda: not c.peek3('LIGHT')); frames(c, 20); assert waiting(c) and not c.peek('digTime'), 'the level still waits'
 
 def test_reset_while_the_lights_come_on():
-    c = game(4); climb_out(c); until(c, lambda: waiting(c)); frames(c, 10); assert c.peek3('LIGHT'); c.poke3('START', 0); press(c, reset=True); until(c, lambda: waiting(c) and c.peek3('LEVEL') == 0)
+    c = game(4); climb_out(c); until(c, lambda: waiting(c)); frames(c, 10); assert c.peek3('LIGHT'); c.poke3('START', 0); press(c, reset=True); until(c, lambda: waiting(c) and c.peek3('LEVEL') == 0 and not c.peek3('LIGHT'), 500)
     c.poke('hold', 1); c.frame(3); jack = (c.peek('jackX'), c.peek('jackY'), c.peek('jackArt'), c.peek('jackFlip') != 0); assert not c.peek3('LIGHT')
     d = difference(seen(c), picture(map_now(c), jack, guards_now(c), 0)); assert not d, d
 
@@ -129,7 +159,7 @@ def test_pause_and_select_during_a_crossing():
         frames(c, 50); assert c.peek3('LIGHT') == at and [bytes(r) for r in seen(c)] == [bytes(r) for r in picture_], 'paused'
         c.switches(); until(c, lambda: waiting(c) and not c.peek3('LIGHT'), 500); assert c.peek3('LEVEL') == 4
         c = game(4); climb_out(c); until(c, lambda: when(c), 400); press(c, select=True); until(c, lambda: on_title(c)); frames(c, 100); assert on_title(c) and tune(c) == [0]
-        press(c, reset=True); until(c, lambda: waiting(c)); assert not c.peek3('LIGHT'), 'a new game starts at once'
+        press(c, reset=True); until(c, lambda: waiting(c) and not c.peek3('LIGHT'), 500); assert c.peek3('LEVEL') == 3, 'and a new game starts as always'
 
 def test_the_previews_still_fit():
     """make play LEVEL=, CROSSING= and ENDING= build cartridges of their own, with a little more code in some banks."""

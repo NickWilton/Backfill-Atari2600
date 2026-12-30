@@ -1,4 +1,4 @@
-; Finishes level 7 in 28 seconds. Found by tools/solve.py.
+; Finishes level 7 in 25 seconds. Found by tools/solve.py.
 R51 L150 R70 U40 L40 U10 R60 D14 L14 D14 L11 U40 L10 F3 .31 L30
-U70 L20 R40 D14 R137 D28 L14 D14 R91 L204 U20 R130 U20 R40 U70 R20
-L130 U10
+U70 L20 R40 D14 R137 D28 L14 R46 L14 U40 R60 F3 .11 DF3 .21 R12
+L90 U40 R40 U70 R20 L128 U10

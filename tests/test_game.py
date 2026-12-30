@@ -1,10 +1,10 @@
 """Title, starting, lives, score, switches, going from level to level, and sound."""
 from screen import *
-import build_sound
+import build_sound, replay
 
 AUDC0, AUDV0, AUDV1 = 0x15, 0x19, 0x1A
 def text(c): return ''.join('0123456789LX HI'[c.peek3('TEXT', i)] for i in range(12))
-def waiting(c): return c.peek('hold') & c.symbols['WAITMOVE'] != 0
+def waiting(c): return c.peek('hold') & c.symbols['WAITMOVE'] != 0 and not c.peek3('LIGHT')       # and the lights are on
 def frames(c, n=1):
     for _ in range(n):
         lines = c.frame(); assert lines == 262, f'a frame took {lines} scanlines'
@@ -17,7 +17,8 @@ def press(c, n=2, **switch): c.switches(**switch); frames(c, n); c.switches(); f
 def on_title(c): return c.peek3('TITLE') != 0
 def boot(): c = Core(); c.frame(10); return c
 def game(level=1):
-    c = boot(); c.poke3('START', level - 1); press(c, reset=True); until(c, lambda: waiting(c)); return c
+    """A new game at this level, without the words before it (test_places.py looks at those)."""
+    c = replay.begin(level); frames(c, 2); return c
 def climb_out(c):
     """Put Jack at the top of the open exit and let him climb out."""
     c.poke('hold', 0); c.poke('embers', 0); c.poke('exitCol', 0); c.poke('exitRow', 255); c.poke('guards', 0)
@@ -153,7 +154,8 @@ def test_footsteps_and_a_pulse_that_quickens_before_a_hole_closes():
     assert 0 < calm < 40 and quick > calm * 1.8, (calm, quick)
 
 def test_level_start_and_level_clear_have_tunes():
-    c = boot(); c.mute = True; press(c, reset=True); until(c, lambda: waiting(c)); assert loud(c, 60) > 30       # with music on, the theme starts instead
+    c = boot(); c.mute = True; press(c, reset=True); assert loud(c, 60) > 30       # with the words before the first level. With music on, the theme starts instead
+    until(c, lambda: waiting(c))
     c.poke('hold', 0); c.poke('embers', 0); c.poke('exitCol', 0); c.poke('exitRow', 255); c.poke('guards', 0)
     c.lib.bf_cartram()[1280] = LADDER; c.poke('jackX', 0); c.poke('jackY', 0); c.joy('U'); frames(c, 4); c.joy(); assert loud(c, 60) > 30
 
