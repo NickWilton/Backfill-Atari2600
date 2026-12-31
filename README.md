@@ -71,7 +71,9 @@ Set both difficulty switches to **B** first. The right one on A turns the music 
 
 With a **SaveKey** or an **AtariVox** in the right port, your best score is still there after you switch off.
 
-> **Testers wanted.** So far Backfill has only been tested in Stella. If you play it on a real console, please [open an issue](https://github.com/NickWilton/Backfill-Atari2600/issues) and say how it went.
+> **Runs on real hardware.** Tested on an Atari 2600+, a 2600 Jr and a 4-switch VCS. Thanks to Newbroo Games!
+>
+> **PAL testers wanted.** If you play it on a PAL console, please [open an issue](https://github.com/NickWilton/Backfill-Atari2600/issues) and say how it went.
 
 ## How does it fit?
 
