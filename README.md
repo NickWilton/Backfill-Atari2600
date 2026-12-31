@@ -1,5 +1,7 @@
 https://github.com/user-attachments/assets/1966119d-e36e-4a63-bd68-a09322fe392d
 
+<p align="center">Turn your speakers on, and click the speaker in the player to hear the music!</p>
+
 <p align="center">
   <a href="https://github.com/NickWilton/Backfill-Atari2600/releases/latest"><b>Download the game</b></a> ·
   <a href="print/backfill-manual.pdf"><b>Read the manual</b></a>
