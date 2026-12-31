@@ -16,7 +16,7 @@ The old boilerworks has been closed for years, but its embers are still glowing.
 
 | The Boilerworks | The Gasworks |
 |:---:|:---:|
-| <img src="docs/images/boilerworks.gif" width="400" alt="Jack digs a hole in level 3 and a Stoker falls in"> | <img src="docs/images/gasworks.gif" width="400" alt="Jack is chased around level 31"> |
+| <img src="docs/images/boilerworks.gif" width="380" alt="Jack digs a hole in level 3 and a Stoker falls in"> | <img src="docs/images/gasworks.gif" width="380" alt="Jack is chased around level 31"> |
 | Hot, orange and full of ladders. | Next door. Colder, and the embers burn blue. |
 
 You go back and forth between them every four levels. Each has its own music.
