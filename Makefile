@@ -5,6 +5,7 @@
 #             there every level is over at the first move
 # make solve  finds and records new solutions for every level (minutes); needed after changes to the game's rules or timing
 # make critic judges all levels in short; make critic LEVEL="3 4" these two with every check and pictures in build/critic
+# make print  draws the cartridge's labels and the manual for the printer, into print/
 ROM := build/backfill.bin
 PALROM := build/backfill-pal60.bin
 all: $(ROM) $(PALROM)
@@ -45,4 +46,6 @@ solve: $(ROM) build/harness/libbf.dylib
 	python3 tools/solve.py $$(ls levels | sed -n 's/^0*\([0-9]*\)\.txt$$/\1/p')
 critic: $(ROM) build/harness/libbf.dylib
 	python3 tools/critic.py $(LEVEL)
-.PHONY: all test play solve critic
+print: $(ROM) build/harness/libbf.dylib
+	python3 tools/print/export.py
+.PHONY: all test play solve critic print
