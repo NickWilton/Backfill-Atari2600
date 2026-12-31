@@ -11,7 +11,7 @@ The old boilerworks has been closed for years, but its embers are still glowing.
 
 **Backfill** is a new game for the Atari 2600, inspired by Lode Runner. It has 35 levels, four kinds of enemy and two tunes. It runs on the original console, and nothing on the screen flickers.
 
-## Two places to rob
+## Two places to explore
 
 | The Boilerworks | The Gasworks |
 |:---:|:---:|
