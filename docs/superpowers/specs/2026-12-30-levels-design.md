@@ -110,7 +110,7 @@ Danger rises from 0% to about 60%. The first level after a change of place is a 
 | Levels | 1–4 | 5–8 | 9–12 | 13–16 | 17–20 | 21–24 | 25–28 | 29–32 | 33–35 |
 |---|---|---|---|---|---|---|---|---|---|
 | Danger | 0–10 | 8–16 | 14–22 | 20–28 | 26–34 | 32–40 | 38–50 | 44–54 | 52–60 |
-| Guards | 1–2 | 2 | 2–3 | 3 | 3–4 | 3–4 | 3–4 | 4 | 4 |
+| Guards | 1–2 | 2 | 2–3 | 3 | 3–4 | 3–4 | 3–4 | 4, on level 32 three | 4 |
 
 Today's level 16, which Nick found hard but possible, with little room for error, stands at 51%. It becomes level 28. Only the last few are harder.
 
@@ -126,7 +126,7 @@ The place changes every four levels, as today. The last three are in the boilerw
 | 3 | The Vault | 3, polish | Dig into solid brick, and out of it again |
 | 4 | Twin Stacks | 4, rework | Two towers joined by a rope at the top and a bridge below, and a box under the bridge to break out of at the right moment |
 | | **Gasworks: meeting the guards** | | |
-| 5 | Backstairs | new | The Hothead: he wins on the flat, so lose him on the stairs |
+| 5 | Backstairs | new | The Hothead: he wins on the flat, so lose him on the stairs, or on a short ladder that leads nowhere: up, and down behind him **(Nick)** |
 | 6 | The Lure | 6, polish | The Watchman on the only way up: dig in front of him as he charges, then cross |
 | 7 | Lattice | 7, polish | Hardly any floor. The Heavy is out of a hole in a second, so holes are no shelter |
 | 8 | Two Deep | 8, polish | A hole two bricks deep needs a start two bricks wide |
@@ -148,7 +148,7 @@ The place changes every four levels, as today. The last three are in the boilerw
 | | **Gasworks: plan ahead** | | |
 | 21 | The Safe | 18, rework | Two locks to one vault, and this time somebody guards it |
 | 22 | One Way Round | new | Drops that make the whole level a single lap. Miss an ember and you go round again |
-| 23 | Foundry | 21, rework | A Heavy in the middle who can reach both moulds |
+| 23 | Foundry | 21, rework | A Heavy in the middle who can reach both moulds. A short ladder at each side, only to get past the Hothead **(Nick)** |
 | 24 | Night Shift | new | Three Watchmen, three floors. Each crossing is a duel |
 | | **Boilerworks: use the guards** | | |
 | 25 | Sent Upstairs | new | A Stoker holds the lowest floor. Bury him, and he comes back at the top |
@@ -159,7 +159,7 @@ The place changes every four levels, as today. The last three are in the boilerw
 | 29 | High Wire | new | Nothing to dig up there. Lead them down first, then climb |
 | 30 | Double Bridge | new | One hole is not enough: trap two, one after the other, and cross both |
 | 31 | Borrowed Time | new | A guard on every floor, right below you. Open a hole, lure him away, and be back before it closes (replaces a run through holes that Jack can't climb out of) |
-| 32 | Crucible | new | All embers in the middle, four ways in, each a different risk, and four Hotheads |
+| 32 | Lamplighter | new | Three Watchmen on three long floors. Up a short ladder Jack is off their floor, so they calm down and walk past below: from lamp post to lamp post. Replaces Crucible, the easiest level after 16 **(Nick)** |
 | | **Boilerworks: the boiler** | | |
 | 33 | Firebox | new | Solid ground everywhere. Every road is one you dig, and the middle lies two bricks deep |
 | 34 | The Flue | new | Straight up, floor by floor, with all four on your heels |

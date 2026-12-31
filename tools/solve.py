@@ -6,6 +6,7 @@
 Best-first search in three orders at once: soonest finish, a greedier version of that, and fewest
 embers left. A move is one tile of running, climbing or falling, a dig, or a short wait. What is
 left to do is estimated from walking distances to the remaining embers, digging included.
+With PATIENT=1 it also tries long waits.
 If the level has a recording already, every point of it that still works is a place to start from too."""
 import ctypes as C, heapq, multiprocessing as mp, os, signal, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, 'harness')]
@@ -14,7 +15,8 @@ from routes import Distances
 
 COLS, ROWS, TILE = 28, 14, 10                     # ten frames to cross a tile
 EMBER, HOLE, PLUG = 5, 8, 9
-STEPS = ('L', 'R', 'U', 'D', '')
+PATIENT = 'PATIENT' in os.environ                 # also tries long waits. Level 32 needs that: Jack lets the Watchmen walk past
+STEPS = ('L', 'R', 'U', 'D', '') + (('Z',) if PATIENT else ())
 MOVES = STEPS + ('F', 'DF')
 
 # ---- in the worker processes: the real game ------------------------------------------------------
@@ -53,10 +55,11 @@ def work(level, known, jobs, results):
                 before = tiles(c); c.joy(keys); c.frame(3); c.joy(); c.frame(11); played = [(keys, 3), ('', 11)]
                 if sum(v == HOLE for v in tiles(c)) <= sum(v == HOLE for v in before): continue
             else:
-                c.joy(keys); n = 0
-                while n < 14:
+                most, least = (45, 45) if keys == 'Z' else (14, TILE)
+                keys = keys.strip('Z'); c.joy(keys); n = 0
+                while n < most:
                     c.frame(); n += 1; x, y = c.peek('jackX'), c.peek('jackY')
-                    if c.peek('jackDead') or replay.out(c) or n >= TILE and (not keys or (x % 4 == 0 and y % 12 in (0, 1, 11))): break
+                    if c.peek('jackDead') or replay.out(c) or n >= least and (not keys or (x % 4 == 0 and y % 12 in (0, 1, 11))): break
                 played = [(keys, n)]
                 if keys and (x, y) == (x0, y0) and not (c.peek('jackDead') or replay.out(c)): continue      # a wall
             now = facts(c, sum(n for _, n in played))
@@ -124,7 +127,7 @@ def solve(level, workers, limit, greeds=(1.5, 4), crowd=60, care=0):
                 if key in seen or crowds.get(place, 0) >= crowd: continue
                 h = estimate(dist, now, exit_top)
                 if h is None: continue
-                seen.add(key); crowds[place] = again = crowds.get(place, 0) + 1; h += 25 * again      # been here before: later
+                seen.add(key); crowds[place] = again = crowds.get(place, 0) + 1; h += (8 if PATIENT else 25) * again      # been here before: later
                 add(costs[me], h, now, state, me)
         return None, 0, tried, time.time() - t, best
     finally:
