@@ -15,7 +15,7 @@ def until(c, done, limit=400):
     raise AssertionError(f'nothing happened in {limit} frames: {text(c)}')
 def press(c, n=2, **switch): c.switches(**switch); frames(c, n); c.switches(); frames(c, 2)
 def on_title(c): return c.peek3('TITLE') != 0
-def boot(): c = Core(); c.frame(10); return c
+def boot(): c = Core(); c.to_title(); return c
 def game(level=1):
     """A new game at this level, without the words before it (test_places.py looks at those)."""
     c = replay.begin(level); frames(c, 2); return c

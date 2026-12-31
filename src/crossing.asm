@@ -116,10 +116,14 @@ PowerOn lda #0
         bne .shape
         ldx #FRONTSIZE-1
         lda #0
-        sta LIGHT-WP
+        sta LIGHT-WP            ; (which asks for the credits)
 .front  sta OLDLOOK-WP,x
         dex
         bpl .front
+        lda #STEPFRAMES         ; the theme starts with the credits
+        sta TEMPO-WP
+        lda #$80                ; if Fire is down: that is no reason to start a game
+        sta fireOld
         ifconst FIRSTLEVEL      ; make play LEVEL=6
         lda #FIRSTLEVEL-1
         sta START-WP
@@ -136,10 +140,4 @@ PowerOn lda #0
         sta TEXT-WP,x
         dex
         bpl .text
-        lda PAGE+0
-        lda #0                  ; the best score, and the status bar, which is on show once before it is first drawn
-        tax
-.page0  sta PFTAB6-WP,x
-        dex
-        bne .page0
-        rts
+        jmp ClearPage

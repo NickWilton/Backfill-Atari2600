@@ -122,8 +122,8 @@ class Stage:
 
     def put_guard(self, i, col, row, state='G_ARRIVED', time=0xFF):
         c = self.c; r = row + self.pad
-        for n, v in dict(guardX=col * 4, guardY=r * 12, guardLo=r, guardHi=r, guardState=c.symbols[state], guardPlan=time, guardHas=0).items(): c.poke(n, v, i)
-        for n, v in kind_numbers(c, self.kinds[i]).items(): c.poke3(n, v, i)
+        for n, v in dict(guardX=col * 4, guardY=r * 12, guardLo=r, guardHi=r, guardState=c.symbols[state], guardPlan=time, guardHas=0, guardArt=0).items(): c.poke(n, v, i)
+        for n, v in dict(kind_numbers(c, self.kinds[i]), STEPACC=0).items(): c.poke3(n, v, i)         # the level that was loaded may have had fewer guards
         self.heat(i, 0); self.home(i, row if self.kinds[i] == WATCHMAN else None)
 
     def home(self, i, row):

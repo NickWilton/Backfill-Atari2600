@@ -1,7 +1,7 @@
 """When the last life is gone: how far he got, his score, and the best game so far."""
 from screen import *
 from test_game import boot, game, frames, until, waiting, press, finish, lose, on_title, is_over, text, shown, ending
-from test_places import written
+from test_places import written, strata
 import replay
 
 def lines(c): frames(c, 3); return [l for l, _ in written(c)]
@@ -33,9 +33,8 @@ def test_levels_count_on_after_level_24():
     c = game(20); c.poke3('START', 0); c.poke3('LOOPS', 9); c.poke3('TEXT', 1, 11); lose(c, wait=False); until(c, lambda: len(written(c)) == 6, 20); assert lines(c)[1] == says(99, 0, 99, 0)[1], 'two digits are all there is room for'
 
 def test_its_colours_and_that_nothing_else_is_on_the_screen():
-    for level, place in ((1, 0), (5, 1)):
-        c = boot(); play(c, level, 500); frames(c, 3); glow = build_art.PLACES[place]['glow'][1]
-        assert [v for _, v in written(c)] == [build_art.BACK["HUDCOL"]] * 3 + [glow] * 3
+    for level in (1, 5):                    # the boilerworks and the Gasworks
+        c = boot(); play(c, level, 500); frames(c, 3); assert len(written(c)) == 6 and strata([v for _, v in written(c)]), 'the colours of the logo'
         shown = [y for y, r in enumerate(c.screen()) if any(r)]; assert len(shown) == 60, len(shown)
         assert all(not any(r[:56]) and not any(r[106:]) for r in c.screen())
         old = [bytes(r) for r in c.screen()]

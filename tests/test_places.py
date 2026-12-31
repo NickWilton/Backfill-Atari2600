@@ -67,6 +67,9 @@ def written(c):
             block = rows[y:y + 10]; out.append((tuple(''.join('#' if v else '.' for v in r[56:104]) for r in block[::2]), max(v for r in block for v in r))); y += 10
         else: y += 1
     return out
+def strata(colours):
+    """Lines of text run through the logo's colours, from the top of it to the bottom: each line its own."""
+    at = [build_art.LOGO_COL.index(v) for v in colours]; return len(at) > 1 and at == sorted(set(at)) and at[0] == 0
 def words_of(place): return [tuple(build_art.words(l)) for l in build_art.CROSSING[place]]
 def crossing(level):
     """Finishes this level and films everything up to the first frame in which the next one can start."""

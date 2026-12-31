@@ -36,14 +36,26 @@ FARCALLS = $F7E0
         lda BANK+0
         rts
         endm
+        mac farbar              ; bank 5 -> 6
+        lda BANK+6
+        jsr DrawBar
+        lda BANK+5
+        rts
+        endm
         mac farblack            ; bank 5 -> 0
         lda BANK+0
         jsr BlackFrame
         lda BANK+5
         rts
         endm
-        mac farbest             ; bank 6 -> 5
-        lda BANK+5
+        mac farblack4           ; bank 4 -> 0
+        lda BANK+0
+        jsr BlackFrame
+        lda BANK+4
+        rts
+        endm
+        mac farbest             ; bank 6 -> 4
+        lda BANK+4
         jsr KeepBest
         lda BANK+6
         rts
@@ -93,9 +105,11 @@ FarTick    = FARCALLS+20
 FromTunes  = FARCALLS-32         ; bank 0 -> 5 and back, for the notes of the themes: see tunes.asm
 ToTunes    = FromTunes+4
 FarLights  = FARCALLS-22
-FarBest    = FARCALLS-42
+FarBest    = FARCALLS-32
 FarBlack   = FARCALLS-52
 FarText    = FARCALLS-62
+FarBlack4  = FARCALLS-42
+FarBar     = FARCALLS-42
 FarByte    = $F7F4              ; bank 0 -> 4 or 5, see unpack.asm. No RTS may be at $F7FF: the 6502 also reads the byte after
                                 ; it, and reading $F800 changes the cartridge RAM
 
@@ -104,6 +118,15 @@ SOUNDAT = $F39C                 ; where the sound's code is matters to its timin
         org 0
         rorg $F000
         include "levels.asm"
+; The end of PowerOn (crossing.asm), which finds room here. X = $FF
+        subroutine
+ClearPage lda PAGE+0
+        inx
+        txa                     ; the best score, and the status bar, which is on show once before it is first drawn
+.page0  sta PFTAB6-WP,x
+        dex
+        bne .page0
+        rts
         echo "bank 0 free before the sound:", SOUNDAT-*
         ds SOUNDAT-*,$EA
         include "sound.asm"
@@ -114,7 +137,7 @@ SOUNDAT = $F39C                 ; where the sound's code is matters to its timin
         ds FarText-*,$EA
         fartext
         farblack
-        ds FromTunes-*,$EA
+        farblack4
         fartunes
         farlights
         ds FARCALLS-*,$EA
@@ -233,11 +256,17 @@ Hotter  clc
         ds $F800-*,$EA
         rend
 
-; ==== Bank 4: the levels ====================================================
+; ==== Bank 4: the levels, and the best score's SaveKey ========================
         org $2000
         rorg $F000
+        include "savekey.asm"
         include "levels4.inc"
-        echo "bank 4 free:", FarByte-*
+        echo "bank 4 free:", FarBlack4-*, "and", FarByte-KeyEnd
+        ds FarBlack4-*,$EA
+        farblack4
+        farbest
+        keyrest
+KeyEnd
         ds FarByte-*,$EA
         farbyte
         ds $F800-*,$EA
@@ -250,13 +279,12 @@ Hotter  clc
         include "tunes.asm"
         include "tunes.inc"
         include "text.asm"
-        include "savekey.asm"
         include "levels5.inc"   ; those that bank 4 has no room for
         echo "bank 5 free:", FarText-*
         ds FarText-*,$EA
         fartext
         farblack
-        farbest
+        farbar
         fartunes
         ds FarStage-*,$EA
         farstage
@@ -270,7 +298,7 @@ Hotter  clc
         org $3000
         rorg $F000
         include "logo.asm"
-        barkernel DrawBar,HUD,10,0,0
+        barkernel DrawBar,HUD,10,BarCol
 ; The other way round than PutX (front.asm): keeps all that is on show but its L at LAST
         subroutine
 Keep    ldx #10
@@ -285,10 +313,11 @@ Keep    ldx #10
         ds $F100-*,$EA          ; the logo must start a page
         include "front.inc"
         include "front.asm"
-        echo "bank 6 free:", FarBest-*, "and", FarLights-FarBest-10
-        ds FarBest-*,$EA
+        include "bar.inc"       ; (not before front.asm: where that is matters to its timing, and so to the recorded solutions)
+        echo "bank 6 free:", FarBar-*
+        ds FarBar-*,$EA
+        farbar
         farbest
-        ds FarLights-*,$EA
         farlights
         ds FarScene-*,$EA
         farscene
@@ -310,8 +339,14 @@ start   cld
         txs
         lda BANK+0
         jsr PowerOn
-        lda BANK+5
+        lda BANK+4
         jsr KeyLoad
+        ifnconst FIRSTLEVEL     ; not with make play LEVEL=6
+        ifnconst ENDING
+        lda BANK+5
+        jsr TextScreen          ; the credits
+        endif
+        endif
 load    lda BANK+0
         jsr LoadLevel           ; about 15 black frames, in step with the TV
         lda BANK+1

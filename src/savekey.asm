@@ -76,7 +76,7 @@ KeepBest
         dex
         bpl .digit
         bcs .done
-        jsr FarBlack
+        jsr FarBlack4
         jsr CopyBest
         jsr KeySum
         sta KEYCHECK-WP
@@ -92,35 +92,35 @@ KeepBest
 .done   lda PAGE+3
         rts
 
-; The check -> A
+; The number of level A (0 = the first) after Y times all of them -> tNums+X, two characters. No more than 99
         subroutine
-KeySum  lda #KEYSEED
-        ldx #KEYSIZE-2
-        clc
-.add    adc BEST,x
-        dex
-        bpl .add
+Number  clc
+        adc #1
+        bcc .loops
+.more   adc #LEVELS
+.loops  dey
+        bpl .more
+        cmp #100
+        bcc .fits
+        lda #99
+.fits   sec
+.ten    iny                     ; (Y starts at -1)
+        sbc #10
+        bcs .ten
+        adc #10
+        sta tNums+1,x
+        sty tNums,x
         rts
-
-; Data up while the clock is high: the end. And all lines are inputs again
-KeyStop lda #0
-        sta SWCHA
-        lda #KEYCLOCK+KEYDATA
-        sta SWACNT
-        lda #KEYCLOCK
-        sta SWCHA
-        lda #0
-        sta SWACNT
-KeyDone rts
 
 ; Goes to KEYADDR. Carry set: there is no key
 KeyFind lda #$A0                ; write
         jsr KeyStart
-        bcs KeyDone
+        bcs .gone
         lda #>KEYADDR
         jsr KeySend
         lda #<KEYADDR
         jmp KeySend
+.gone   rts
 
 ; Data down while the clock is high: the beginning. Then sends A. Stella knows a game for the SaveKey by these four instructions
 KeyStart
@@ -154,3 +154,27 @@ KeyByte sta tmp
         bne .bit
         lda tmp
         rts
+
+; The rest goes where there is a gap between the far calls
+        mac keyrest
+; The check -> A
+        subroutine
+KeySum  lda #KEYSEED
+        ldx #KEYSIZE-2
+        clc
+.add    adc BEST,x
+        dex
+        bpl .add
+        rts
+
+; Data up while the clock is high: the end. And all lines are inputs again
+KeyStop lda #0
+        sta SWCHA
+        lda #KEYCLOCK+KEYDATA
+        sta SWACNT
+        lda #KEYCLOCK
+        sta SWCHA
+        lda #0
+        sta SWACNT
+KeyDone rts
+        endm

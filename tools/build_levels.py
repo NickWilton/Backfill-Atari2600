@@ -76,7 +76,7 @@ def count():
     n = 0
     while os.path.exists(path(n + 1)): n += 1
     return n
-ROOM = 0x7F4                    # bank 4, all but the code that fetches a byte from it. What doesn't fit goes to bank 5
+ROOM = 0x6B3                    # bank 4 between the SaveKey's code and the far calls. What doesn't fit goes to bank 5
 
 if __name__ == '__main__':
     levels = [read(path(number)) for number in range(1, count() + 1)]

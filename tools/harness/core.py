@@ -44,6 +44,16 @@ class Core:
         for _ in range(n): lines = self.lib.bf_frame()
         return lines
 
+    def to_title(self):
+        """From power-on past the credits to the title, on show for a moment. As if there were no credits: frame counter and theme start there."""
+        y = self.symbols
+        if 'CREDITS' not in y: self.frame(10); return
+        self.frame(8)                                        # their words are put together by now
+        for n in range(y['OLDLOOK'], y['TEXT']): self.lib.bf_cartram()[1792 + (n & 255)] = 0
+        for n in range(y['LEVEL'], y['PLACE'] + 1):
+            if n != y['TEMPO'] and n != y['START']: self.lib.bf_cartram()[1792 + (n & 255)] = 0
+        self.poke('frame', 255); self.poke('tTime', 1); self.frame(9)
+
     def watch(self):
         """From now on, note in every frame when the game's work above and below the picture is done."""
         self.lib.bf_watch(self.symbols['waitTop'], self.symbols['bottom'])

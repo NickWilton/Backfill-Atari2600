@@ -9,7 +9,7 @@ def keys_path(level): return os.path.join(ROOT, f'levels/{level:02d}.keys')
 
 def begin(level):
     """The level, loaded and waiting for the first move. Always takes the same number of frames."""
-    c = Core(); c.frame(10); c.poke3('START', level - 1); c.switches(reset=True); straight_in(c, 2); c.switches(); straight_in(c); return c
+    c = Core(); c.to_title(); c.poke3('START', level - 1); c.switches(reset=True); straight_in(c, 2); c.switches(); straight_in(c); return c
 
 def straight_in(c, frames=0):
     """This many frames, or until the level waits for the first move. Leaves out the words before the first level of a game: LIGHT asks for them."""

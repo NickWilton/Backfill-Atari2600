@@ -24,33 +24,39 @@ KINDS = [(0x5E, 0x58, 0x54), (0x48, 0x44, 0x42), (0xCC, 0xC6, 0xC4), (0x0C, 0x08
 def tints(place): return [(tint(*k), tint(*k, PLACES[place]['glow']) if i < 2 else None) for i, k in enumerate(KINDS)]
 TINTS = tints(0)
 GUARD_COL, EMBER_COL = TINTS[0]
-GLYPH = {'0': [7,5,5,5,7], '1': [2,6,2,2,7], '2': [7,1,7,4,7], '3': [7,1,3,1,7], '4': [5,5,7,1,1], '5': [7,4,7,1,7],
-         '6': [7,4,7,5,7], '7': [7,1,2,2,2], '8': [7,5,7,5,7], '9': [7,5,7,1,7], 'L': [4,4,4,4,7], 'V': [5,5,5,5,2],
+# The game's lettering, three pixels by five: rounded like bent pipes. First what the status bar needs, then the rest
+GLYPH = {'0': [2,5,5,5,2], '1': [2,6,2,2,7], '2': [6,1,2,4,7], '3': [6,1,2,1,6], '4': [5,5,7,1,1], '5': [7,4,6,1,6],
+         '6': [3,4,6,5,2], '7': [7,1,2,2,2], '8': [2,5,2,5,2], '9': [2,5,3,1,6], 'L': [4,4,4,4,3], 'V': [5,5,5,5,2],
          'X': [5,5,2,5,5], 'H': [5,5,7,5,5], 'I': [7,2,2,2,7], ' ': [0,0,0,0,0]}
-# What the status bar says after level 24
-LETTERS = {'Y': [5,5,2,2,2], 'O': [7,5,5,5,7], 'U': [5,5,5,5,7], 'D': [6,5,5,5,6], 'T': [7,2,2,2,2], '!': [2,2,2,0,2], 'A': [2,5,7,5,5], 'B': [6,5,6,5,6],
-           'E': [7,4,6,4,7], 'G': [7,4,5,5,7], 'K': [5,5,6,5,5], 'M': [5,7,7,5,5], 'C': [7,4,4,4,7], 'N': [6,5,5,5,5], 'R': [6,5,6,5,5], 'S': [7,4,7,1,7], 'W': [5,5,5,7,5], **GLYPH}
+LETTERS = {'A': [2,5,7,5,5], 'B': [6,5,6,5,6], 'C': [3,4,4,4,3], 'D': [6,5,5,5,6], 'E': [3,4,6,4,3], 'G': [3,4,5,5,3], 'K': [5,5,6,5,5],
+           'M': [7,7,5,5,5], 'N': [6,5,5,5,5], 'O': [2,5,5,5,2], 'P': [6,5,6,4,4], 'R': [6,5,6,5,5], 'S': [3,4,2,1,6], 'T': [7,2,2,2,2],
+           'U': [5,5,5,5,3], 'W': [5,5,5,7,7], 'Y': [5,5,2,2,2], '!': [2,2,2,0,2], **GLYPH}
+METAL = [0x0E, 0x0C, 0x0A, 0x08, 0x06]      # the status bar, from the top down
 def words(text):
     """Up to 12 characters, in the middle of the status bar's 48 pixels."""
     return [''.join(f'{LETTERS[ch][r]:03b}.' for ch in text).center(48, '.').replace('1', '#').replace('0', '.') for r in range(5)]
 def bar_bytes(rows): return [int(row[8 * c:8 * c + 8].replace('#', '1').replace('.', '0'), 2) for c in range(6) for row in rows[::-1]]     # six columns, bottom line first
 MESSAGE = words('YOU DID IT!')
-# The screens of text, see text.asm: up to 12 characters a line, whether it glows in the colour of the place, and the black lines above it.
-# Small letters are the numbers put there in play. First between the two places, for each one on the way in, then when the game is over (Nick's words)
+# The screens of text, see text.asm: up to 12 characters a line, its colour, and the black lines above it. The colours run through the logo's.
+# Small letters are the numbers put there in play. First between the two places, for each one on the way in, then when the game is over, and
+# last who made it, at power-on (all Nick's words)
 CROSSING = [('ENTERING THE', 'BOILERWORKS'), ('ARRIVING AT', 'THE GASWORKS')]
 GAMEOVER = ['YOU MADE IT', 'TO LEVEL bc', 'SCORE efghi', 'HIGH SCORE', 'pqrst', 'LEVEL mn']
-SCREENS = [[(a, 1, 51), (b, 1, 13), ('abcdefghijkl', 0, 64)] for a, b in CROSSING] + [[(t, i > 2, (13, 6, 6, 20, 6, 6)[i]) for i, t in enumerate(GAMEOVER)]]
+CREDITS = [('COPYRIGHT', 0xAC, 2), ('2026', 0xAA, 4), ('NICK WILTON', 0x8A, 4), ('MIT LICENSE', 0x88, 14), ('INSPIRED BY', 0x68, 14), ('LODE RUNNER', 0x66, 4),
+           ('PROGRAMMED', 0x36, 14), ('BY CLAUDE', 0x2A, 4)]
+SCREENS = [[(t, PLACES[place]['glow'][1], gap) for t, gap in zip(CROSSING[place], (51, 13))] for place in (0, 1)] + [list(zip(GAMEOVER, (0xAC, 0xAA, 0x8A, 0x68, 0x36, 0x2A), (13, 6, 6, 20, 6, 6)))] + [CREDITS]
 CODES = '0123456789LX HI'            # as in the status bar's TEXT
 CODES += ''.join(sorted({ch for s in SCREENS for t, *_ in s for ch in t if not ch.islower()} - set(CODES)))
-def text_tables(f):
-    assert len(CODES) <= 32; glyphs = [LETTERS[ch][::-1] for ch in CODES.ljust(32)]
-    byte(f, 'Font', [glyphs[2 * g][r] << 5 | glyphs[2 * g + 1][r] << 1 for g in range(16) for r in range(5)])                 # two characters in one
+def text_tables(f, tv):
+    glyphs = [LETTERS[ch][::-1] for ch in CODES + ' ' * (len(CODES) % 2)]
+    byte(f, 'Font', [glyphs[2 * g][r] << 5 | glyphs[2 * g + 1][r] << 1 for g in range(len(glyphs) // 2) for r in range(5)])       # two characters in one
     lines = [l for s in SCREENS for l in s]; first = [sum(len(s) for s in SCREENS[:i]) for i in range(len(SCREENS) + 1)]
     byte(f, 'TextFirst', first)
     byte(f, 'Strings', [128 + ord(ch) - ord('a') if ch.islower() else CODES.index(ch) for t, *_ in lines for ch in (' ' * ((12 - len(t)) // 2) + t).ljust(12)])
     byte(f, 'LineGap', [gap for *_, gap in lines])
     odd = lambda i: len(lines[i][0]) % 2                       # half a character further right
-    byte(f, 'LineMove', [(0, 0xE0, 0x20)[odd(i) - (0 if i in first else odd(i - 1))] | int(lines[i][1]) for i in range(len(lines))])      # and bit 0: glows
+    colours = sorted({c for _, c, _ in lines}); assert len(colours) <= 16; byte(f, 'LineCol', tv(colours))
+    byte(f, 'LineMove', [(0, 0xE0, 0x20)[odd(i) - (0 if i in first else odd(i - 1))] | colours.index(lines[i][1]) for i in range(len(lines))])      # and which of LineCol
 LOGO = {
  'B': '####. ##.## ##.## ##.## ####. ##.## ##.## ##.## ##.## ####.',
  'A': '.###. ##.## ##.## ##.## ##### ##.## ##.## ##.## ##.## ##.##',
@@ -70,15 +76,15 @@ SCENE = ['H###############',
          '....*...*..H....',
          '================']
 SCENE_CAPS = [(0xAA, 0xA4), None, (0x8A, 0x84), None, (0x68, 0x62), None, (0x68, 0x62)]
-# For defs.asm: the status bar, and what glows in each place
-BACK = dict(HUDCOL=0x0C, LAMP0=PLACES[0]['glow'][0], BELLY0=PLACES[0]['glow'][1], LAMP1=PLACES[1]['glow'][0], BELLY1=PLACES[1]['glow'][1])
+# For defs.asm: what glows in each place
+BACK = dict(LAMP0=PLACES[0]['glow'][0], BELLY0=PLACES[0]['glow'][1], LAMP1=PLACES[1]['glow'][0], BELLY1=PLACES[1]['glow'][1])
 def look(place):
     """What the loader copies: the five line colours, then the light and the dark floor tops from the bottom row up."""
     top, middle, bottom = PLACES[place]['caps']; rows = [bottom] * 4 + [middle] * 4 + [top] * 6
     return PLACES[place]['lines'] + [light for light, _ in rows] + [dark for _, dark in rows]
 # PAL consoles number their colours differently. For each colour of ours the PAL one that looks most like it, by Stella's
 # palettes, but always keeping light, middle and dark shades of the same thing apart.
-PAL = {0x00: 0x00, 0x04: 0x06, 0x08: 0x0A, 0x0C: 0x0C, 0x0E: 0x0E, 0x2A: 0x28, 0x2E: 0x2A, 0x30: 0x40, 0x32: 0x42, 0x34: 0x44, 0x36: 0x46,
+PAL = {0x00: 0x00, 0x04: 0x06, 0x06: 0x08, 0x08: 0x0A, 0x0A: 0x0A, 0x0C: 0x0C, 0x0E: 0x0E, 0x2A: 0x28, 0x2E: 0x2A, 0x30: 0x40, 0x32: 0x42, 0x34: 0x44, 0x36: 0x46,
        0x42: 0x62, 0x44: 0x64, 0x48: 0x66, 0x54: 0x84, 0x58: 0x86, 0x5E: 0x8A, 0x62: 0xA2, 0x66: 0xA4, 0x68: 0xA6, 0x74: 0xC4, 0x7A: 0xC8,
        0x80: 0xC0, 0x82: 0xD0, 0x84: 0xD2, 0x86: 0xD4, 0x88: 0xD4, 0x8A: 0xD6, 0x96: 0xB6, 0x9C: 0xBA,
        0xA4: 0x92, 0xA8: 0x96, 0xAA: 0x98, 0xAC: 0x9A, 0xAE: 0x9A, 0xBE: 0x7C, 0xC4: 0x52, 0xC6: 0x56, 0xCC: 0x5A}
@@ -137,6 +143,8 @@ if __name__ == '__main__':
         half = lambda row, reg: [sum((lit[row[8 * reg + c]] >> p & 1) << (c if reg else 7 - c) for c in range(8)) for p in pattern]      # PF1, then PF2
         cols, pf = [tv(colour(cap or (0, 0))) for cap in SCENE_CAPS], [[half(r, reg) for r in SCENE] for reg in (0, 1)]
         byte(f, 'TopCol', cols[0]); byte(f, 'TopPF1', pf[0][0]); byte(f, 'TopPF2', pf[1][0])
+    with open(os.path.join(OUT, 'bar.inc'), 'w') as f:              # bank 6
+        byte(f, 'BarCol', tv([c for c in METAL[::-1] for _ in '12']))
     with open(os.path.join(OUT, 'glyphs.inc'), 'w') as f:
         glyphs = [GLYPH[ch][::-1] for ch in '0123456789LX HI']
         byte(f, 'Times5', [5 * i for i in range(15)])
@@ -144,7 +152,7 @@ if __name__ == '__main__':
     with open(os.path.join(OUT, 'ending.inc'), 'w') as f:           # bank 5
         byte(f, 'Message', bar_bytes(MESSAGE))
     with open(os.path.join(OUT, 'text.inc'), 'w') as f:             # bank 5
-        text_tables(f)
+        text_tables(f, tv)
     flat = lambda rows: [v for r in rows for v in r]
     with open(os.path.join(OUT, 'scene.inc'), 'w') as f:            # bank 3
         byte(f, 'SceneCol', flat(cols[1:])); byte(f, 'ScenePF1', flat(pf[0][1:])); byte(f, 'ScenePF2', flat(pf[1][1:]))

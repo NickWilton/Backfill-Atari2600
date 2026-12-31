@@ -7,7 +7,7 @@ from test_over import lines, says, play
 
 EMPTY_KEY = b'\xFF' * 32768
 def on_key(key=EMPTY_KEY):
-    c = Core(key=key); c.frame(10); return c
+    c = Core(key=key); c.to_title(); return c
 def place_on(c): return c.symbols['KEYADDR']
 def best(c):
     """(score, level) of the best game"""

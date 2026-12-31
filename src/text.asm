@@ -1,14 +1,16 @@
-; Screens of text, up to 12 of the status bar's small letters in a line: on the way from one place to the other, and when
-; the game is over. tools/build_art.py has the words. This is only for the time between levels: it uses the cartridge RAM
+; Screens of text, up to 12 of the status bar's small letters in a line and 8 lines: who made it, at power-on; on the way from
+; one place to the other; and when the game is over. tools/build_art.py has the words. This is only for the time between levels: it uses the cartridge RAM
 ; where the map goes and the guards' variables.
 TXT     = $F900                 ; page 1: six columns, in each of them five bytes a line, bottom one first
 TXTWIDE = 40
 TEXTTOP = 15                    ; when to start drawing, on BlackFrame's timer
 OVER    = 2                     ; the screens: 0 and 1 for the way into each place
+CREDITS = 3
+FIRSTOVER = 4                   ; the first line of the third screen
+BARGAP  = 62                    ; black lines between the words and the status bar, which is where it always is
 tFirst  = guardX                ; the lines of this screen: from this one
 tLast   = guardX+1              ; up to but not including this one
 tLine   = guardX+2
-tGlow   = guardX+3              ; the colour of what glows in this place
 tTime   = guardX+4              ; how much longer, in steps of four frames
 tBase   = guardX+5              ; where the line's characters are in TXT
 tPos    = guardX+6              ; and in Strings
@@ -22,7 +24,7 @@ tNums   = guardX+11             ; characters that the words can ask for: the sta
         err
         endif
 
-; Shows the screen that LIGHT asks for until its time is up, or Fire (after the tune, if there is one), Reset or Select. If one
+; Shows the screen that LIGHT asks for (0: at power-on, the credits) until its time is up, or Fire (after the tune, if there is one), Reset or Select. If one
 ; of them is still down from before, such as the one that has just started the game, it has to be let go of first
         subroutine
 TextScreen
@@ -34,14 +36,15 @@ TextScreen
         dex
         bpl .status
         inx
-        ldy #BELLY0
         lda PLACE
-        beq .glow
+        beq .place
         inx
-        ldy #BELLY1
-.glow   sty tGlow
-        lda LIGHT
-        bpl .screen             ; the game is over: KeepBest has just put the number of the level in TEXT
+.place  lda LIGHT
+        bmi .over
+        bne .screen
+        ldx #CREDITS
+        bne .screen
+.over                           ; the game is over: KeepBest has just put the number of the level in TEXT
         lda PAGE+0
         ldx #7
 .best   lda BEST,x
@@ -158,27 +161,7 @@ TextScreen
         dec tTime
         bne .frame
 .rts    rts
-TextTime .byte 28,28,255        ; just under two seconds; 17 seconds
-
-; The number of level A (0 = the first) after Y times all of them -> tNums+X, two characters. No more than 99
-        subroutine
-Number  clc
-        adc #1
-        bcc .loops
-.more   adc #LEVELS
-.loops  dey
-        bpl .more
-        cmp #100
-        bcc .fits
-        lda #99
-.fits   sec
-.ten    iny                     ; (Y starts at -1)
-        sbc #10
-        bcs .ten
-        adc #10
-        sta tNums+1,x
-        sty tNums,x
-        rts
+TextTime .byte 28,28,255,90     ; just under two seconds; 17 seconds; 6 seconds
 
 ; Draws the lines, each of them as in barkernel (bar.asm) but with every byte on two scanlines
         subroutine
@@ -208,11 +191,10 @@ DrawText
         lda LineMove,x          ; half a character to the side, to keep every line in the middle
         sta HMP0
         sta HMP1
-        lsr                     ; bit 0: it glows
-        lda #HUDCOL
-        bcc .plain
-        lda tGlow
-.plain  sta COLUP0
+        and #$0F                ; and its colour
+        tay
+        lda LineCol,y
+        sta COLUP0
         sta COLUP1
         sta WSYNC
         sta HMOVE
@@ -261,7 +243,15 @@ TextRow lda TXT,y
         inx
         cpx tLast
         bne .line
-        lda #2
+        cpx #FIRSTOVER+1        ; on the way somewhere the status bar is on show too
+        bcs .dark
+        ldx #BARGAP
+.below  sta WSYNC
+        dex
+        bne .below
+        lda PAGE+0
+        jsr FarBar
+.dark   lda #2
         sta VBLANK
         lda #0
 .copies sta REFP0               ; (3 is as good as 0 here)
