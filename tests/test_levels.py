@@ -60,21 +60,12 @@ def with_guards(rows, n):
     for i in range(n): r[(1, 3, 4, 12)[i]] = r[(1, 3, 4, 12)[i]][:20] + 'G' + r[(1, 3, 4, 12)[i]][21:]
     return r
 
-def test_the_levels_fill_bank_4_before_they_go_to_bank_5():
-    """By size, not by number: 35 levels only fit if hardly a byte is wasted."""
-    assert build_levels.share([50, 30, 40], 120) == ([1, 2, 3], []), 'all of them, if there is room'
-    first, rest = build_levels.share([50, 30, 40, 60], 100); sizes = [50, 30, 40, 60]
-    assert sum(sizes[n - 1] for n in first) == 100 and sorted(first + rest) == [1, 2, 3, 4], (first, rest)
-    rnd = random.Random(4); sizes = [rnd.randrange(50, 66) for _ in range(35)]; first, rest = build_levels.share(sizes, build_levels.ROOM)
-    assert build_levels.ROOM - 2 <= sum(sizes[n - 1] for n in first) <= build_levels.ROOM and sorted(first + rest) == list(range(1, 36))
-
-def test_the_packer_knows_how_much_room_bank_4_has():
-    """What the assembler says is free, and what the levels take, is all there is."""
+def test_the_packer_knows_how_much_room_there_is():
+    """What the assembler says is free in bank 4, and what the levels take, is all there is. 35 levels have to fit."""
     import re, subprocess
     out = subprocess.run(['dasm', 'src/backfill.asm', '-Isrc', '-Ibuild', '-f3', '-o' + os.devnull], capture_output=True, text=True, cwd=build_levels.ROOT).stdout
-    free = int(re.search(r'bank 4 free: \$([0-9a-f]+)', out)[1], 16); packed = build_levels.pack([build_levels.read(build_levels.path(n)) for n in range(1, LAST + 1)])[1]
-    here = build_levels.share([len(p) for p in packed], build_levels.ROOM)[0]
-    assert free + sum(len(packed[n - 1]) for n in here) == build_levels.ROOM
+    free = int(re.search(r'bank 4 free: \$([0-9a-f]+)', out)[1], 16); taken = sum(map(len, build_levels.pack([build_levels.read(build_levels.path(n)) for n in range(1, LAST + 1)])[1]))
+    assert free + taken == build_levels.ROOM and taken / LAST * 35 <= build_levels.ROOM, (free, taken)
 
 def test_every_level_unpacks_exactly_as_drawn():
     for level in LEVELS[PART::PARTS_]:

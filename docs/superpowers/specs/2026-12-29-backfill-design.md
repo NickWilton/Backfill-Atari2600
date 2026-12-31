@@ -140,7 +140,7 @@ Only Stokers and Hotheads pick up embers: the memory the picture is drawn from h
 
 ## Levels
 
-24 original levels. They are packed: the tile above and the tile to the left say most of the time what comes next, so a level is only a list of where that guess is wrong, and takes 55 bytes on average instead of 157. `tools/build_levels.py` explains the format. A level loads in 17 black frames, each with work cut to fit; the last one also sets up the game, and every one has at least 1,000 cycles to spare at any moment of the music. Several have solid ground to dig through and not just ledges. **(Nick, during step 9)**
+24 original levels. They are packed: the tile above and the tile to the left say most of the time what comes next, so a level is only a list of where the best guess is wrong. Then one bit says whether the second best is right, as it is two times out of three. A level takes 49 bytes on average instead of 157. `tools/build_levels.py` explains the format. A level loads in 17 black frames, each with work cut to fit; the last one also sets up the game, and every one has at least 1,000 cycles to spare at any moment of the music. Several have solid ground to dig through and not just ledges. **(Nick, during step 9)**
 
 | Levels | Guards | What is new |
 |---|---|---|

@@ -85,16 +85,17 @@ Every recorded solution has to be found again after this change, also for the le
 | Standoffs | no guard can be locked in for ever | proof from the drawing |
 | Hunting | some guard gets to Jack in at least 60% of the places he goes (level 19, which Nick likes, has 62%; levels 4 and 5 have 25% and 43%) | the real game: Jack is moved round the embers, 7 seconds each |
 | Dead ends | Jack can still get every ember and the exit from anywhere he can get to | from the drawing, digging allowed |
+| Cornered | no floor where a guard can follow Jack has only one way off and nothing to dig **(Nick, level 27)** | from the drawing |
 | Embers | none is held for more than 15 seconds, or put down where Jack can't get it | the real game, same tour; where a guard could put one down, from the drawing |
 | Fair start | hands off, nobody catches Jack in the first 3 seconds | the real game |
 | Its idea is needed | it can't be finished without the thing it is about, from level 3 on also not without digging | digging: proof from the drawing (walking on guards' heads doesn't count). Anything else a level is about: the solver, with that thing taken away. That it gives up is a strong hint, not a proof |
 | Danger | within 8 points of its place on the curve below | the real game: how often a pause of 1.5 seconds gets Jack caught |
-| Sameness | at most 40% of its pieces are in the same places as in any other level, at most 80% mirrored | from the drawing |
+| Sameness | at most 40% of its pieces are in the same places as in any other level. Symmetrical levels are fine **(Nick, 2026-12-31)** | from the drawing |
 | Finishable | a recorded solution | the solver, as today |
 | Embers apart | never two side by side: a tile is one dot of the background wide, the least the 2600 can draw, so they look like one long bar **(Nick)** | from the drawing |
 | Embers off the walls | never right beside brick or bedrock, for the same reason: they look like more of it. Level 1's chute is the exception, it has to be one tile wide | from the drawing |
 | Ropes | none runs over a floor, where nobody could dig below it **(Nick, level 4)** | from the drawing |
-| Room | all 35 fit: 54 bytes a level on average, with both banks filled (65 until the SaveKey moved in there) | the packer |
+| Room | all 35 fit in one bank: 49 bytes a level on average | the packer |
 
 **A better measure of danger.** So far it follows one route, the fastest the solver found. A person takes a safer one. So the solver looks for three routes, one of them keeping away from guards, and the lowest figure counts.
 
@@ -157,8 +158,8 @@ The place changes every four levels, as today. The last three are in the boilerw
 | | **Gasworks: everything at once** | | |
 | 29 | High Wire | new | Nothing to dig up there. Lead them down first, then climb |
 | 30 | Double Bridge | new | One hole is not enough: trap two, one after the other, and cross both |
-| 31 | Borrowed Time | new | One long run through your own holes while they close behind you |
-| 32 | Crucible | new | All embers in the middle, four ways in, each a different risk |
+| 31 | Borrowed Time | new | A guard on every floor, right below you. Open a hole, lure him away, and be back before it closes (replaces a run through holes that Jack can't climb out of) |
+| 32 | Crucible | new | All embers in the middle, four ways in, each a different risk, and four Hotheads |
 | | **Boilerworks: the boiler** | | |
 | 33 | Firebox | new | Solid ground everywhere. Every road is one you dig |
 | 34 | The Flue | new | Straight up, floor by floor, with all four on your heels |

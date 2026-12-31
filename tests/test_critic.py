@@ -33,7 +33,18 @@ def test_the_tour_sees_whether_guards_hunt():
 def test_how_alike_two_drawings_are():
     assert critic.alike(drawing('safe'), drawing('safe')) == 100; assert critic.alike(drawing('safe'), drawing('quick_fill')) > 50
     assert critic.alike(drawing('two_deep'), drawing('four_guards')) < 40
-    assert critic.mirrored(drawing('safe')) > 90 > 75 > critic.mirrored(drawing('four_guards'))
+
+def test_a_symmetrical_level_is_no_fault():
+    """Nick, 2026-12-31: they can look good. Only levels that look like each other are a fault."""
+    rows = drawing('safe'); half = build_levels.COLS // 2; same = sum(r[c] == r[-1 - c] for r in build_levels.tiles(rows)[:13] for c in range(half)); assert same * 100 // (13 * half) > 90
+    assert not [w for w in critic.judge(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'levels/safe.txt'))['wrong'] if w[0] == 'sameness']
+
+def test_finds_floors_where_a_guard_can_corner_him():
+    """Nobody can dig there, and the guard comes by the only way off."""
+    rows = drawing('slow_in_front'); assert critic.cornered(rows) == [(12, 0, 27)]
+    assert critic.cornered(build_levels.read(build_levels.path(27))) == [], 'a second ladder'
+    assert critic.cornered([r.replace('R', '.').replace('B', 'W') for r in rows]) == [], 'a Watchman never comes down'
+    assert critic.cornered(rows[:12] + [rows[12].replace('J...H', 'J=..H')] + rows[13:]) == [(12, 0, 18), (12, 20, 27)], 'a wall: one part has no way off at all'
 
 def test_finds_places_that_jack_cannot_get_back_from():
     pit = ['^...........................'] * 2 + ['H###########################'] + ['H...........................'] * 2 + ['H####=...=##################', 'H....=...=..................',

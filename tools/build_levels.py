@@ -1,11 +1,12 @@
-"""Packs levels/01.txt, 02.txt and so on into build/levels4.inc and levels5.inc, by the bank they go to, and unpack.inc.
+"""Packs levels/01.txt, 02.txt and so on into build/levels.inc and unpack.inc.
 
 In the drawings J is Jack and these are the guards, all on empty tiles:
 G Stoker, R Hothead (red), W Watchman, B Heavy (big).
 
 The tile above and the tile to the left say most of the time what comes next, so there is one table, shared by all levels,
-with the best guess for each such pair. A level is a string of bits (src/unpack.asm reads it):
-    a run: how many guesses in a row are right, 0 to 127; then the right tile, 3 bits, where the guess is wrong; and so on
+with the two best guesses for each such pair: the best one, and 8 * the second. A level is a string of bits (src/unpack.asm reads it):
+    a run: how many guesses in a row are right, 0 to 127; then, where the guess is wrong, 1 if the second one is right, or 0 and the tile, 3 bits;
+    and so on
     Jack's column and row, 5 bits each
     for each guard column * 4 + kind, 7 bits, and row, 5 bits; 127 after the last one if there are fewer than four"""
 import os, sys
@@ -46,27 +47,35 @@ def cells(rows):
 def pack_map(cells, guess):
     out = []; run = 0
     for pair, tile in cells:
-        if guess[pair] == tile and run < 127: run += 1
-        else: out.append(RUNS[run] + format(tile, '03b')); run = 0
+        if guess[pair] & 7 == tile and run < 127: run += 1
+        else: out.append(RUNS[run] + ('1' if tile == guess[pair] >> 3 else '0' + format(tile, '03b'))); run = 0
     return ''.join(out) + LAST[run]
+
+BUSY = 16                       # a row takes one frame to unpack, and a wrong guess takes 110 cycles or more
+def too_busy(cells, guess):
+    """How many wrong guesses there are too many in its rows"""
+    return sum(max(0, sum(guess[pair] & 7 != tile for pair, tile in cells[i:i + COLS]) - BUSY) for i in range(0, len(cells), COLS))
 
 def pack_people(rows):
     guards = spots(rows, GUARDS); (c, r), = spots(rows, 'J')
     return format(c, '05b') + format(r, '05b') + ''.join(format(c * 4 + GUARDS.index(rows[r][c]), '07b') + format(r, '05b') for c, r in guards) + '1' * 7 * (len(guards) < 4)
 
 def pack(levels):
-    """The guesses that make all levels together the shortest, and each level's bytes"""
-    maps = [cells(rows) for rows in levels]; people = [pack_people(rows) for rows in levels]
-    seen = {}
-    for pair, tile in (cell for m in maps for cell in m): seen.setdefault(pair, []).append(tile)
-    guess = [max(range(8), key=seen.get(pair, [0]).count) for pair in range(64)]
-    def size(guess): bits = [len(pack_map(m, guess)) for m in maps]; return sum((b + len(p) + 7) // 8 for b, p in zip(bits, people)), sum(bits)
+    """The guesses that make all levels together the shortest without a row that takes too long to unpack, and each level's bytes"""
+    maps = [cells(rows) for rows in levels]; people = [pack_people(rows) for rows in levels]; seen = [[0] * 8 for _ in range(64)]
+    for pair, tile in (cell for m in maps for cell in m): seen[pair][tile] += 1
+    both = lambda pair, first: first | max((t for t in range(8) if t != first), key=lambda t: seen[pair][t]) << 3
+    guess = [both(pair, max(range(8), key=lambda t: seen[pair][t])) for pair in range(64)]
+    def size(guess):
+        bits = [len(pack_map(m, guess)) for m in maps]
+        return sum(too_busy(m, guess) for m in maps), sum((b + len(p) + 7) // 8 for b, p in zip(bits, people)), sum(bits)
     best = size(guess); better = True
     while better:                                                   # the commonest tile is not always the cheapest guess
         better = False
-        for pair in seen:
-            for tile in set(seen[pair]) - {guess[pair]}:
-                other = guess[:pair] + [tile] + guess[pair + 1:]; now = size(other)
+        for pair in range(64):
+            for tile in range(8):
+                if not seen[pair][tile] or tile == guess[pair] & 7: continue
+                other = guess[:pair] + [both(pair, tile)] + guess[pair + 1:]; now = size(other)
                 if now < best: best, guess, better = now, other, True
     strings = [pack_map(m, guess) + p for m, p in zip(maps, people)]
     return guess, [[int(s[i:i + 8].ljust(8, '0'), 2) for i in range(0, len(s), 8)] for s in strings]
@@ -76,29 +85,22 @@ def count():
     n = 0
     while os.path.exists(path(n + 1)): n += 1
     return n
-ROOM = 0x6CD                    # bank 4 between the SaveKey's code and the far calls. What doesn't fit goes to bank 5
-def share(sizes, room):
-    """The numbers of the levels for bank 4, which fill it as well as any can, and those that are left for bank 5"""
-    fill = {0: ()}
-    for number, size in enumerate(sizes, 1):
-        for used in [u for u in fill if u + size <= room]: fill.setdefault(used + size, fill[used] + (number,))
-    first = fill[max(fill)]; return list(first), [n for n in range(1, len(sizes) + 1) if n not in first]
+ROOM = 0x6CD                    # bank 4 between the SaveKey's code and the far calls
 
 if __name__ == '__main__':
     levels = [read(path(number)) for number in range(1, count() + 1)]
     for number, rows in enumerate(levels, 1):
         wrong = problems(rows)
         if wrong: raise SystemExit(f'level {number}: ' + '; '.join(wrong))
-    guess, packed = pack(levels)
+    guess, packed = pack(levels); taken = sum(map(len, packed))
+    if taken > ROOM: raise SystemExit(f'the levels take {taken} bytes, and there is room for {ROOM}')
     def table(f, name, data):
         f.write(name + '\n')
         for i in range(0, len(data), 16): f.write('        .byte ' + ','.join(f'${b:02X}' for b in data[i:i + 16]) + '\n')
-    banks = dict(zip((4, 5), share([len(data) for data in packed], ROOM)))
-    for bank, numbers in banks.items():
-        with open(os.path.join(ROOT, f'build/levels{bank}.inc'), 'w') as f:
-            for number in numbers: table(f, f'Level{number}', packed[number - 1])
+    with open(os.path.join(ROOT, 'build/levels.inc'), 'w') as f:
+        f.write('Levels\n')
+        for number, data in enumerate(packed, 1): table(f, f'Level{number}', data)
     with open(os.path.join(ROOT, 'build/unpack.inc'), 'w') as f:
         f.write(f'LEVELS = {len(levels)}\n')
-        for name, half in (('LevLo', '<Level%d'), ('LevHi', '>[Level%d-%s]')):              # bank 5 is known by its other address
-            f.write(name + '\n' + ''.join(f'        .byte {half % ((n, "$4000" if n in banks[5] else "0") if "s" in half else n)}\n' for n in range(1, len(levels) + 1)))
+        table(f, 'LevSize', [len(data) for data in packed])
         table(f, 'Guess', guess)

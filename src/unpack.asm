@@ -1,6 +1,6 @@
 ; Unpacks a level, tile by tile, for levels.asm.
 ;
-; The tile above and the tile to the left say most of the time what comes next, and `Guess` holds the best guess for each
+; The tile above and the tile to the left say most of the time what comes next, and `Guess` holds the two best guesses for each
 ; pair. A level is only a list of where the guess is wrong: how many guesses in a row are right, then the tile that comes
 ; instead, and so on. tools/build_levels.py packs the levels and works out the guesses.
 lAbove  = rowJump               ; column c of the row above is at lAbove+1+c. Free while a level loads
@@ -17,16 +17,23 @@ LevelCall                       ; A = $80: start a level
         bpl .number
         sta lBits               ; no bits left
         ldx #COLS
-        lda #0
+        asl                     ; 0
 .clear  sta lAbove,x
         dex
         bpl .clear
         lda PAGE+3
-        ldx LEVEL
-        lda LevLo,x
-        sta ptr
-        lda LevHi,x
+        lda #>Levels            ; the levels before this one take up so much
         sta ptr+1
+        lda #<Levels
+        ldx LEVEL
+        beq .found
+.skip   clc
+        adc LevSize-1,x
+        bcc .page
+        inc ptr+1
+.page   dex
+        bne .skip
+.found  sta ptr
 .run    lda #1                  ; how many guesses in a row are right
 .more   jsr .bit
         bcc .end
@@ -35,8 +42,7 @@ LevelCall                       ; A = $80: start a level
         bcc .more               ; always
 .end    jsr .bit
         rol
-        sec
-        sbc #2
+        sbc #1                  ; 2, as the carry is clear
         sta lRun
         rts
 .tile   ldx lCol
@@ -49,12 +55,18 @@ LevelCall                       ; A = $80: start a level
         lda Guess,y
         dec lRun
         bpl .right
-        lda #$20                ; a wrong guess: here is the tile
+        lsr                     ; a wrong guess: is it the second one?
+        lsr
+        lsr
+        jsr .bit
+        bcs .second
+        lda #$20                ; no, here is the tile
         jsr .number
-        pha
+.second pha
         jsr .run
         pla
-.right  ldx lCol
+.right  and #7
+        ldx lCol
         sta lAbove+1,x
         rts
 .number jsr .bit                ; bits until the 1 in A comes out
@@ -64,11 +76,8 @@ LevelCall                       ; A = $80: start a level
 .bit    asl lBits               ; the next bit -> carry
         bne .have
         pha
-        ldx #4                  ; from which bank? The levels in bank 5 have addresses from $B000 on, which is the same to
-        bit ptr+1               ; the console as $F000
-        bvs .four
-        inx
-.four   ldy #0
+        ldx #4                  ; from bank 4
+        ldy #0
         jsr FarByte
         inc ptr
         bne .same

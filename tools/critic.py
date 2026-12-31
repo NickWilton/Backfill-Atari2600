@@ -14,7 +14,7 @@ from routes import Distances, COLS, ROWS
 from screen import EMBER, Stage, WATCHMAN, place_now, seen
 
 NAMES = dict(G='Stoker', R='Hothead', W='Watchman', B='Heavy')
-REACHED, STUCK, HELD, START, ALIKE, MIRRORED, NEAR, ROOM = 60, 60, 15, 180, 40, 80, 8, 65          # the limits, see the design
+REACHED, STUCK, HELD, START, ALIKE, NEAR, ROOM = 60, 60, 15, 180, 40, 8, 65          # the limits, see the design
 CURVE = [(4, 0, 10), (8, 8, 16), (12, 14, 22), (16, 20, 28), (20, 26, 34), (24, 32, 40), (28, 38, 50), (32, 44, 54), (99, 52, 60)]
 def band(level): return next((low, high) for last, low, high in CURVE if level <= last)
 
@@ -23,9 +23,6 @@ def alike(a, b):
     """How much of what is drawn is the same in both, in per cent. Embers don't count, nor does the bottom floor."""
     x, y = (''.join(build_levels.tiles(rows)[:13]).replace('*', '.').replace('^', '.') for rows in (a, b))
     both = [(p, q) for p, q in zip(x, y) if p != '.' or q != '.']; return sum(p == q for p, q in both) * 100 // len(both)
-
-def mirrored(rows):
-    half = COLS // 2; m = build_levels.tiles(rows)[:13]; return sum(r[c] == r[-1 - c] for r in m for c in range(half)) * 100 // (13 * half)
 
 def dead_ends(rows):
     """Tiles where Jack can stand, but from where he can't get to every ember and the exit any more. Digging is allowed, and judged kindly."""
@@ -62,6 +59,17 @@ def lost(rows):
     plain = build_levels.tiles(rows); segs, seg, ways = standoffs.stretches(rows); reach = reaches(ways); dist = Distances(plain); (jc, jr), = build_levels.spots(rows, 'J')
     his = {n for c, r in build_levels.spots(rows, 'GR') for n in reach[seg[r, c]]}
     return [(r, c) for (r, c), n in sorted(seg.items()) if n in his and plain[r][c] in '.*' and dist.to(r * COLS + c)[jr * COLS + jc] >= 9999]
+
+def cornered(rows):
+    """[(row, first, last column)] of floors with fewer than two ways off and nothing to dig, that a guard can get to: he comes by the only way there is"""
+    plain = build_levels.tiles(rows); segs, seg, ways = standoffs.stretches(rows); reach = reaches(ways); out = []
+    his = {n for c, r in build_levels.spots(rows, 'GRB') for n in reach[seg[r, c]]}; solid = lambda r, c: not 0 <= c < COLS or plain[r][c] in '#='
+    for n, (r, a, z) in enumerate(segs):
+        if n not in his or z - a < 5: continue
+        off = {c for c in range(a, z + 1) if plain[r][c] == 'H' and r and not solid(r - 1, c) or plain[r + 1][c] not in '=#' or plain[r + 1][c] == '#' and plain[r][c] not in 'H-'}
+        off |= {c for c, d in ((a, a - 1), (z, z + 1)) if not solid(r, d)}
+        if len(off) < 2: out.append((r, a, z))
+    return out
 
 def needs_digging(rows):
     """Can't he finish by walking, climbing and falling alone? Certain, but for one thing: guards' heads, which he could walk on, don't count."""
@@ -161,16 +169,17 @@ def judge(what):
     if ropes: say('ropes', f'a rope runs over floor on {len(ropes)} tiles, where nobody can dig: row {ropes[0][0]} column {ropes[0][1]}', [(c, r, c, r) for r, c in ropes])
     gone = lost(rows)
     if gone: say('lost', f'a guard can put an ember down on {len(gone)} tiles where Jack can\'t get it, such as row {gone[0][0]} column {gone[0][1]}', [(c, r, c, r) for r, c in gone])
+    traps = cornered(rows)
+    if traps: say('cornered', f'a guard can trap Jack on row {traps[0][0]} columns {traps[0][1]}-{traps[0][2]}: nothing to dig there, and at most one way off', [(a, r, z, r) for r, a, z in traps])
     facts['bytes'] = room(rows)
     if facts['bytes'] > ROOM: say('room', f'takes {facts["bytes"]} bytes')
     if (not level or level > 2) and not needs_digging(rows): say('idea', 'can be finished without digging')
-    t = tour(rows); facts.update(t); facts['mirrored'] = mirrored(rows)
+    t = tour(rows); facts.update(t)
     if t['reached'] < REACHED: say('hunting', f'a guard gets to Jack in only {t["reached"]}% of the places')
     if t['shut'] > 50: say('hunting', f'no guard can walk to {t["shut"]}% of the embers')
     if t['held'] > HELD: say('embers', f'an ember is held for {t["held"]:.0f} seconds')
     f = fair_start(rows)
     if f < START: say('start', f'he is caught after {f / 60:.1f} seconds if he waits at the start')
-    if facts['mirrored'] > MIRRORED: say('sameness', f'{facts["mirrored"]}% mirrored')
     for n in range(1, build_levels.count() + 1):
         if n != level and level and alike(rows, build_levels.read(build_levels.path(n))) > ALIKE: say('sameness', f'{alike(rows, build_levels.read(build_levels.path(n)))}% like level {n}')
     if level:
@@ -214,5 +223,5 @@ if __name__ == '__main__':
             for check, words, _ in j['wrong']: print(f'    {check}: {words}')
             for check, why in j['meant'].items(): print(f'    ({check} is meant to be so: {why})')
             sys.stdout.flush()
-    print(f'{total / len(jobs):.1f} bytes a level on average; 35 levels fit at 54')
+    print(f'{total / len(jobs):.1f} bytes a level on average; 35 levels fit at {build_levels.ROOM // 35}')
     sys.exit(bad > 0)

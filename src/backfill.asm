@@ -263,7 +263,7 @@ Hotter  clc
         org $2000
         rorg $F000
         include "savekey.asm"
-        include "levels4.inc"
+        include "levels.inc"
         echo "bank 4 free:", FarBlack4-*, "and", FarByte-KeyEnd
         ds FarBlack4-*,$EA
         farblack4
@@ -275,14 +275,13 @@ KeyEnd
         ds $F800-*,$EA
         rend
 
-; ==== Bank 5: the ending, the notes, the screens of text and the last levels ==
+; ==== Bank 5: the ending, the notes and the screens of text ===================
         org $2800
         rorg $F000
         include "ending.asm"
         include "tunes.asm"
         include "tunes.inc"
         include "text.asm"
-        include "levels5.inc"   ; those that bank 4 has no room for
         echo "bank 5 free:", FarText-*
         ds FarText-*,$EA
         fartext
