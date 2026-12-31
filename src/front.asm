@@ -434,7 +434,7 @@ Between lda PAGE+3
         sta fireOld
         lda #LIGHTUP
         sta LIGHT-WP
-        ldx LOOPS               ; only now: whoever gives up in the ending got to level 24
+        ldx LOOPS               ; only now: whoever gives up in the ending got to the last level
         cpx #ROUNDS-1
         bcs .most
         inx

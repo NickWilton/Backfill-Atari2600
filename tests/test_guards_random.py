@@ -71,7 +71,10 @@ def test_the_busiest_moments_never_make_a_frame_run_long():
     for run in range(part, 8, parts):
         rnd = random.Random(run); gap = '.' * 14 + '*' + '.' * 6 + 'H' + '.' * 6; floor = '#' * 14 + '*' + '#' * 6 + 'H' + '#' * 6
         s = Stage([gap, gap, floor] * 4 + [gap.replace('H', '.')], (14, 0), [(6 + 5 * i, 1 + 3 * i, (run + i) % 4 if i == 1 else STOKER) for i in range(4)]); c = s.c; c.watch(); m = c.lib.bf_cartram(); y = c.symbols
-        if run > 3: c.poke3('GRUN', 99); c.poke3('GCLIMB', 255)      # the fastest they get, after level 24 with the difficulty switch on A
+        if run > 3:                                                  # the fastest they get, in round 8
+            c.poke3('GRUN', 107); c.poke3('GCLIMB', 255)
+            for i in range(4):
+                for n, v in kind_numbers(c, s.kinds[i]).items(): c.poke3(n, v, i)
         c.mute = run % 2 == 1; c.switches()                          # half of it with all the sound effects instead of the theme
         at = lambda col, row: 1024 + 256 * (1 + row // 7) + (row % 7) * 28 + col
         page0 = lambda n, i: 1024 + (y[n] & 255) + i

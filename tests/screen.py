@@ -34,6 +34,7 @@ def seen(c):
     top = TOP - c.lib.bf_startline(); return c.screen()[top:top + 168]
 
 STOKER, HOTHEAD, WATCHMAN, HEAVY = range(4)
+LAST = build_levels.count()              # the last level: the ending comes after it
 def kind_numbers(c, kind):
     """What the game keeps about each kind of guard: speeds in 256ths of a pixel a frame, and where his colours are."""
     run, climb, y = c.peek3('GRUN'), c.peek3('GCLIMB'), c.symbols

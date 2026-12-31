@@ -60,6 +60,22 @@ def with_guards(rows, n):
     for i in range(n): r[(1, 3, 4, 12)[i]] = r[(1, 3, 4, 12)[i]][:20] + 'G' + r[(1, 3, 4, 12)[i]][21:]
     return r
 
+def test_the_levels_fill_bank_4_before_they_go_to_bank_5():
+    """By size, not by number: 35 levels only fit if hardly a byte is wasted."""
+    assert build_levels.share([50, 30, 40], 120) == ([1, 2, 3], []), 'all of them, if there is room'
+    first, rest = build_levels.share([50, 30, 40, 60], 100); sizes = [50, 30, 40, 60]
+    assert sum(sizes[n - 1] for n in first) == 100 and sorted(first + rest) == [1, 2, 3, 4], (first, rest)
+    rnd = random.Random(4); sizes = [rnd.randrange(50, 66) for _ in range(35)]; first, rest = build_levels.share(sizes, build_levels.ROOM)
+    assert build_levels.ROOM - 2 <= sum(sizes[n - 1] for n in first) <= build_levels.ROOM and sorted(first + rest) == list(range(1, 36))
+
+def test_the_packer_knows_how_much_room_bank_4_has():
+    """What the assembler says is free, and what the levels take, is all there is."""
+    import re, subprocess
+    out = subprocess.run(['dasm', 'src/backfill.asm', '-Isrc', '-Ibuild', '-f3', '-o' + os.devnull], capture_output=True, text=True, cwd=build_levels.ROOT).stdout
+    free = int(re.search(r'bank 4 free: \$([0-9a-f]+)', out)[1], 16); packed = build_levels.pack([build_levels.read(build_levels.path(n)) for n in range(1, LAST + 1)])[1]
+    here = build_levels.share([len(p) for p in packed], build_levels.ROOM)[0]
+    assert free + sum(len(packed[n - 1]) for n in here) == build_levels.ROOM
+
 def test_every_level_unpacks_exactly_as_drawn():
     for level in LEVELS[PART::PARTS_]:
         rows = build_levels.read(build_levels.path(level)); plain = build_levels.tiles(rows); c = replay.begin(level)
@@ -91,8 +107,9 @@ def test_guards_and_digging_grow_with_the_levels():
     """The table in the levels design: 1-2 guards at first, 3-4 from level 17 on, and every group has levels that need digging."""
     from routes import Distances
     raw = {n: build_levels.read(build_levels.path(n)) for n in LEVELS}; guards = lambda n: len(build_levels.spots(raw[n], build_levels.GUARDS))
-    for first, low, high in ((1, 1, 2), (5, 2, 2), (9, 2, 3), (13, 3, 3), (17, 3, 4), (21, 3, 4)):
-        assert all(low <= guards(n) <= high for n in range(first, first + 4)), [(n, guards(n)) for n in range(first, first + 4)]
+    for first, low, high in ((1, 1, 2), (5, 2, 2), (9, 2, 3), (13, 3, 3), (17, 3, 4), (21, 3, 4), (25, 3, 4), (29, 4, 4), (33, 4, 4)):
+        if first > LAST: break
+        assert all(low <= guards(n) <= high for n in range(first, min(first + 4, LAST + 1))), [(n, guards(n)) for n in range(first, min(first + 4, LAST + 1))]
     assert len({tuple(r) for r in raw.values()}) == LAST, 'two levels are the same'
     assert not any('~' in r for n in range(1, 13) for r in raw[n]), 'loose plates come in at level 13'
     kinds = {n: ''.join(raw[n][r][c] for c, r in build_levels.spots(raw[n], build_levels.GUARDS)) for n in LEVELS}

@@ -319,7 +319,7 @@ def test_each_kind_has_his_own_colours_with_and_without_an_ember():
 def test_every_level_starts_with_the_guards_as_drawn():
     import replay
     fields = ('RUNSP', 'CLIMBSP', 'TINTLO')
-    for level in range(1, 25):
+    for level in range(1, LAST + 1):
         rows = build_levels.read(build_levels.path(level)); want = [build_levels.GUARDS.index(rows[r][col]) for col, r in build_levels.spots(rows, build_levels.GUARDS)]
         c = replay.begin(level); got = [tuple(c.peek3(n, i) for n in fields) for i in range(c.peek('guards'))]; homes = [c.cartram()[1024 + (c.symbols['HOME'] & 255) + i] for i in range(len(want))]
         assert got == [tuple(kind_numbers(c, k)[n] for n in fields) for k in want], f'level {level}: {got}'

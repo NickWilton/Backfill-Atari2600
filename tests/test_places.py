@@ -16,12 +16,12 @@ def waiting(c): return c.peek('hold') & c.symbols['WAITMOVE'] != 0          # lo
 def fresh(c): return c.peek3('HALF') & 16 == 0 and c.peek3('STEPNO') < 24          # it has just started from the top
 
 def test_the_places_take_turns_every_four_levels():
-    for level in range(1, 25):
+    for level in range(1, LAST + 1):
         c = replay.begin(level); c.poke('hold', 1); c.frame(3); jack = (c.peek('jackX'), c.peek('jackY'), c.peek('jackArt'), c.peek('jackFlip') != 0)
         d = difference(seen(c), picture(map_now(c), jack, guards_now(c), (0, 0, 0, 0, 1, 1, 1, 1)[(level - 1) % 8])); assert not d, f'level {level}: {d}'
 
 def test_each_place_has_its_own_tune():
-    for level in (1, 4, 5, 8, 9, 16, 17, 24): assert tune(replay.begin(level)) == [(level - 1) // 4 % 2], level
+    for level in (1, 4, 5, 8, 9, 16, 17, 24, LAST): assert tune(replay.begin(level)) == [(level - 1) // 4 % 2], level
 
 def test_the_tune_changes_when_he_climbs_into_the_other_place():
     c = game(4); finish(c); assert c.peek3('LEVEL') == 4 and fresh(c) and tune(c) == [1]
@@ -43,7 +43,7 @@ def test_reset_from_one_place_to_the_other():
     c.poke('hold', 0); frames(c, 100); c.poke3('START', 4); press(c, reset=True); until(c, lambda: waiting(c)); assert c.peek3('LEVEL') == 4 and fresh(c) and tune(c) == [1]
 
 def test_the_ending_goes_back_to_the_first_tune():
-    c = game(24); climb_out(c); until(c, lambda: c.peek('jackDead') == 0); assert tune(c) == [0]
+    c = game(LAST); climb_out(c); until(c, lambda: c.peek('jackDead') == 0); assert tune(c) == [0]
 
 def test_both_tunes_shift_up_a_gear_when_the_exit_opens():
     for level in (1, 5):
@@ -139,7 +139,7 @@ def test_the_button_that_starts_the_game_does_not_skip_the_words():
 
 def test_a_new_game_after_the_ending_or_in_the_middle_of_one():
     c = game(2); c.poke('hold', 0); frames(c, 50); words, lit = opening(c, by_reset(3)); assert words > 90 and lit and c.peek3('LEVEL') == 1
-    c = game(24); climb_out(c); until(c, lambda: c.peek('jackDead') == 0); frames(c, 600); words, lit = opening(c, by_fire(8)); assert words > 90 and lit and (c.peek3('LEVEL'), c.peek3('LOOPS')) == (0, 1)
+    c = game(LAST); climb_out(c); until(c, lambda: c.peek('jackDead') == 0); frames(c, 600); words, lit = opening(c, by_fire(8)); assert words > 90 and lit and (c.peek3('LEVEL'), c.peek3('LOOPS')) == (0, 1)
 
 def test_nothing_starts_before_the_lights_are_on():
     c = game(4); climb_out(c); until(c, lambda: waiting(c)); assert c.peek3('LIGHT'); at = c.peek('jackX'), c.peek('jackY'); c.joy('LF')

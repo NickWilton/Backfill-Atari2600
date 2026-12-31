@@ -76,7 +76,13 @@ def count():
     n = 0
     while os.path.exists(path(n + 1)): n += 1
     return n
-ROOM = 0x6B3                    # bank 4 between the SaveKey's code and the far calls. What doesn't fit goes to bank 5
+ROOM = 0x6CD                    # bank 4 between the SaveKey's code and the far calls. What doesn't fit goes to bank 5
+def share(sizes, room):
+    """The numbers of the levels for bank 4, which fill it as well as any can, and those that are left for bank 5"""
+    fill = {0: ()}
+    for number, size in enumerate(sizes, 1):
+        for used in [u for u in fill if u + size <= room]: fill.setdefault(used + size, fill[used] + (number,))
+    first = fill[max(fill)]; return list(first), [n for n in range(1, len(sizes) + 1) if n not in first]
 
 if __name__ == '__main__':
     levels = [read(path(number)) for number in range(1, count() + 1)]
@@ -87,10 +93,7 @@ if __name__ == '__main__':
     def table(f, name, data):
         f.write(name + '\n')
         for i in range(0, len(data), 16): f.write('        .byte ' + ','.join(f'${b:02X}' for b in data[i:i + 16]) + '\n')
-    banks = {4: [], 5: []}; room = ROOM
-    for number, data in enumerate(packed, 1):
-        if len(data) <= room: banks[4].append(number); room -= len(data)
-        else: banks[5].append(number)
+    banks = dict(zip((4, 5), share([len(data) for data in packed], ROOM)))
     for bank, numbers in banks.items():
         with open(os.path.join(ROOT, f'build/levels{bank}.inc'), 'w') as f:
             for number in numbers: table(f, f'Level{number}', packed[number - 1])

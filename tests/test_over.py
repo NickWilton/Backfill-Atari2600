@@ -28,7 +28,7 @@ def test_a_game_that_was_given_up_can_be_the_best_too():
         play(c, 2, 100); assert lines(c) == says(2, 100, 9, 4000), switch
 
 def test_it_says_which_round_he_got_to():
-    c = game(24); c.poke3('START', 0); finish(c); finish(c); assert text(c)[:3] == 'M02'; c.poke3('TEXT', 1, 11); lose(c, wait=False); until(c, lambda: len(written(c)) == 6, 20)
+    c = game(LAST); c.poke3('START', 0); finish(c); finish(c); assert text(c)[:3] == 'M02'; c.poke3('TEXT', 1, 11); lose(c, wait=False); until(c, lambda: len(written(c)) == 6, 20)
     score = int(text(c)[4:9]); assert lines(c) == says('M02', score, 'M02', score)
 
 def in_round(c, loops, level, score):
@@ -107,9 +107,9 @@ def test_select_leaves_only_the_level_it_chooses():
     """The score goes at once, whichever is on show, and doesn't come back."""
     c = boot(); play(c, 7, 1250); to_title(c); level = 1
     for wait in (1, 40, 100, 126, 127, 128, 129, 170, 250):
-        frames(c, wait); press(c, 2, select=True); level = (level + 3) % 24 + 1; assert text(c) == f'L{level:02d}         ' == shown(c).ljust(12), (wait, text(c), shown(c))
-    assert level == 13; assert {s.strip() for s in said(c)} == {'L13'}, said(c); frames(c, 600); assert text(c).strip() == 'L13'
-    c.joy('F'); frames(c, 5); c.joy(); until(c, lambda: waiting(c)); assert text(c) == 'L13 00000 X3' == shown(c)
+        frames(c, wait); press(c, 2, select=True); level = level + 4 if level + 4 <= LAST else 1; assert text(c) == f'L{level:02d}         ' == shown(c).ljust(12), (wait, text(c), shown(c))
+    one = f'L{level:02d}'; assert level > 1; assert {s.strip() for s in said(c)} == {one}, said(c); frames(c, 600); assert text(c).strip() == one
+    c.joy('F'); frames(c, 5); c.joy(); until(c, lambda: waiting(c)); assert text(c) == f'{one} 00000 X3' == shown(c)
 
 def test_without_select_a_game_starts_on_level_1():
     """The title doesn't show another level any more, so it has to be this one: also after a game that began further on."""
@@ -135,7 +135,7 @@ def test_only_games_from_level_1_can_be_the_best():
 
 def test_level_1_can_be_chosen_with_select_too():
     c = boot()
-    for _ in range(6): press(c, select=True)
+    for _ in range(1, LAST + 1, 4): press(c, select=True)
     assert text(c).strip() == 'L01' == shown(c).strip(); press(c, reset=True); until(c, lambda: waiting(c)); assert text(c) == 'L01 00000 X3'
     c.poke3('TEXT', 4, 5); c.poke3('TEXT', 1, 11); lose(c, wait=False); until(c, lambda: len(written(c)) == 6, 20); assert lines(c) == says(1, 4000, 1, 4000)
 
@@ -143,9 +143,9 @@ def test_a_new_game_from_either_side_of_the_title_keeps_the_best():
     for side in ('HI', 'X0'):
         c = boot(); play(c, 7, 1250); until(c, lambda: on_title(c), 1200); until(c, lambda: text(c).endswith(side)); play(c, 3, 10); assert lines(c) == says(3, 10, 7, 1250), side
 
-def test_giving_up_in_the_ending_counts_as_level_24():
-    """Not as 48: the levels only start again, and count on, when Fire is pressed."""
+def test_giving_up_in_the_ending_counts_as_the_last_level():
+    """Not as the next round: the levels only start again, and count on, when Fire is pressed."""
     for switch in ('select', 'reset'):
         c = ending(); c.poke3('START', 0); frames(c, 700); press(c, **{switch: True}); until(c, lambda: on_title(c) or waiting(c), 1200)
-        if not on_title(c): play(c, 3, 10); assert lines(c) == says(3, 10, 24, 250), lines(c)
-        else: until(c, lambda: text(c).endswith('HI'), 300); assert text(c) == 'L24 00250 HI', text(c)
+        if not on_title(c): play(c, 3, 10); assert lines(c) == says(3, 10, LAST, 250), lines(c)
+        else: until(c, lambda: text(c).endswith('HI'), 300); assert text(c) == f'L{LAST} 00250 HI', text(c)

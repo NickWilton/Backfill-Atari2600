@@ -25,7 +25,7 @@ def climb_out(c):
     c.lib.bf_cartram()[1280] = LADDER; c.poke('jackX', 0); c.poke('jackY', 0); c.joy('U')
     until(c, lambda: c.peek('jackDead') > 127 or c.peek3('LIGHT'), 5); c.joy(); frames(c)      # into the other place: the lights go down first
 def finish(c):
-    last = c.peek3('LEVEL') == 23; climb_out(c)
+    last = c.peek3('LEVEL') == LAST - 1; climb_out(c)
     if last: until(c, lambda: c.peek('jackDead') == 0); frames(c, 600); c.joy('F'); frames(c, 8); c.joy()       # the ending waits for Fire
     until(c, lambda: waiting(c) and not c.peek3('LIGHT'), 600)
 def is_over(c): return c.peek3('LIGHT') > 127        # the screen that says how far he got
@@ -62,8 +62,9 @@ def test_starts_on_the_title_and_fire_or_reset_begins():
 
 def test_select_picks_the_starting_level():
     c = boot(); seen_ = []
-    for _ in range(7): seen_.append(text(c)[:3]); press(c, 5, select=True)
-    assert seen_ == ['L01', 'L05', 'L09', 'L13', 'L17', 'L21', 'L01'], seen_
+    firsts = [f'L{n:02d}' for n in range(1, LAST + 1, 4)]
+    for _ in range(len(firsts) + 1): seen_.append(text(c)[:3]); press(c, 5, select=True)
+    assert seen_ == firsts + ['L01'], seen_
     press(c, reset=True); until(c, lambda: waiting(c)); assert text(c)[:3] == 'L05' == shown(c)[:3]
 
 def test_nothing_moves_until_the_first_input():
@@ -119,8 +120,8 @@ def test_each_round_has_its_letter_and_its_speed():
         assert all(c.peek3('RUNSP', i) == kind_numbers(c, kind_of(c, i))['RUNSP'] for i in range(c.peek('guards'))), loops
 
 def test_after_the_eighth_round_everything_stays_as_it_is():
-    c = game(24); c.poke3('LOOPS', 6); finish(c); assert text(c)[:3] == 'T01' and c.peek3('LOOPS') == 7
-    c.poke3('LEVEL', 23); finish(c); assert text(c)[:3] == 'T01' == shown(c)[:3] and c.peek3('LOOPS') == 7 and c.peek3('GRUN') == 107, (text(c), c.peek3('LOOPS'))
+    c = game(LAST); c.poke3('LOOPS', 6); finish(c); assert text(c)[:3] == 'T01' and c.peek3('LOOPS') == 7
+    c.poke3('LEVEL', LAST - 1); finish(c); assert text(c)[:3] == 'T01' == shown(c)[:3] and c.peek3('LOOPS') == 7 and c.peek3('GRUN') == 107, (text(c), c.peek3('LOOPS'))
 
 def test_an_extra_life_every_four_levels_up_to_nine():
     c = game(1); lives = []
@@ -130,8 +131,8 @@ def test_an_extra_life_every_four_levels_up_to_nine():
     for _ in range(4): finish(c)
     assert text(c)[:3] == 'L13' and text(c)[11] == '9'
 
-def test_after_level_24_it_starts_again_with_faster_guards():
-    c = game(21); speed = c.peek3('GRUN')
+def test_after_the_last_level_it_starts_again_with_faster_guards():
+    c = game(LAST - 3); speed = c.peek3('GRUN')
     for _ in range(4): finish(c)
     assert text(c)[:3] == 'M01' and c.peek3('GRUN') > speed
 
@@ -263,8 +264,8 @@ def test_jack_waves_until_the_first_move():
         assert up not in seen_, f'still waving after {keys}'
 
 def ending():
-    """Level 24 finished, its tune over, and the ending on the screen."""
-    c = game(24); climb_out(c); until(c, lambda: c.peek('jackDead') == 0); frames(c, 2); assert c.peek3('LEVEL') == 23, 'no ending'; return c
+    """The last level finished, its tune over, and the ending on the screen."""
+    c = game(LAST); climb_out(c); until(c, lambda: c.peek('jackDead') == 0); frames(c, 2); assert c.peek3('LEVEL') == LAST - 1, 'no ending'; return c
 def bar(c):
     top = TOP + 168 - c.lib.bf_startline(); rows = [[v > 0 for v in r[56:104]] for r in c.screen()[top:top + 13]]; first = next(i for i, r in enumerate(rows) if any(r)); return rows[first:first + 10:2]
 
@@ -287,12 +288,12 @@ def test_after_level_24_the_boiler_goes_out_and_the_stokers_stop_floor_by_floor(
 
 def test_the_ending_says_well_done_and_shows_the_score():
     c = ending(); frames(c, 600); looks = {}
-    for _ in range(300): frames(c); looks[str(bar(c))] = looks.get(str(bar(c)), 0) + 1; assert text(c) == 'L24 00250 X3'
+    for _ in range(300): frames(c); looks[str(bar(c))] = looks.get(str(bar(c)), 0) + 1; assert text(c) == f'L{LAST} 00250 X3'
     message = [[ch == '#' for ch in row] for row in build_art.MESSAGE]
     c.poke3('DIRTY', 6); frames(c, 20); score = str(bar(c)); assert looks.get(str(message), 0) > 90 and looks.get(score, 0) > 90, {k == score: n for k, n in looks.items()}
 
 def test_the_ending_waits_for_fire_and_then_the_game_goes_on_faster():
-    c = ending(); c.joy('F'); frames(c, 30); c.joy(); frames(c, 1000); assert c.peek3('LEVEL') == 23 and not waiting(c), 'one early press must not end it'
+    c = ending(); c.joy('F'); frames(c, 30); c.joy(); frames(c, 1000); assert c.peek3('LEVEL') == LAST - 1 and not waiting(c), 'one early press must not end it'
     c.joy('F'); frames(c, 8); c.joy(); until(c, lambda: waiting(c)); frames(c, 30); assert waiting(c), 'the level should wait for the first move'
     assert text(c) == 'M01 00250 X4' == shown(c) and c.peek3('LOOPS') == 1, text(c)
 
@@ -301,8 +302,8 @@ def test_holding_fire_in_the_ending_does_not_dig_in_the_next_level():
     for _ in range(60): frames(c); assert c.peek('digTime') == 0
 
 def test_reset_and_select_work_in_the_ending():
-    c = ending(); frames(c, 100); press(c, reset=True); until(c, lambda: waiting(c)); assert text(c) == 'L24 00000 X3' and c.peek3('LOOPS') == 0, text(c)
-    c = ending(); c.poke3('START', 0); frames(c, 700); press(c, select=True); until(c, lambda: on_title(c)); frames(c, 200); assert on_title(c) and text(c)[:3] == 'L24'
+    c = ending(); frames(c, 100); press(c, reset=True); until(c, lambda: waiting(c)); assert text(c) == f'L{LAST} 00000 X3' and c.peek3('LOOPS') == 0, text(c)
+    c = ending(); c.poke3('START', 0); frames(c, 700); press(c, select=True); until(c, lambda: on_title(c)); frames(c, 200); assert on_title(c) and text(c)[:3] == f'L{LAST}'
     assert len([at for t in [t for k in range(1, 4) for t in build_art.TINTS[k] if t] for at in seen(c.screen()[60:], GUARDS, t)]) == 3, 'the title is lit again'
 
 def test_the_title_takes_turns_between_the_last_score_and_the_best():

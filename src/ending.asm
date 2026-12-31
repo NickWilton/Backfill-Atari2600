@@ -1,4 +1,4 @@
-; After level 24 the boiler goes out: the title's floors go dark from the bottom up, and each Stoker stops, cold and grey,
+; After the last level the boiler goes out: the title's floors go dark from the bottom up, and each Stoker stops, cold and grey,
 ; when the dark gets to him. Then the status bar says so in turn with the score. The scene itself is in front.asm and
 ; scene.asm; this is what changes in it, once a frame, after everybody has walked.
 DARKSTART = SCENELINES+15       ; a second to look around first

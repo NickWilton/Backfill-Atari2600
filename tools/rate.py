@@ -48,7 +48,7 @@ def rate(job):
     return level, out
 
 if __name__ == '__main__':
-    levels = list(map(int, sys.argv[1:])) or range(1, 25); all_ = {l: [] for l in levels}
+    levels = list(map(int, sys.argv[1:])) or range(1, build_levels.count() + 1); all_ = {l: [] for l in levels}
     with mp.get_context('spawn').Pool(int(os.environ.get('JOBS', 9))) as pool:
         for level, out in pool.imap_unordered(rate, [(l, s) for l in levels for s in range(4)]): all_[level] += out
     print('level guards embers  collected  survives  finished  solution  digs')

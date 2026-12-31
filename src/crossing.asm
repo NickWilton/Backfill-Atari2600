@@ -128,7 +128,7 @@ PowerOn lda #0
         lda #FIRSTLEVEL-1
         sta START-WP
         endif
-        ifconst ENDING          ; make play ENDING=1: as if level 24 had just been finished
+        ifconst ENDING          ; make play ENDING=1: as if the last level had just been finished
         lda #LEVELS-1
         sta LEVEL-WP
         sta START-WP            ; (which keeps it from being the best score)
