@@ -188,7 +188,7 @@ def test_the_list_of_picture_changes_never_overflows():
                 for i, at in enumerate(((2, 2), (4, 4))): s.put_guard(i, *at); c.poke3('STEPACC', 0x10, i)      # both willing to pick it up
             s.run('F' if f < 3 else '', 1); most = max(most, c.peek('edits')); assert most <= 6, f'wait {wait} frame {f}: {most} changes, there is room for 6'
         assert read_tables(c) == tables(map_now(c)), f'wait {wait}: the picture is wrong'
-    assert most >= 4
+    assert most == 3, 'never a step of the dig and an ember, which is two changes, in the same frame'
 
 def test_looks_around_while_he_cannot_move():
     s = Stage(['#####' + '.' * 23, '###H#' + '.' * 23, '###H' + '#' * 24] + TWO_FLOORS[2:], (13, 4), [(8, 4), (3, 1)])

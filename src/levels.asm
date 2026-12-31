@@ -7,7 +7,7 @@ TileLines
         .byte $7F               ; bedrock
         .byte $2A               ; ladder
         .byte $02               ; rope
-        .byte $70               ; ember
+        .byte $60               ; ember: a glowing top on a dark coal
         .byte $15               ; false stone: stone without its bottom line, for those who look closely
         .byte $00               ; exit ladder, hidden
 ; Each column's register (0 PF1 left, 1 PF2 left, 2 PF2 right, 3 PF1 right) and bit

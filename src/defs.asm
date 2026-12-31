@@ -69,6 +69,7 @@ HOLEC   = $F900+158             ; holes: column, row, time left
 HOLER   = HOLEC+MAXHOLES
 HOLET   = HOLER+MAXHOLES
 MAXEDITS = 6
+EMBEREDITS = 2                  ; how many of them an ember is
 EDLO    = HOLET+MAXHOLES        ; waiting background edits: address, AND, OR
 EDHI    = EDLO+MAXEDITS
 EDAND   = EDHI+MAXEDITS

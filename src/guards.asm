@@ -390,7 +390,7 @@ Decide  stx who
         lda HOT,x
         bne .ready
         lda edits
-        cmp #MAXEDITS-3
+        cmp #EMBEREDITS
         bcs .ready
 ; Guard X takes the ember at gCol, gRow, or leaves his there: gHere says what is there now
 TakeOrLeave
@@ -575,7 +575,7 @@ Trapped lda guardHas,x
         bne .noEmber
         sta gHere
         lda edits
-        cmp #MAXEDITS-3
+        cmp #EMBEREDITS
         bcs .rts                ; not now: try again next frame
         dec gRow
         ldx who
@@ -728,7 +728,7 @@ JackChecks
         cmp #COLLECTTIME
         bcc .rts
         lda edits
-        cmp #MAXEDITS-3
+        cmp #EMBEREDITS
         bcs .rts
         ldx jackCol
         stx gCol
@@ -766,14 +766,14 @@ JackChecks
 .rts    rts
 
 ; Put tile A at gCol, gRow and queue the background change
-; An ember is three changes, and so is each rung of the exit ladder. Whoever comes here first makes sure that no other three are
-; waiting (edits < MAXEDITS-3): ApplyEdits works from the last one back, so an ember dropped and taken in the same frame
+; Each rung of the exit ladder is three changes, an ember two. Whoever comes here first makes sure that no other ember is
+; waiting (edits < EMBEREDITS): ApplyEdits works from the last one back, so an ember dropped and taken in the same frame
 ; would stay on the screen. It also leaves room for the steps of a dig, which don't look
         subroutine
 EmberTile
-        ldx #4
+        ldx #5
         ldy #1
-TileLook                        ; X = first background pattern, Y = step to the next two
+TileLook                        ; X = first background pattern, Y = step to the next ones, up to the last of the seven
         stx gNew
         sty rMax
         ldx gCol
@@ -781,17 +781,15 @@ TileLook                        ; X = first background pattern, Y = step to the 
         ldy gRow
         sty eRow
         jsr GSetTile
-        lda gNew
+.change lda gNew
         jsr GQueueEdit
         lda gNew
         clc
         adc rMax
         sta gNew
-        jsr GQueueEdit
-        lda gNew
-        clc
-        adc rMax
-        jmp GQueueEdit
+        cmp #7
+        bcc .change
+        rts
 
 ; Tiles:       empty stone bedrock ladder rope ember false exit hole plugged
 GWalk   .byte    1,  0,    0,      1,    1,   1,    1,    1,   0,   0   ; can step into

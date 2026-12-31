@@ -6,7 +6,7 @@ import build_levels, build_art
 
 BRICK = {5: 1, 6: 2, 8: 3, 9: 4}        # which of the place's colours these lines have; 0 is the cream of ladders and ropes
 STONE, RUNGS = {0, 2, 3, 5, 6, 8, 9}, {1, 4, 7, 10}
-LIT = {'.': set(), '#': STONE, '=': STONE | RUNGS, 'H': RUNGS, '-': {1}, '*': {5, 6, 7, 8, 9}, '~': STONE - {8, 9}, '^': set()}
+LIT = {'.': set(), '#': STONE, '=': STONE | RUNGS, 'H': RUNGS, '-': {1}, '*': {7, 8, 9}, '~': STONE - {8, 9}, '^': set()}
 MAPX = 24
 
 def line_colour(row, l, place):

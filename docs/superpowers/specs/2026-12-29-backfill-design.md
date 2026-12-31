@@ -60,13 +60,15 @@ Each tile row uses the same 12 scanlines:
 | 1 | cream | ladder, rope, bedrock |
 | 2, 3 | cap (dark) | stone, bedrock |
 | 4 | cream | ladder, bedrock |
-| 5, 6 | clay | stone, bedrock, loot |
+| 5, 6 | clay | stone, bedrock |
 | 7 | cream | ladder, bedrock, loot |
 | 8, 9 | dark clay | stone, bedrock, loot |
 | 10 | cream | ladder, bedrock |
 | 11 | none | always blank |
 
 The cap colour changes with depth: teal, then blue, then violet.
+
+An ember is a dark coal with a glowing top **(Nick, after 2.0)**. Until 2.0 it was lit on lines 5 and 6 too. Changed to set it apart from the gold in Dionoid's licensed Lode Runner for the 2600.
 
 Those are the colours of the boilerworks. Every four levels the game moves to the Gasworks or back **(Nick, after 1.1)**, with the same lines in other colours: white for cream, blues for clay, and caps of white, ice blue and violet. The drawing code reads them from cartridge RAM, where the loader puts them. See `2026-12-30-gasworks-design.md`.
 

@@ -13,11 +13,11 @@ GUARD = {
  'Step1': '..#.. .###. ##### ##..# ##### .###. ##### ##### .###. ..#.. .###.'}
 JACK_COL = [0xAE] * 3 + [0x0E] * 5 + [0xBE] * 3
 # The two places, which take turns every four levels: the boilerworks and the Gasworks.
-# lines: cream (ladders, ropes, joints) and four shades of brick. An ember is made of the same five.
+# lines: cream (ladders, ropes, joints) and four shades of brick. An ember is made of the cream and the last two.
 # caps: light and dark floor tops, for the rows at the top, in the middle and at the bottom.
 # glow: the lamp and the belly of a Stoker who carries an ember.
 PLACES = [dict(lines=[0x2E, 0x36, 0x34, 0x32, 0x30], caps=[(0xAA, 0xA4), (0x8A, 0x84), (0x68, 0x62)], glow=(0x2E, 0x2A)),
-          dict(lines=[0x0E, 0x86, 0x84, 0x82, 0x80], caps=[(0x0E, 0x08), (0x9C, 0x96), (0x7A, 0x74)], glow=(0x9C, 0x9C))]
+          dict(lines=[0x0E, 0x86, 0x84, 0x9C, 0x96], caps=[(0x0E, 0x08), (0x9C, 0x96), (0x7A, 0x74)], glow=(0x9C, 0x9C))]
 def tint(dome, body, feet, glow=None): return [glow[0] if glow else 0x0E] + [dome] * 3 + [glow[1] if glow else body] * 4 + [feet] * 3
 # Stoker, Hothead, Watchman, Heavy: without and with an ember. The last two never pick one up: there is no room for more colours.
 KINDS = [(0x5E, 0x58, 0x54), (0x48, 0x44, 0x42), (0xCC, 0xC6, 0xC4), (0x0C, 0x08, 0x04)]
@@ -141,7 +141,7 @@ if __name__ == '__main__':
         byte(f, 'LogoRow', [255] + [r for r in range(10) for _ in range(3)])          # which row a line shows, counted from the bottom
         byte(f, 'LogoCol', tv([LOGO_COL[l // 3] for l in range(29, -1, -1)]))
         # Lines 0-10 of a row; line 11 is always blank. Tiles light the same patterns there as in the game (TileLines in levels.asm)
-        pattern = [0, 1, 2, 2, 3, 4, 4, 5, 6, 6, 3]; lit = {'.': 0, '#': 0x55, '=': 0x7F, 'H': 0x2A, '*': 0x70}
+        pattern = [0, 1, 2, 2, 3, 4, 4, 5, 6, 6, 3]; lit = {'.': 0, '#': 0x55, '=': 0x7F, 'H': 0x2A, '*': 0x60}
         colour = lambda cap: [cap[0], 0x2E, cap[1], cap[1], 0x2E, 0x36, 0x34, 0x2E, 0x32, 0x30, 0x2E]
         half = lambda row, reg: [sum((lit[row[8 * reg + c]] >> p & 1) << (c if reg else 7 - c) for c in range(8)) for p in pattern]      # PF1, then PF2
         cols, pf = [tv(colour(cap or (0, 0))) for cap in SCENE_CAPS], [[half(r, reg) for r in SCENE] for reg in (0, 1)]
