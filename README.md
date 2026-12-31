@@ -140,7 +140,9 @@ Change a file in [`levels`](levels), then type `make play LEVEL=32`.
 
 Copyright 2026 Nick Wilton. Programmed by Claude, Anthropic's AI model. AI was used for every part of the game: design, code, levels, graphics, music and testing.
 
-Inspired by Lode Runner. The levels, graphics and music are all new.
+Inspired by Lode Runner, the 1983 classic by Douglas E. Smith. Backfill has its own levels, characters and music.
+
+For the real Lode Runner on your 2600, get the officially licensed version by Dionoid, with all 150 original levels, from the [AtariAge Store](https://store.atariage.com/products/lode-runner-atari-2600).
 
 Thanks to Newbroo Games and dwh on the [AtariAge forum](https://forums.atariage.com/topic/396234-backfill-atari-2600-inspired-by-lode-runner/) for their ideas and advice.
 
