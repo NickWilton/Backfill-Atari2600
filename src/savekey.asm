@@ -2,7 +2,7 @@
 ; Pin 4 of the port is the clock and pin 3 the data. The clock is driven through SWCHA. The data line is only ever pulled low or
 ; let go, through SWACNT: its bit in SWCHA is always 0. All other lines stay inputs.
 ; Uses tmp. Page 0 has the score.
-KEYADDR = $3000                 ; NOT FOR A RELEASE: this part is free for anybody to try things out. See the design, 2026-12-30-savekey
+KEYADDR = $1F40                 ; page $07D, Backfill's own in the community's registry. See the design, 2026-12-30-savekey
 KEYSIZE = 9                     ; BEST, which has the level too, and a check. They must not cross into another 64 bytes
 KEYCLOCK = 8
 KEYDATA = 4

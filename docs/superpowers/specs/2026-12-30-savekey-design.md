@@ -33,7 +33,9 @@ Not part of it: saving how far a game has got (Select already offers every fourt
 - **Nobody there:** the first byte isn't acknowledged, and that is the end of it.
 - **Stella** plugs in a SaveKey by itself when it sees this code.
 
-## Before a release
+## Its place on the key
 
-`KEYADDR` in `src/savekey.asm` is in the part of the key that is free for anybody to try things out ($3000-$3FFF). A release needs 64 bytes of
-its own from the [registry](https://atariage-community.github.io/savekey-allocation-list/allocations.html): a pull request, in Nick's name.
+`KEYADDR` in `src/savekey.asm` is $1F40: page $07D, 64 bytes, of which the game uses nine. It was asked for in Nick's name on 2026-12-31 in the
+[registry](https://atariage-community.github.io/savekey-allocation-list/allocations.html) ([pull request 64](https://github.com/atariage-community/savekey-allocation-list/pull/64)).
+Until then the game used $3000, in the part that is free for anybody to try things out. A best score from there isn't carried over.
+When a release uses the page, its entry in the registry changes from `reserved` to `allocated`.

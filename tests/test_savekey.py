@@ -21,6 +21,11 @@ def saved(level=9, score=4321):
 
 def test_stella_sees_that_the_game_can_use_one(): c = Core(); assert c.lib.bf_detected()
 
+def test_the_score_goes_to_our_own_page():
+    """Page $07D, asked for in the registry of the community (pull request 64). $3000-$3FFF is for trying things out: anybody may write there."""
+    assert place_on(Core()) == 0x7D * 64
+    key = saved(); assert {i // 64 for i in range(32768) if key[i] != 0xFF} == {0x7D}
+
 def test_the_best_score_is_there_again_after_power_off():
     key = saved(9, 4321); c = on_key(key); assert best(c) == (4321, 9)
     play(c, 3, 50); assert lines(c) == says(3, 50, 9, 4321)
