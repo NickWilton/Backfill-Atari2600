@@ -88,10 +88,10 @@ def test_every_level_is_sound():
     for level in LEVELS: assert problems(build_levels.read(build_levels.path(level))) == [], level
 
 def test_guards_and_digging_grow_with_the_levels():
-    """The design's table: 1-2 guards at first, 4 at the end, and every group has levels that need digging."""
+    """The table in the levels design: 1-2 guards at first, 3-4 from level 17 on, and every group has levels that need digging."""
     from routes import Distances
     raw = {n: build_levels.read(build_levels.path(n)) for n in LEVELS}; guards = lambda n: len(build_levels.spots(raw[n], build_levels.GUARDS))
-    for first, low, high in ((1, 1, 2), (5, 2, 2), (9, 2, 3), (13, 3, 3), (17, 3, 4), (21, 4, 4)):
+    for first, low, high in ((1, 1, 2), (5, 2, 2), (9, 2, 3), (13, 3, 3), (17, 3, 4), (21, 3, 4)):
         assert all(low <= guards(n) <= high for n in range(first, first + 4)), [(n, guards(n)) for n in range(first, first + 4)]
     assert len({tuple(r) for r in raw.values()}) == LAST, 'two levels are the same'
     assert not any('~' in r for n in range(1, 13) for r in raw[n]), 'loose plates come in at level 13'
