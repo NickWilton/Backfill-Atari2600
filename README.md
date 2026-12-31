@@ -1,4 +1,4 @@
-https://github.com/user-attachments/assets/1966119d-e36e-4a63-bd68-a09322fe392d
+https://github.com/user-attachments/assets/c7ec4d0a-a2a9-4222-a06e-163ca266df80
 
 <p align="center">Turn your speakers on, and click the speaker in the player to hear the music!</p>
 
@@ -79,7 +79,7 @@ An Atari 2600 has 128 bytes of memory and no picture memory at all. The program 
 
 - **An NES-sized map, 28 × 14 tiles.** The program changes the background again in the middle of every line. At the tightest spot it has about two processor cycles to spare.
 - **No flicker.** The console can show two sprites on a line. Jack always has the first. The robots share the second, so no two of them may ever be on the same row. If one is in another's way, he waits his turn.
-- **16 KB, nearly full.** The cartridge has 16,384 bytes of ROM, and 289 of them are free. It also has 2 KB of extra RAM, the same as some M-Network cartridges of the 1980s. There is no processor in it to help.
+- **16 KB, nearly full.** The cartridge has 16,384 bytes of ROM, and 295 of them are free. It also has 2 KB of extra RAM, the same as some M-Network cartridges of the 1980s. There is no processor in it to help.
 - **Small levels.** A level is packed into 49 bytes on average. This paragraph is longer.
 
 ## Build it yourself
@@ -127,8 +127,8 @@ Levels are text files. This is number 32, Lamplighter:
 
 | Sign | Tile | Sign | Who or what |
 |:---:|---|:---:|---|
-| `=` | Brick | `J` | Jack |
-| `#` | Bedrock, can't be dug | `*` | Ember |
+| `#` | Brick | `J` | Jack |
+| `=` | Bedrock, can't be dug | `*` | Ember |
 | `~` | Loose plate, you fall through | `G` | Stoker |
 | `H` | Ladder | `R` | Hothead |
 | `-` | Rope | `W` | Watchman |
