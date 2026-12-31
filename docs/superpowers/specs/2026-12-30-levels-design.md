@@ -161,9 +161,9 @@ The place changes every four levels, as today. The last three are in the boilerw
 | 31 | Borrowed Time | new | A guard on every floor, right below you. Open a hole, lure him away, and be back before it closes (replaces a run through holes that Jack can't climb out of) |
 | 32 | Crucible | new | All embers in the middle, four ways in, each a different risk, and four Hotheads |
 | | **Boilerworks: the boiler** | | |
-| 33 | Firebox | new | Solid ground everywhere. Every road is one you dig |
+| 33 | Firebox | new | Solid ground everywhere. Every road is one you dig, and the middle lies two bricks deep |
 | 34 | The Flue | new | Straight up, floor by floor, with all four on your heels |
-| 35 | Heart of the Boiler | 24, rework | The big Stoker, with a chamber for each thing you have learned |
+| 35 | Heart of the Boiler | 24, rework | The big Stoker, with a chamber for each thing you have learned: eyes to drop into, a ladder for a nose, loose plates, ropes, and a sealed throat |
 
 9 polished, 13 reworked, 13 new. Deep Seam (20) and Gantry (22) go.
 

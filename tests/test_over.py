@@ -106,7 +106,7 @@ def test_both_have_the_letter_of_their_round():
 def test_select_leaves_only_the_level_it_chooses():
     """The score goes at once, whichever is on show, and doesn't come back."""
     c = boot(); play(c, 7, 1250); to_title(c); level = 1
-    for wait in (1, 40, 100, 126, 127, 128, 129, 170, 250):
+    for wait in (1, 40, 100, 126, 127, 128, 129, 170, 250, 60):
         frames(c, wait); press(c, 2, select=True); level = level + 4 if level + 4 <= LAST else 1; assert text(c) == f'L{level:02d}         ' == shown(c).ljust(12), (wait, text(c), shown(c))
     one = f'L{level:02d}'; assert level > 1; assert {s.strip() for s in said(c)} == {one}, said(c); frames(c, 600); assert text(c).strip() == one
     c.joy('F'); frames(c, 5); c.joy(); until(c, lambda: waiting(c)); assert text(c) == f'{one} 00000 X3' == shown(c)

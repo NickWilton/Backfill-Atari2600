@@ -1,6 +1,6 @@
 # Backfill
 
-*An original game for the Atari 2600. 32 levels, one screen each, nothing flickers.*
+*An original game for the Atari 2600. 35 levels, one screen each, nothing flickers.*
 
 The old boilerworks has been shut for years, but the embers in its walls are still warm. Jack, a salvager in a blue hood, has come to collect them. The Stokers, the one-eyed robots who used to feed the furnaces, have never been told to stop working.
 
@@ -45,14 +45,14 @@ Stokers and Hotheads pick up embers they walk over, one each, and drop them when
 | | |
 |---|---|
 | **Reset** | On the title: start. During a game, or when it is over: start again on the level where that game began |
-| **Select** | On the title: choose the first level (1, 5, 9, 13, 17, 21, 25 or 29); without it a game starts on level 1. During a game: back to the title |
+| **Select** | On the title: choose the first level (1, 5, 9, 13, 17, 21, 25, 29 or 33); without it a game starts on level 1. During a game: back to the title |
 | **Left difficulty** | A: faster Stokers. B: normal |
 | **Right difficulty** | A: no music, only sounds. B: normal |
 | **Colour / B·W** | B·W pauses the game |
 
 ## Scoring
 
-An ember is worth 25 points, a destroyed Stoker 50, a finished level 250. After 99999 the first digit goes on with letters: A0000 is 100,000. The order is A C E F H L M N P Q R S T. Letters that look like digits are left out. The highest score is T9999. You start with three lives and get another every four levels, up to nine. Finish level 32 and the boiler goes out at last. Enjoy the view, then press Fire: it all begins again with faster Stokers, and you keep your score. The letter in front of the level says which round you are in: L01 is the first level of the first round, M01 of the second, and so on through N, P, Q, R and S to T, the eighth. The Stokers get about 4% faster each round. In round 7 they are as fast as Jack, and in round 8 faster. After that they stay that way. The title shows your last game and the best one (HI) in turn: the level reached and the score. Only games that start on level 1 can be the best. When your last life is gone, the game tells you how far you made it and the best anyone has done. Press Fire for the title.
+An ember is worth 25 points, a destroyed Stoker 50, a finished level 250. After 99999 the first digit goes on with letters: A0000 is 100,000. The order is A C E F H L M N P Q R S T. Letters that look like digits are left out. The highest score is T9999. You start with three lives and get another every four levels, up to nine. Finish level 35 and the boiler goes out at last. Enjoy the view, then press Fire: it all begins again with faster Stokers, and you keep your score. The letter in front of the level says which round you are in: L01 is the first level of the first round, M01 of the second, and so on through N, P, Q, R and S to T, the eighth. The Stokers get about 4% faster each round. In round 7 they are as fast as Jack, and in round 8 faster. After that they stay that way. The title shows your last game and the best one (HI) in turn: the level reached and the score. Only games that start on level 1 can be the best. When your last life is gone, the game tells you how far you made it and the best anyone has done. Press Fire for the title.
 
 The best is forgotten when you switch the console off, unless there is a **SaveKey** or an **AtariVox** in the right port. Plug it in before you switch the console on. The best score and its level are then saved at the end of every game from level 1 that beats them, also one you leave with Select or Reset.
 
