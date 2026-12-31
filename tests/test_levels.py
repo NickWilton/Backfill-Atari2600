@@ -76,6 +76,26 @@ def test_every_level_unpacks_exactly_as_drawn():
         assert [(c.peek('guardX', i) // 4, c.peek('guardY', i) // 12) for i in range(c.peek('guards'))] == build_levels.spots(rows, build_levels.GUARDS), f'level {level}: the guards are somewhere else'
         assert c.peek('embers') == ''.join(plain).count('*'), f'level {level}: {c.peek("embers")} embers'
 
+def test_the_frame_in_which_he_climbs_out_is_no_longer_than_the_others():
+    """The points for the level are added in it, or the lights begin to go down. Tried at each of the four turns of the guards, from the last rungs."""
+    for level in LEVELS[PART::PARTS_]:
+        c = replay.begin(level); last = None; long = []
+        for keys, n in replay.read(replay.keys_path(level)):
+            c.joy(keys)
+            for _ in range(n):
+                if last is None and 0 < c.peek('jackY') < 10 and not c.peek('embers'): last = c.save()
+                c.frame()
+                if replay.out(c): break
+            if replay.out(c): break
+        for wait in range(4):
+            c.restore(last)
+            for f in range(40):
+                c.joy('U' if f >= wait else ''); lines = c.frame()
+                if lines != 262: long.append((wait, lines))
+                if replay.out(c): break
+            assert replay.out(c), f'level {level}: he did not get out'
+        assert not long, f'level {level}: (frames waited, scanlines) {long}'
+
 def test_loading_a_level_never_runs_late():
     """The work of each black frame is cut to fit. The music adds up to 1,100 cycles to it, so this looks at several moments of it.
     The words before the first level are black frames too, and the level is loaded after them.

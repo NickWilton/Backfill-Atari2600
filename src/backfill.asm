@@ -214,7 +214,7 @@ JackOut lda PAGE+3
         and #3
         cmp #3
         bne .now
-        lda #FADE+LIGHTUP
+        lda #FADE+LIGHTUP+1     ; (nothing to do in this frame yet: the guards have had their time from it)
         sta LIGHT-WP
         lda #LIGHTS
         sta hold
