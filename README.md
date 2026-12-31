@@ -1,20 +1,13 @@
-<p align="center">
-  <a href="https://github.com/NickWilton/Backfill-Atari2600/releases/latest"><img src="docs/images/header.jpg" width="820" alt="Backfill, for the Atari 2600. Free download."></a>
-</p>
+https://github.com/user-attachments/assets/1966119d-e36e-4a63-bd68-a09322fe392d
 
 <p align="center">
   <a href="https://github.com/NickWilton/Backfill-Atari2600/releases/latest"><b>Download the game</b></a> ·
-  <a href="#trailer"><b>Watch the trailer</b></a> ·
   <a href="print/backfill-manual.pdf"><b>Read the manual</b></a>
 </p>
 
 The old boilerworks has been closed for years, but its embers are still glowing. You are Jack, a salvager with a shovel and a sack. Grab every ember and climb out before the robots catch you. Nobody ever told them to stop working.
 
 **Backfill** is a new game for the Atari 2600, inspired by Lode Runner. It has 35 levels, four kinds of enemy and two tunes. It runs on the original console, and nothing on the screen flickers.
-
-## Trailer
-
-https://github.com/user-attachments/assets/e4832fcc-f921-48e9-91bd-4abdb8e92841
 
 ## Two places to rob
 
