@@ -151,7 +151,7 @@ Only Stokers and Hotheads pick up embers: the memory the picture is drawn from h
 | 17–20 | 3–4 | tight refill timing, loot carried by guards |
 | 21–24 | 4 | everything together, long routes with little slack |
 
-After level 24 the game loops with faster guards. **(call)**
+After the last level the game loops with faster guards. The status bar's letter counts the rounds: L, M, N, P, Q, R, S, T. Guards run at 75, 80, 84, 88, 92, 96, 100 and 104% of Jack's speed, and stay at that. Round 5 has to be possible. An ember is worth 25 points, a guard 50, a level 250. After 99999 the first digit goes on with letters: A, C, E, F, H, then those of the rounds, up to T9999 (229,999). With 35 levels and 6 to 7 guards a level that lasts into round 8. Letters that look like digits (B, D, G, I, O) are left out, and S, T, Q and E are drawn so that they don't look like 5, 7, 0 and 6. **(Nick, 2026-12-31)**
 
 Four guards is the target. A fifth is possible if milestone 3 shows spare time.
 
@@ -165,8 +165,8 @@ An original chiptune theme plays all the time, on the title and in play. **(Nick
 
 **(Nick, after 1.1)** After the last life a black screen says, in the status bar's small letters, *You made it to level n* and the score, and below that the high score and the level it was reached on, in the colour of the place's embers. It stays for 17 seconds or until Fire, Reset or Select. Fire only counts once the tune is over, because Jack may still have been digging, and leads to the title, not straight into a new game.
 
-- The high score and its level last until the power goes off. A game that was given up counts too. With the same score the earlier game counts. Only games that start on level 1 count (see 2026-12-30-savekey-design.md).
-- Levels count on after level 24: level 2 of the second round is level 26 here. The status bar still says L02.
+- The high score and its level last until the power goes off. A game that was given up counts too. With the same score the later round and level count. Only games that start on level 1 count (see 2026-12-30-savekey-design.md).
+- The levels of later rounds have the letter of the round, as on the status bar: M02 is level 2 of the second round.
 - A line has room for 12 characters, so the sentence takes two lines.
 - `text.asm` draws any such screen from a list of lines in `build_art.py`. Another line costs 14 bytes.
 

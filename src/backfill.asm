@@ -252,6 +252,9 @@ Hotter  clc
         cmp #HOTRUN
         bcc .rts
         lda #HOTRUN
+        cmp GRUN
+        bcs .rts
+        lda GRUN                ; in the last round everybody is that fast
 .rts    rts
         ds $F800-*,$EA
         rend

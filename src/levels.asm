@@ -27,7 +27,11 @@ lCell   = tmp+6                 ; index into the tile map page
 lBits   = tmp+7                 ; packed bits that haven't been used yet
 lSave   = hudTmp
 
-FirstText .byte 10,0,1,12,0,0,0,0,0,12,11,3    ; L01 00000 X3
+        ifconst ENDING
+FirstText .byte CH_L,0,1,CH_SPACE,0,0,0,0,0,CH_SPACE,CH_X,3
+        else
+FirstText .byte CH_L,0,1,CH_L,0,0,0,0,0,CH_SPACE,CH_X,3    ; L01 00000 X3, as KeepBest leaves it for the title
+        endif
 
         subroutine
 LoadLevel

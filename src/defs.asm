@@ -74,7 +74,7 @@ EDHI    = EDLO+MAXEDITS
 EDAND   = EDHI+MAXEDITS
 EDOR    = EDAND+MAXEDITS
 PLANNED = EDOR+MAXEDITS         ; the row each guard's sprite move is planned on
-BEST    = PLANNED+14            ; the best score as in TEXT+1: two digits of the level it was reached on, a space, five of the score
+BEST    = PLANNED+14            ; the best score as in TEXT+1: two digits of the level it was reached on, the letter of its round, five of the score
 HOME    = BEST+8                ; the row a watchman keeps to, $FF for other guards
 ; The look of the level's place, which the drawing code reads. CAPS is free once the level has been loaded
 LOOK    = $F900+$DE             ; cream, then four shades of brick
@@ -98,6 +98,14 @@ OLDLOOK  = HeavyCol+SPRH           ; how each guard looked when last drawn (+1 f
 ; The rest of page 3 belongs to front.asm and sound.asm. Write to NAME-WP.
 TEXT     = OLDLOOK+5             ; the status bar's 12 characters, 0-9 and then L, X, space
 DIRTY    = TEXT+12               ; how many of its six columns still have to be redrawn
+; Codes in TEXT: the digits, then A C E F H L M N P Q R S T, X, space, I. Letters that look like digits are left out.
+CH_H     = 14
+CH_L     = 15                   ; L is for level, and stands for the first round; M N P Q R S T are the next seven
+CH_TOP   = 22                   ; T: a score starts with this at most. 99999 is followed by A0000, and that goes on up to T9999
+CH_X     = 23
+CH_SPACE = 24
+CH_I     = 25
+ROUNDS   = 8                    ; from then on nothing changes any more
 LEVEL    = DIRTY+1               ; 0-23
 LOOPS    = LEVEL+1               ; times all the levels have been finished
 START    = LOOPS+1               ; the level a new game starts on
@@ -141,7 +149,7 @@ K_HOT    = 1
 K_WATCH  = 2
 K_HEAVY  = 3
 HOTTER   = 20                   ; a Hothead runs this much faster...
-HOTRUN   = 100                  ; ...but always slower than Jack's 103
+HOTRUN   = 100                  ; ...but slower than Jack's 103, until the last round
 CHARGE   = 128                  ; a Watchman charging: faster than Jack, who has to get off his floor
 HOTCLIMB = 110                  ; and climbs this much slower
 SLOWER   = 24                   ; a Heavy

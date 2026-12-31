@@ -37,7 +37,7 @@ STOKER, HOTHEAD, WATCHMAN, HEAVY = range(4)
 def kind_numbers(c, kind):
     """What the game keeps about each kind of guard: speeds in 256ths of a pixel a frame, and where his colours are."""
     run, climb, y = c.peek3('GRUN'), c.peek3('GCLIMB'), c.symbols
-    return dict(RUNSP=[run, min(run + y['HOTTER'], y['HOTRUN']), run, run - y['SLOWER']][kind], CLIMBSP=climb - [0, y['HOTCLIMB'], 0, y['HEAVYCLIMB']][kind],
+    return dict(RUNSP=[run, max(run, min(run + y['HOTTER'], y['HOTRUN'])), run, run - y['SLOWER']][kind], CLIMBSP=climb - [0, y['HOTCLIMB'], 0, y['HEAVYCLIMB']][kind],
                 TINTLO=[y[n] & 255 for n in ('GuardCol', 'HotCol', 'WatchCol', 'HeavyCol')][kind])
 def kind_of(c, i): return [c.symbols[n] & 255 for n in ('GuardCol', 'HotCol', 'WatchCol', 'HeavyCol')].index(c.peek3('TINTLO', i))
 

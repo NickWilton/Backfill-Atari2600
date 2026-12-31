@@ -174,11 +174,12 @@ Events  lda embers
         sta TEMPO-WP
         ldy #SND_EXIT
 .ember  jsr Play
-        lda #5
-        ldx #7                  ; 50 points
+        ldy #2
+        ldx #5                  ; 25 points
         jsr AddScore
 .noEmber
-        ldx #MAXGUARDS-1
+        ldx guards              ; only those there are: the others' variables hold what the screens of text left there
+        bpl .next
 .guard  lda guardState,x
         cmp OLDSTATE,x
         beq .next
@@ -189,8 +190,8 @@ Events  lda embers
         cmp #G_GONE
         bne .next
         stx tmp
-        lda #1
-        ldx #6                  ; 100 points
+        ldy #0
+        ldx #4                  ; 50 points
         jsr AddScore
         ldx tmp
         ldy #SND_CRUSH
@@ -272,30 +273,31 @@ Events  lda embers
 .wait   stx PULSE-WP
         rts
 
-; Adds A to digit X of the score and carries. Stops at 99999.
+; Adds 5 to digit X of the score (5 is the last one) and Y to the one before it, and carries. The first digit goes on with letters
+; after the 9. Stops at T9999
         subroutine
 AddScore
-        sta tmp+1
-.digit  lda TEXT,x
+        lda #5
         clc
-        adc tmp+1
+.digit  adc TEXT+3,x
         cmp #10
         bcc .fits
-        sbc #10
-        sta TEXT-WP,x
-        lda #1
-        sta tmp+1
+        cpx #1
+        beq .first
+        sbc #10                 ; (carry is set, and stays set)
+.fits   sta TEXT+3-WP,x
+        tya
+        ldy #0
         dex
-        cpx #3
         bne .digit
-        lda #9
-        ldx #8
-.nines  sta TEXT-WP,x
-        dex
-        cpx #3
-        bne .nines
         beq .redraw
-.fits   sta TEXT-WP,x
+.first  cmp #CH_TOP+1
+        bcc .fits
+        lda #9
+        ldx #4
+.nines  sta TEXT+4-WP,x
+        dex
+        bne .nines
 .redraw lda #6
         sta DIRTY-WP
         rts
@@ -312,11 +314,15 @@ BarColumn
         asl
         sta tmp+2
         tay
-        ldx TEXT,y
-        lda Times5,x
+        lda TEXT,y              ; five bytes each
+        asl
+        asl
+        adc TEXT,y
         sta tmp
-        ldx TEXT+1,y
-        lda Times5,x
+        lda TEXT+1,y
+        asl
+        asl
+        adc TEXT+1,y
         sta tmp+1
         tya
         asl
@@ -326,10 +332,14 @@ BarColumn
         lda #5
         sta tmp+3
         lda PAGE+0
-.row    ldx tmp
+.row    ldx tmp+1
         lda GlyphL,x
-        ldx tmp+1
-        ora GlyphR,x
+        lsr
+        lsr
+        lsr
+        lsr
+        ldx tmp
+        ora GlyphL,x
         sta HUD-WP,y
         iny
         sta HUD-WP,y
@@ -399,8 +409,8 @@ Between lda PAGE+3
         rts
 
 .finished
-        lda #5
-        ldx #6                  ; 500 points
+        ldy #2
+        ldx #4                  ; 250 points
         jsr AddScore
         ldy #SND_CLEAR
         jsr Interlude
@@ -425,8 +435,11 @@ Between lda PAGE+3
         lda #LIGHTUP
         sta LIGHT-WP
         ldx LOOPS               ; only now: whoever gives up in the ending got to level 24
+        cpx #ROUNDS-1
+        bcs .most
         inx
         stx LOOPS-WP
+.most
         ldx #0
 .level  stx LEVEL-WP
         txa
@@ -441,25 +454,28 @@ Between lda PAGE+3
 PlayLevel
         lda #0
         jsr Show                ; a whole frame's spare time for what follows
+        lda LOOPS               ; the letter of the round
+        clc
+        adc #CH_L
+        sta TEXT-WP
         ldx LEVEL
         jsr ShowLevel
         lda LEVEL               ; the two places take turns every four levels
         and #4
         jsr SetPlace
-        lda SWCHB               ; how fast are the guards?
-        and #$40
-        beq .easy
-        lda #1
-.easy   clc
-        adc LOOPS
-        cmp #5
-        bcc .speed
-        lda #4
-.speed  tax
+        lda SWCHB               ; how fast are the guards? With the left difficulty switch on A as fast as in the next round
+        asl
+        asl                     ; the switch -> carry
+        lda LOOPS
+        adc #0
+        tax
         lda RunSpeeds,x
         sta GRUN-WP
-        lda ClimbSpeeds,x
-        sta GCLIMB-WP
+        asl                     ; and up or down: 230, 240, 250, then 255
+        adc #76
+        bcc .climb
+        lda #255
+.climb  sta GCLIMB-WP
         ldx #FALLTOP-OLDSTATE
         lda #0
 .clear  sta OLDSTATE-WP,x
@@ -475,8 +491,9 @@ PlayLevel
         sta SNDPOS+1-WP
 .theme  rts
 
-RunSpeeds   .byte 77,84,90,95,99        ; pixels a frame, in 256ths. Jack does 103
-ClimbSpeeds .byte 230,250,255,255,255   ; scanlines a frame, in 256ths
+; Pixels a frame, in 256ths, for each round, and once more for the switch in the last one. Jack does 103: they do 75, 80, 84, 88, 92, 96,
+; 100 and 104% of that (Nick). Climbing is worked out from it, in 256ths of a scanline a frame
+RunSpeeds   .byte 77,82,87,91,95,99,103,107,107
 
 ; Goes to the boilerworks (A = 0) or the Gasworks (4). In a new place its own tune starts from the top, on the next beat
         subroutine
@@ -511,11 +528,12 @@ Title   jsr FarBest
         jsr Keep                ; the last game, to show it in turn with the best
         ifconst FIRSTLEVEL
         lda #FIRSTLEVEL-1
+        sta START-WP
+        lda #0
         else
         lda #0                  ; unless Select says otherwise, the next one starts on level 1
-        endif
         sta START-WP
-        lda #0                  ; the title and the ending are in the boilerworks
+        endif                   ; and the title and the ending are in the boilerworks
         jsr SetPlace
         lda #$80                ; the first frame of the title: everybody starts at the left
         sta TITLE-WP
@@ -527,15 +545,15 @@ Title   jsr FarBest
         and #127
         bne .show
         lda TEXT+10
-        cmp #12                 ; a space: Select has been pressed, and only its level is on show
-        beq .show
-        bcs .last               ; H
+        cmp #CH_X
+        bcc .last               ; H
+        bne .show               ; a space: Select has been pressed, and only its level is on show
         ldy #BEST-LAST+7
         ldx #7
         jsr PutX
-        ldx #13                 ; HI
+        ldx #CH_H               ; HI
         stx TEXT+10-WP
-        inx
+        ldx #CH_I
         stx TEXT+11-WP
         jsr WholeBar            ; at once, so that nobody sees half of each
         beq .show
@@ -570,8 +588,10 @@ NewGame lda #0
         bpl .score
         lda #STARTLIVES
         sta TEXT+11-WP
-        lda #11                 ; X
+        lda #CH_X
         sta TEXT+10-WP
+        lda #CH_SPACE
+        sta TEXT+3-WP
         lda START
         sta LEVEL-WP
         lda #LIGHTUP            ; before the first level: a few words about where he is, and the lights come on (crossing.asm)
@@ -585,7 +605,9 @@ NewGame lda #0
         lda #0
 .set    sta START-WP
         ldx #8
-        lda #12
+        lda #CH_L               ; whoever chooses a level begins in the first round
+        sta TEXT-WP
+        lda #CH_SPACE
 .blank  sta TEXT+3-WP,x
         dex
         bpl .blank
@@ -593,7 +615,7 @@ NewGame lda #0
         jsr ShowLevel
         beq .show
 
-; Shows X+1 characters, the last of them from LAST+Y, after the L of the status bar
+; Shows X+1 characters, the last of them from LAST+Y, on the status bar from its second one on. The fourth is the first
         subroutine
 PutX
 .char   bit PAGE+0
@@ -603,6 +625,10 @@ PutX
         dey
         dex
         bpl .char
+        lda TEXT+3
+        sta TEXT-WP
+        lda #CH_SPACE
+        sta TEXT+3-WP
         rts
 
 ; One whole frame, in step with the game's own: A = 1 the title ($80 its first frame), 2 the ending, 0 only the status bar.

@@ -48,7 +48,8 @@ With four guards some queueing is normal: one is on Jack's row, the others close
 
 - New tiles, guards or moves. The bank for guards has 2 bytes left.
 - A level editor in the game, or levels drawn by the computer without a person choosing.
-- A separate solution for the faster second round. Only the first round is proven, as today.
+- A recorded solution for the faster rounds, as a test. But every level is solved once at the speed of round 5 when it is made: that round has to
+  be possible for a perfect player **(Nick, 2026-12-31)**.
 
 It would be a failure if a level passed every check and was still dull. The checks only keep bad levels out. Nick's play decides what is good.
 

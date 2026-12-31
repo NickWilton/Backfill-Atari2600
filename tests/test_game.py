@@ -3,7 +3,7 @@ from screen import *
 import build_sound, replay
 
 AUDC0, AUDV0, AUDV1 = 0x15, 0x19, 0x1A
-def text(c): return ''.join('0123456789LX HI'[c.peek3('TEXT', i)] for i in range(12))
+def text(c): return ''.join(build_art.STATUS[c.peek3('TEXT', i)] for i in range(12))
 def waiting(c): return c.peek('hold') & c.symbols['WAITMOVE'] != 0 and not c.peek3('LIGHT')       # and the lights are on
 def frames(c, n=1):
     for _ in range(n):
@@ -71,22 +71,56 @@ def test_nothing_moves_until_the_first_input():
     assert waiting(c) and [c.peek('guardX', i) for i in range(3)] + [c.peek('jackX')] == at
     c.joy('R'); frames(c, 60); assert not waiting(c) and c.peek('jackX') > at[3] and [c.peek('guardX', i) for i in range(3)] != at[:3]
 
-def test_an_ember_scores_50():
+def far_guard(c, state):
+    """A guard at the other end of Jack's floor, in this state"""
+    c.poke('guardX', 100); c.poke('guardY', c.peek('jackY')); c.poke('guards', 1); c.poke('guardState', c.symbols[state])
+
+MOST = 229999                                       # T9999
+def points(score):
+    """How the game writes a score: after 99999 the first digit goes on with letters."""
+    return build_art.STATUS[score // 10000] + f'{score % 10000:04d}'
+def set_score(c, score):
+    for i, ch in enumerate(points(score)): c.poke3('TEXT', build_art.STATUS.index(ch), 4 + i)
+
+def test_an_ember_scores_25():
     s = Stage(['.' * 28, '#' * 28], (3, 0)); c = s.c; m = c.lib.bf_cartram(); m[1024 + 512 + 4 * 28 + 5] = EMBER; c.poke('embers', 2); s.run('', 6)
-    before = text(c); s.run('R', 40); assert before[4:9] == '00000' and text(c)[4:9] == '00050' == shown(c)[4:9], (before, text(c), shown(c))
+    before = text(c); s.run('R', 40); assert before[4:9] == '00000' and text(c)[4:9] == '00025' == shown(c)[4:9], (before, text(c), shown(c))
 
-def test_a_destroyed_guard_scores_100_and_a_trapped_one_nothing():
-    s = Stage(['.' * 28, '#' * 28], (3, 0)); c = s.c; c.poke('guardState', c.symbols['G_TRAPPED']); s.run('', 8); assert text(c)[4:9] == '00000'
-    c.poke('guardState', c.symbols['G_GONE']); s.run('', 16); assert text(c)[4:9] == '00100' == shown(c)[4:9], text(c)
+def test_a_destroyed_guard_scores_50_and_a_trapped_one_nothing():
+    s = Stage(['.' * 28, '#' * 28], (3, 0)); c = s.c; far_guard(c, 'G_TRAPPED'); s.run('', 8); assert text(c)[4:9] == '00000'
+    far_guard(c, 'G_GONE'); s.run('', 16); assert text(c)[4:9] == '00050' == shown(c)[4:9], text(c)
 
-def test_score_carries_and_stops_at_99999():
-    s = Stage(['.' * 28, '#' * 28], (3, 0)); c = s.c
-    for before, after in (('09950', '10050'), ('99950', '99999')):
-        for i, d in enumerate(before): c.poke3('TEXT', int(d), 4 + i)
-        c.poke('guardState', 0); s.run('', 6); c.poke('guardState', c.symbols['G_GONE']); s.run('', 8); assert text(c)[4:9] == after, text(c)
+def test_after_99999_the_score_goes_on_with_letters():
+    """A0000 is 100000 (Nick). The letters that look like digits are left out: B, D, G, I, O. After H come the letters of the rounds."""
+    assert [points(n * 10000)[0] for n in range(9, 23)] == list('9ACEFHLMNPQRST') and points(100000) == 'A0000' and points(MOST) == 'T9999'
+def test_score_carries_and_stops_at_T9999():
+    for before in (75, 950, 9950, 99925, 99950, 109975, 119999, *range(129950, 220000, 10000), 229925, 229949, 229950, 229999):
+        s = Stage(['.' * 28, '#' * 28], (3, 0)); c = s.c; set_score(c, before); far_guard(c, 'G_GONE'); s.run('', 30)          # (the bar is drawn in six steps, one every four frames)
+        assert text(c)[4:9] == points(min(before + 50, MOST)) == shown(c)[4:9] and text(c)[3] == ' ', (before, text(c), shown(c))
+    for before in (75, 9975, 9985, 99975, 109950, 159980, 229970, 229975, 229999):
+        s = Stage(['....*...*', '#' * 28], (3, 0)); c = s.c; set_score(c, before); s.run('R', 12); s.run('', 24); assert text(c)[4:9] == points(min(before + 25, MOST)) == shown(c)[4:9], (before, text(c), shown(c))
+    for before in (750, 755, 19750, 99745, 99750, 149800, 229745, 229750, 229999):
+        c = game(1); set_score(c, before); climb_out(c); until(c, lambda: waiting(c) and c.peek3('LEVEL') == 1, 900); assert text(c) == f'L02 {points(min(before + 250, MOST))} X3' == shown(c), (before, text(c))
 
-def test_finishing_a_level_scores_500_and_goes_on():
-    c = game(1); finish(c); assert text(c) == 'L02 00500 X3' == shown(c), (text(c), shown(c))
+def test_finishing_a_level_scores_250_and_goes_on():
+    c = game(1); finish(c); assert text(c) == 'L02 00250 X3' == shown(c), (text(c), shown(c))
+
+ROUNDS = 'LMNPQRST'
+def test_each_round_has_its_letter_and_its_speed():
+    """L01 in the first round, M01 in the second, and so on to T01. The Stokers do 75, 80, 84, 88, 92, 96, 100 and 104% of Jack's speed (Nick)."""
+    jack = 103
+    for loops, percent in enumerate((75, 80, 84, 88, 92, 96, 100, 104)):
+        for hard in (False, True):
+            c = game(1); c.poke3('LOOPS', loops); c.switches(hard=hard); finish(c); assert text(c)[:3] == f'{ROUNDS[loops]}02' == shown(c)[:3], (loops, text(c), shown(c))
+            if not hard: run = c.peek3('GRUN'); assert run == round(jack * percent / 100), (loops, run)
+            else: assert c.peek3('GRUN') == round(jack * (75, 80, 84, 88, 92, 96, 100, 104, 104)[loops + 1] / 100), f'round {loops + 1} with the switch on A: as fast as the next'
+            speeds = [kind_numbers(c, k)['RUNSP'] for k in range(4)]; assert speeds[HOTHEAD] >= speeds[STOKER] > speeds[HEAVY], (loops, speeds)
+        c = game(6); c.poke3('LOOPS', loops); finish(c)
+        assert all(c.peek3('RUNSP', i) == kind_numbers(c, kind_of(c, i))['RUNSP'] for i in range(c.peek('guards'))), loops
+
+def test_after_the_eighth_round_everything_stays_as_it_is():
+    c = game(24); c.poke3('LOOPS', 6); finish(c); assert text(c)[:3] == 'T01' and c.peek3('LOOPS') == 7
+    c.poke3('LEVEL', 23); finish(c); assert text(c)[:3] == 'T01' == shown(c)[:3] and c.peek3('LOOPS') == 7 and c.peek3('GRUN') == 107, (text(c), c.peek3('LOOPS'))
 
 def test_an_extra_life_every_four_levels_up_to_nine():
     c = game(1); lives = []
@@ -99,7 +133,7 @@ def test_an_extra_life_every_four_levels_up_to_nine():
 def test_after_level_24_it_starts_again_with_faster_guards():
     c = game(21); speed = c.peek3('GRUN')
     for _ in range(4): finish(c)
-    assert text(c)[:3] == 'L01' and c.peek3('GRUN') > speed
+    assert text(c)[:3] == 'M01' and c.peek3('GRUN') > speed
 
 def test_losing_a_life_restarts_the_level():
     c = game(13); c.poke('hold', 0); c.poke('embers', 5); lose(c)
@@ -108,7 +142,7 @@ def test_losing_a_life_restarts_the_level():
 def test_the_last_life_ends_the_game_on_the_title_with_the_score_showing():
     c = game(1); finish(c)
     for _ in range(3): assert not on_title(c); lose(c)
-    assert on_title(c); frames(c, 3); assert text(c)[4:] == '00500 X0' and shown(c) == text(c), (text(c), shown(c))
+    assert on_title(c); frames(c, 3); assert text(c)[4:] == '00250 X0' and shown(c) == text(c), (text(c), shown(c))
     press(c, reset=True); until(c, lambda: waiting(c)); assert text(c) == 'L01 00000 X3'
 
 def test_the_colour_switch_pauses_everything_in_silence():
@@ -139,8 +173,8 @@ def loud(c, n, voice=AUDV0):
 def test_every_event_makes_a_sound_that_ends():
     def dig(c): c.joy('F')
     def ember(c): c.poke('embers', c.peek('embers') - 1)
-    def trapped(c): c.poke('guardState', c.symbols['G_TRAPPED'])
-    def destroyed(c): c.poke('guardState', c.symbols['G_GONE'])
+    def trapped(c): far_guard(c, 'G_TRAPPED')
+    def destroyed(c): far_guard(c, 'G_GONE')
     def caught(c): c.poke('jackDead', 59)
     for event in (dig, ember, trapped, destroyed, caught):
         c = Stage(['*' + '.' * 26 + '*', '#' * 28], (5, 0)).c; c.mute = True; c.switches(); c.frame(150); assert loud(c, 20) == 0, f'{event.__name__}: not quiet before'
@@ -253,14 +287,14 @@ def test_after_level_24_the_boiler_goes_out_and_the_stokers_stop_floor_by_floor(
 
 def test_the_ending_says_well_done_and_shows_the_score():
     c = ending(); frames(c, 600); looks = {}
-    for _ in range(300): frames(c); looks[str(bar(c))] = looks.get(str(bar(c)), 0) + 1; assert text(c) == 'L24 00500 X3'
+    for _ in range(300): frames(c); looks[str(bar(c))] = looks.get(str(bar(c)), 0) + 1; assert text(c) == 'L24 00250 X3'
     message = [[ch == '#' for ch in row] for row in build_art.MESSAGE]
     c.poke3('DIRTY', 6); frames(c, 20); score = str(bar(c)); assert looks.get(str(message), 0) > 90 and looks.get(score, 0) > 90, {k == score: n for k, n in looks.items()}
 
 def test_the_ending_waits_for_fire_and_then_the_game_goes_on_faster():
     c = ending(); c.joy('F'); frames(c, 30); c.joy(); frames(c, 1000); assert c.peek3('LEVEL') == 23 and not waiting(c), 'one early press must not end it'
     c.joy('F'); frames(c, 8); c.joy(); until(c, lambda: waiting(c)); frames(c, 30); assert waiting(c), 'the level should wait for the first move'
-    assert text(c) == 'L01 00500 X4' == shown(c) and c.peek3('LOOPS') == 1, text(c)
+    assert text(c) == 'M01 00250 X4' == shown(c) and c.peek3('LOOPS') == 1, text(c)
 
 def test_holding_fire_in_the_ending_does_not_dig_in_the_next_level():
     c = ending(); frames(c, 700); c.joy('F'); until(c, lambda: c.peek3('LEVEL') == 0 and waiting(c))
@@ -277,11 +311,11 @@ def test_the_title_takes_turns_between_the_last_score_and_the_best():
         while not on_title(c): lose(c)
         frames(c, 3)
     assert title(boot()) == {'00000 X3', '00000 HI'}
-    c = game(1); finish(c); over(c); assert shown(c) == text(c) == 'L02 00500 X0'.replace('L02', text(c)[:3]); assert title(c) == {'00500 X0', '00500 HI'}
-    for score in ('00500', '00000', '00500'):                                        # a worse game keeps the best score, whichever is showing when it starts
+    c = game(1); finish(c); over(c); assert shown(c) == text(c) == 'L02 00250 X0'.replace('L02', text(c)[:3]); assert title(c) == {'00250 X0', '00250 HI'}
+    for score in ('00250', '00000', '00250'):                                        # a worse game keeps the best score, whichever is showing when it starts
         until(c, lambda: text(c)[4:9] == score, 300); frames(c, 4); assert shown(c) == text(c)
-        press(c, reset=True); until(c, lambda: waiting(c)); assert text(c) == 'L01 00000 X3'; over(c); assert title(c) == {'00000 X0', '00500 HI'}, title(c)
+        press(c, reset=True); until(c, lambda: waiting(c)); assert text(c) == 'L01 00000 X3'; over(c); assert title(c) == {'00000 X0', '00250 HI'}, title(c)
     press(c, reset=True); until(c, lambda: waiting(c)); finish(c); finish(c); c.poke('hold', 0); frames(c, 5); press(c, 30, select=True); until(c, lambda: on_title(c))
-    assert title(c) == {'01000 X3', '01000 HI'}, title(c)
+    assert title(c) == {'00500 X3', '00500 HI'}, title(c)
     press(c, reset=True); until(c, lambda: waiting(c)); finish(c); finish(c); finish(c); c.poke('hold', 0); frames(c, 5); press(c, 30, reset=True); until(c, lambda: waiting(c)); over(c)
-    assert title(c) == {'00000 X0', '01500 HI'}, title(c)
+    assert title(c) == {'00000 X0', '00750 HI'}, title(c)

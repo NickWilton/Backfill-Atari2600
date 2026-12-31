@@ -6,7 +6,7 @@ KEYADDR = $3000                 ; NOT FOR A RELEASE: this part is free for anybo
 KEYSIZE = 9                     ; BEST, which has the level too, and a check. They must not cross into another 64 bytes
 KEYCLOCK = 8
 KEYDATA = 4
-KEYSEED = $5A                   ; so that a key full of zeros doesn't pass
+KEYSEED = $C3                   ; so that a key full of zeros doesn't pass, nor scores from when the characters had other codes ($5A, $A5)
 KEYCHECK = BEST+KEYSIZE-1       ; (HOME: free between levels)
         if (KEYADDR & 63) > 64-KEYSIZE || KEYCHECK != HOME
         err
@@ -37,7 +37,10 @@ KeyLoad lda PAGE+0
         cmp #10
         bcs CopyBest
         dex
-        bpl .digit
+        bne .digit
+        lda BEST+3              ; the first one can be a letter
+        cmp #CH_TOP+1
+        bcs CopyBest
         rts
 ; What is on show -> BEST. Page 0 is selected afterwards
 CopyBest
@@ -50,30 +53,25 @@ CopyBest
         bpl .char
         rts
 
-; At the end of every game. Puts the number of the level he got to on show, with all the times that they have been finished. If the game
-; began on level 1 and the score is better than the best one, then it is the new best, and goes to the key: that takes a black frame.
-; Page 3 is selected, before and after
+; At the end of every game. If it began on level 1 and is better than the best one, then it is the new best, and goes to the key: that
+; takes a black frame. With the same score (it ends at T9999) the later round or level is better. Leaves the letter of the round
+; in TEXT+3, where it is in BEST too. Page 3 is selected, before and after
         subroutine
 KeepBest
-        lda LEVEL
-        ldy LOOPS
-        ldx #1
-        jsr Number
-        lda tNums+1
-        sta TEXT+1-WP
-        lda tNums+2
-        sta TEXT+2-WP
+        lda TEXT                ; the letter goes where the space is, to be kept with the rest
+        sta TEXT+3-WP
         lda START
         bne .done
-        ldx #4                  ; BEST minus the score, from the last digit to the first
+        ldy #7                  ; BEST minus the score with the level, from the digit that counts least to the one that counts most
         sec
-.digit  lda PAGE+3
-        lda TEXT+4,x
+.digit  ldx Order,y
+        lda PAGE+3
+        lda TEXT+1,x
         sta tmp
         lda PAGE+0
-        lda BEST+3,x
+        lda BEST,x
         sbc tmp
-        dex
+        dey
         bpl .digit
         bcs .done
         jsr FarBlack4
@@ -92,25 +90,7 @@ KeepBest
 .done   lda PAGE+3
         rts
 
-; The number of level A (0 = the first) after Y times all of them -> tNums+X, two characters. No more than 99
-        subroutine
-Number  clc
-        adc #1
-        bcc .loops
-.more   adc #LEVELS
-.loops  dey
-        bpl .more
-        cmp #100
-        bcc .fits
-        lda #99
-.fits   sec
-.ten    iny                     ; (Y starts at -1)
-        sbc #10
-        bcs .ten
-        adc #10
-        sta tNums+1,x
-        sty tNums,x
-        rts
+Order   .byte 3,4,5,6,7,2,0,1   ; the score, the round, the level
 
 ; Goes to KEYADDR. Carry set: there is no key
 KeyFind lda #$A0                ; write

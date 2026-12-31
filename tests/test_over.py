@@ -1,17 +1,17 @@
 """When the last life is gone: how far he got, his score, and the best game so far."""
 from screen import *
-from test_game import boot, game, frames, until, waiting, press, finish, lose, on_title, is_over, text, shown, ending
+from test_game import boot, game, frames, until, waiting, press, finish, lose, on_title, is_over, text, shown, ending, points, set_score, ROUNDS
 from test_places import written, strata
 import replay
 
 def lines(c): frames(c, 3); return [l for l, _ in written(c)]
+def at(level): return level if isinstance(level, str) else f'L{level:02d}'          # a number: in the first round
 def says(level, score, best_level, best):
-    return [tuple(build_art.words(t)) for t in ('YOU MADE IT', f'TO LEVEL {level:02d}', f'SCORE {score:05d}', 'HIGH SCORE', f'{best:05d}', f'LEVEL {best_level:02d}')]
+    return [tuple(build_art.words(t)) for t in ('YOU MADE IT', f'TO LEVEL {at(level)}', f'SCORE {points(score)}', 'HIGH SCORE', points(best), f'LEVEL {at(best_level)}')]
 def play(c, level, score, first=1):
     """A game from level `first` that ends on this level with this score. Leaves the screen after it on show."""
     c.poke3('START', level - 1); press(c, reset=True); until(c, lambda: waiting(c)); c.poke3('START', first - 1)
-    for i, d in enumerate(f'{score:05d}'): c.poke3('TEXT', int(d), 4 + i)
-    c.poke3('TEXT', 1, 11); lose(c, wait=False); until(c, lambda: len(written(c)) == 6, 20)
+    set_score(c, score); c.poke3('TEXT', 1, 11); lose(c, wait=False); until(c, lambda: len(written(c)) == 6, 20)
 
 def test_it_says_how_far_he_got_and_the_best_so_far():
     c = boot(); play(c, 7, 1250); assert lines(c) == says(7, 1250, 7, 1250)
@@ -27,10 +27,35 @@ def test_a_game_that_was_given_up_can_be_the_best_too():
         c = game(9); c.poke3('START', 0); c.poke('hold', 0); c.poke3('TEXT', 4, 5); frames(c, 5); press(c, 5, **{switch: True}); until(c, lambda: on_title(c) or waiting(c)); frames(c, 200)
         play(c, 2, 100); assert lines(c) == says(2, 100, 9, 4000), switch
 
-def test_levels_count_on_after_level_24():
-    c = game(24); c.poke3('START', 0); finish(c); finish(c); assert text(c)[:3] == 'L02'; c.poke3('TEXT', 1, 11); lose(c, wait=False); until(c, lambda: len(written(c)) == 6, 20)
-    score = int(text(c)[4:9]); assert lines(c) == says(26, score, 26, score)
-    c = game(20); c.poke3('START', 0); c.poke3('LOOPS', 9); c.poke3('TEXT', 1, 11); lose(c, wait=False); until(c, lambda: len(written(c)) == 6, 20); assert lines(c)[1] == says(99, 0, 99, 0)[1], 'two digits are all there is room for'
+def test_it_says_which_round_he_got_to():
+    c = game(24); c.poke3('START', 0); finish(c); finish(c); assert text(c)[:3] == 'M02'; c.poke3('TEXT', 1, 11); lose(c, wait=False); until(c, lambda: len(written(c)) == 6, 20)
+    score = int(text(c)[4:9]); assert lines(c) == says('M02', score, 'M02', score)
+
+def in_round(c, loops, level, score):
+    """As play, but in a later round"""
+    c.poke3('START', level - 2); press(c, reset=True); until(c, lambda: waiting(c)); c.poke3('LOOPS', loops); finish(c); c.poke3('START', 0)
+    set_score(c, score); c.poke3('TEXT', 1, 11); lose(c, wait=False); until(c, lambda: len(written(c)) == 6, 20)
+def test_with_the_same_score_the_better_level_is_the_best():
+    """The score ends at T9999. Then it is the round that counts, and after that the level."""
+    c = boot(); best = None
+    for loops, level, better in ((4, 7, True), (4, 6, False), (4, 7, False), (4, 8, True), (4, 21, True), (3, 22, False), (5, 2, True), (0, 22, False), (7, 13, True), (6, 20, False)):
+        in_round(c, loops, level, 229999); name = f'{ROUNDS[loops]}{level:02d}'; best = name if better else best
+        said_ = lines(c); assert said_[4:] == says(1, 0, best, 229999)[4:], (name, best); until(c, lambda: on_title(c), 1200); frames(c, 30)
+    in_round(c, 7, 20, 229974); assert lines(c)[4:] == says(1, 0, best, 229999)[4:], 'the score comes first'
+
+def test_scores_with_a_letter_are_shown_and_compared_too():
+    c = boot(); best = 0
+    for score in (99975, 100000, 99999, 110025, 109999, 159975, 160000, 229999, 229974):
+        play(c, 3, score); best = max(best, score); assert lines(c) == says(3, score, 3, best), (score, best); to_title(c); assert said(c) == {f'L03 {points(score)} X0', f'L03 {points(best)} HI'}
+
+def test_a_new_game_begins_without_points_whatever_the_best_score_is():
+    """The text screens use the memory of guards that the level doesn't have. What is left there must not look like a guard who has just been destroyed."""
+    for best in ('44440', '43210', '04040'):
+        c = boot(); play(c, 4, int(best)); until(c, lambda: on_title(c), 1200); frames(c, 30)
+        for how in ('F', 'reset'):
+            if how == 'F': c.joy('F'); frames(c, 5); c.joy()
+            else: press(c, reset=True)
+            until(c, lambda: waiting(c)); frames(c, 10); assert text(c) == 'L01 00000 X3', (best, how, text(c)); c.poke('hold', 0); frames(c, 5)
 
 def test_its_colours_and_that_nothing_else_is_on_the_screen():
     for level in (1, 5):                    # the boilerworks and the Gasworks
@@ -71,9 +96,12 @@ def test_the_title_shows_the_last_game_and_the_best():
     play(c, 7, 1250); to_title(c); assert said(c) == {'L07 01250 X0', 'L07 01250 HI'}
     play(c, 12, 900); to_title(c); assert said(c) == {'L12 00900 X0', 'L07 01250 HI'}
 
-def test_both_levels_count_on_after_level_24():
-    c = game(24); c.poke3('START', 0); finish(c); finish(c); c.poke3('TEXT', 1, 11); lose(c, wait=False); to_title(c)
-    assert {s[:3] + s[-3:] for s in said(c)} == {'L26 X0', 'L26 HI'}, said(c)
+def test_both_have_the_letter_of_their_round():
+    c = boot(); in_round(c, 1, 5, 4000); to_title(c); assert said(c) == {'M05 04000 X0', 'M05 04000 HI'}, said(c)
+    in_round(c, 3, 2, 900); to_title(c); assert said(c) == {'P02 00900 X0', 'M05 04000 HI'}, said(c)
+    press(c, 2, select=True); frames(c, 5); assert text(c).strip() == 'L05' == shown(c).strip(), 'a new game is always the first round'
+    for wait in (20, 170):
+        c = boot(); in_round(c, 2, 5, 4000); to_title(c); frames(c, wait); press(c, reset=True); until(c, lambda: waiting(c)); assert text(c) == 'L01 00000 X3' == shown(c), text(c)
 
 def test_select_leaves_only_the_level_it_chooses():
     """The score goes at once, whichever is on show, and doesn't come back."""
@@ -119,5 +147,5 @@ def test_giving_up_in_the_ending_counts_as_level_24():
     """Not as 48: the levels only start again, and count on, when Fire is pressed."""
     for switch in ('select', 'reset'):
         c = ending(); c.poke3('START', 0); frames(c, 700); press(c, **{switch: True}); until(c, lambda: on_title(c) or waiting(c), 1200)
-        if not on_title(c): play(c, 3, 10); assert lines(c) == says(3, 10, 24, 500), lines(c)
-        else: until(c, lambda: text(c).endswith('HI'), 300); assert text(c) == 'L24 00500 HI', text(c)
+        if not on_title(c): play(c, 3, 10); assert lines(c) == says(3, 10, 24, 250), lines(c)
+        else: until(c, lambda: text(c).endswith('HI'), 300); assert text(c) == 'L24 00250 HI', text(c)

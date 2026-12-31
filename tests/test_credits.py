@@ -24,7 +24,7 @@ def test_the_credits_come_before_the_title():
     above, below = shown[0], len(old) - 1 - shown[-1]; assert abs(above - below) < 20, f'not in the middle: {above} lines above, {below} below'
     n = 0
     while not on_title(c): assert [bytes(r) for r in c.screen()] == old or n > 200, 'they should not move'; frames(c); n += 1; assert n < 600
-    assert 280 < n < 480, f'on show for {n} frames'; assert text(c) == 'L01 00000 X3'; frames(c, 200); assert on_title(c); assert c.lib.bf_wrong_port() == 0
+    assert 280 < n < 480, f'on show for {n} frames'; frames(c, 2); assert text(c) == 'L01 00000 X3'; frames(c, 200); assert on_title(c); assert c.lib.bf_wrong_port() == 0
 
 def test_fire_and_select_go_on_to_the_title_and_do_nothing_else():
     for button in ('fire', 'select'):

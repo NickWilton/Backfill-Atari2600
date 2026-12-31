@@ -21,11 +21,11 @@ Not part of it: saving how far a game has got (Select already offers every fourt
 
 - **Where:** bank 5. Loading: once at power-on, before the first picture. Saving: as soon as there is a new best score, in one black
   frame of its own. Every game that ends goes through there: the last life, Select and Reset.
-- **What:** nine bytes. The best score as the status bar shows it (two digits of the level, a space, five of the score) and a check.
+- **What:** nine bytes. The best score as the status bar shows it (two digits of the level, the letter of the round, five of the score) and a check.
   The title shows the level next to HI.
 - **Only games from level 1 count** (Nick, 2026-12-30): with Select anybody could collect points on a later level. The title shows the last game
   and the best one in turn, each with its level; Select leaves only the level it chooses on show. Back on the title, a game starts on level 1 again.
-- **Only a better score counts.** An equal one used to replace the best too. That would write to the key at every power-on.
+- **Only a better score counts,** or the same score in a later round or level: scores end at T9999. The first digit of the score can be a letter (A0000 is 100,000), as its number from 10 to 22. An equal game used to replace the best too. That would write to the key at every power-on.
 - **Is it genuine?** The check has to fit and all digits have to be digits. If not, there is no best score yet. A 2600+ says it has a
   key, then answers with anything, and forgets what it is given ([AtariAge](https://forums.atariage.com/topic/359011-could-the-2600-eventually-emulate-atarivox-and-savekey)).
 - **The lines:** the clock (pin 4) is driven through SWCHA. The data line (pin 3) is only ever pulled low or let go, through SWACNT. Pins 1

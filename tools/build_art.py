@@ -25,12 +25,15 @@ def tints(place): return [(tint(*k), tint(*k, PLACES[place]['glow']) if i < 2 el
 TINTS = tints(0)
 GUARD_COL, EMBER_COL = TINTS[0]
 # The game's lettering, three pixels by five: rounded like bent pipes. First what the status bar needs, then the rest
-GLYPH = {'0': [2,5,5,5,2], '1': [2,6,2,2,7], '2': [6,1,2,4,7], '3': [6,1,2,1,6], '4': [5,5,7,1,1], '5': [7,4,6,1,6],
-         '6': [3,4,6,5,2], '7': [7,1,2,2,2], '8': [2,5,2,5,2], '9': [2,5,3,1,6], 'L': [4,4,4,4,3], 'V': [5,5,5,5,2],
-         'X': [5,5,2,5,5], 'H': [5,5,7,5,5], 'I': [7,2,2,2,7], ' ': [0,0,0,0,0]}
-LETTERS = {'A': [2,5,7,5,5], 'B': [6,5,6,5,6], 'C': [3,4,4,4,3], 'D': [6,5,5,5,6], 'E': [3,4,6,4,3], 'G': [3,4,5,5,3], 'K': [5,5,6,5,5],
-           'M': [7,7,5,5,5], 'N': [6,5,5,5,5], 'O': [2,5,5,5,2], 'P': [6,5,6,4,4], 'R': [6,5,6,5,5], 'S': [3,4,2,1,6], 'T': [7,2,2,2,2],
-           'U': [5,5,5,5,3], 'W': [5,5,5,7,7], 'Y': [5,5,2,2,2], '!': [2,2,2,0,2], **GLYPH}
+GLYPH = {'0': [2,5,5,5,2], '1': [2,6,2,2,7], '2': [6,1,2,4,7], '3': [6,1,2,1,6], '4': [5,5,7,1,1], '5': [7,4,7,1,6],
+         '6': [3,4,6,5,2], '7': [7,1,1,2,2], '8': [2,5,2,5,2], '9': [2,5,3,1,6], 'V': [5,5,5,5,2],
+         'X': [5,5,2,5,5], 'I': [7,2,2,2,7], ' ': [0,0,0,0,0],
+         # Scores go on with letters after 99999, and the letter of the round stands before the level. None of them may look like a digit
+         'A': [2,5,7,5,5], 'C': [3,4,4,4,3], 'E': [7,4,6,4,7], 'F': [7,4,6,4,4], 'H': [5,5,7,5,5], 'L': [4,4,4,4,3], 'M': [7,7,5,5,5],
+         'N': [6,5,5,5,5], 'P': [6,5,6,4,4], 'Q': [7,5,5,7,3], 'R': [6,5,6,5,5], 'S': [3,4,2,1,6], 'T': [7,2,2,2,2]}
+STATUS = '0123456789ACEFHLMNPQRSTX I'       # the status bar's characters, in the order of their codes: see defs.asm
+LETTERS = {'B': [6,5,6,5,6], 'D': [6,5,5,5,6], 'G': [3,4,5,5,3], 'K': [5,5,6,5,5], 'U': [5,5,5,5,3], 'W': [5,5,5,7,7],
+           'Y': [5,5,2,2,2], '!': [2,2,2,0,2], **GLYPH, 'O': GLYPH['0']}
 METAL = [0x0E, 0x0C, 0x0A, 0x08, 0x06]      # the status bar, from the top down
 def words(text):
     """Up to 12 characters, in the middle of the status bar's 48 pixels."""
@@ -41,18 +44,18 @@ MESSAGE = words('YOU DID IT!')
 # Small letters are the numbers put there in play. First between the two places, for each one on the way in, then when the game is over, and
 # last who made it, at power-on (all Nick's words)
 CROSSING = [('ENTERING THE', 'BOILERWORKS'), ('ARRIVING AT', 'THE GASWORKS')]
-GAMEOVER = ['YOU MADE IT', 'TO LEVEL bc', 'SCORE efghi', 'HIGH SCORE', 'pqrst', 'LEVEL mn']
+GAMEOVER = ['YOU MADE IT', 'TO LEVEL abc', 'SCORE efghi', 'HIGH SCORE', 'pqrst', 'LEVEL omn']
 CREDITS = [('COPYRIGHT', 0xAC, 2), ('2026', 0xAA, 4), ('NICK WILTON', 0x8A, 4), ('MIT LICENSE', 0x88, 14), ('INSPIRED BY', 0x68, 14), ('LODE RUNNER', 0x66, 4),
            ('PROGRAMMED', 0x36, 14), ('BY CLAUDE', 0x2A, 4)]
 SCREENS = [[(t, PLACES[place]['glow'][1], gap) for t, gap in zip(CROSSING[place], (51, 13))] for place in (0, 1)] + [list(zip(GAMEOVER, (0xAC, 0xAA, 0x8A, 0x68, 0x36, 0x2A), (13, 6, 6, 20, 6, 6)))] + [CREDITS]
-CODES = '0123456789LX HI'            # as in the status bar's TEXT
+CODES = STATUS                       # as in the status bar's TEXT
 CODES += ''.join(sorted({ch for s in SCREENS for t, *_ in s for ch in t if not ch.islower()} - set(CODES)))
 def text_tables(f, tv):
     glyphs = [LETTERS[ch][::-1] for ch in CODES + ' ' * (len(CODES) % 2)]
     byte(f, 'Font', [glyphs[2 * g][r] << 5 | glyphs[2 * g + 1][r] << 1 for g in range(len(glyphs) // 2) for r in range(5)])       # two characters in one
     lines = [l for s in SCREENS for l in s]; first = [sum(len(s) for s in SCREENS[:i]) for i in range(len(SCREENS) + 1)]
     byte(f, 'TextFirst', first)
-    byte(f, 'Strings', [128 + ord(ch) - ord('a') if ch.islower() else CODES.index(ch) for t, *_ in lines for ch in (' ' * ((12 - len(t)) // 2) + t).ljust(12)])
+    byte(f, 'Strings', [128 + ord(ch) - ord('a') if ch.islower() else CODES.index(ch.replace('O', '0')) for t, *_ in lines for ch in (' ' * ((12 - len(t)) // 2) + t).ljust(12)])
     byte(f, 'LineGap', [gap for *_, gap in lines])
     odd = lambda i: len(lines[i][0]) % 2                       # half a character further right
     colours = sorted({c for _, c, _ in lines}); assert len(colours) <= 16; byte(f, 'LineCol', tv(colours))
@@ -146,9 +149,8 @@ if __name__ == '__main__':
     with open(os.path.join(OUT, 'bar.inc'), 'w') as f:              # bank 6
         byte(f, 'BarCol', tv([c for c in METAL[::-1] for _ in '12']))
     with open(os.path.join(OUT, 'glyphs.inc'), 'w') as f:
-        glyphs = [GLYPH[ch][::-1] for ch in '0123456789LX HI']
-        byte(f, 'Times5', [5 * i for i in range(15)])
-        byte(f, 'GlyphL', [v << 5 for g in glyphs for v in g]); byte(f, 'GlyphR', [v << 1 for g in glyphs for v in g])
+        glyphs = [GLYPH[ch][::-1] for ch in STATUS]
+        byte(f, 'GlyphL', [v << 5 for g in glyphs for v in g])
     with open(os.path.join(OUT, 'ending.inc'), 'w') as f:           # bank 5
         byte(f, 'Message', bar_bytes(MESSAGE))
     with open(os.path.join(OUT, 'text.inc'), 'w') as f:             # bank 5

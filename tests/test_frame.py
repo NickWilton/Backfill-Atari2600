@@ -45,6 +45,12 @@ def test_no_two_letters_look_the_same():
     looks = [tuple(g) for g in build_art.LETTERS.values()]; assert len(set(looks)) == len(looks) - 1, 'only the letter O and the number 0 do'
     assert all(build_art.LETTERS[ch] == g for ch, g in build_art.GLYPH.items()), 'one lettering everywhere'
 
+def test_no_letter_in_a_score_looks_like_a_digit():
+    """S1234 is a much better score than 51234. H and 4 are the closest, with one stroke that only the H has."""
+    apart = lambda a, b: sum(bin(x ^ y).count('1') for x, y in zip(build_art.GLYPH[a], build_art.GLYPH[b])); score = build_art.STATUS[:23]
+    assert not set(score) & set('BDGIO') and all(apart(a, b) >= (3 if a + b != '4H' else 2) for a in score[:10] for b in score[10:])
+    assert all(apart(a, b) >= 2 for i, a in enumerate(score) for b in score[:i])
+
 def test_loader_marks_where_guards_can_step_off_a_ladder():
     c = start(); raw = tiles_now(c, 255)
     for r in range(14):

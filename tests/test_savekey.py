@@ -1,9 +1,9 @@
 """The best score on a SaveKey in the right controller port: 24LC256 memory, 32 KB."""
 import random
 from screen import *
-from test_game import boot, game, frames, until, waiting, press, on_title, text
+from test_game import boot, game, frames, until, waiting, press, on_title, text, points
 from test_places import written
-from test_over import lines, says, play
+from test_over import lines, says, play, in_round
 
 EMPTY_KEY = b'\xFF' * 32768
 def on_key(key=EMPTY_KEY):
@@ -11,8 +11,8 @@ def on_key(key=EMPTY_KEY):
 def place_on(c): return c.symbols['KEYADDR']
 def best(c):
     """(score, level) of the best game"""
-    d = [c.cartram()[1024 + (c.symbols['BEST'] & 255) + i] for i in range(8)]; assert d[2] == 12 and max(d[:2] + d[3:]) < 10, d
-    return int(''.join(map(str, d[3:]))), d[0] * 10 + d[1]
+    d = [c.cartram()[1024 + (c.symbols['BEST'] & 255) + i] for i in range(8)]; assert max(d[:2] + d[4:]) < 10, d
+    level = d[0] * 10 + d[1]; letter = build_art.STATUS[d[2]]; return d[3] * 10000 + int(''.join(map(str, d[4:]))), level if letter == 'L' else f'{letter}{level:02d}'
 NONE = (0, 1)
 def to_title(c): until(c, lambda: on_title(c), 1200); frames(c, 30)
 def saved(level=9, score=4321):
@@ -25,6 +25,18 @@ def test_the_best_score_is_there_again_after_power_off():
     key = saved(9, 4321); c = on_key(key); assert best(c) == (4321, 9)
     play(c, 3, 50); assert lines(c) == says(3, 50, 9, 4321)
     to_title(c); assert c.key() == key, 'a worse game changed the key'
+
+def test_the_round_is_saved_too():
+    c = on_key(); in_round(c, 3, 9, 54320); to_title(c); c = on_key(c.key()); assert best(c) == (54320, 'P09')
+    play(c, 3, 50); assert lines(c) == says(3, 50, 'P09', 54320)
+
+def test_scores_with_a_letter_are_saved_too():
+    c = on_key(); best_ = 0
+    for score in (99975, 100000, 99950, 123475, 220025, 229999):
+        play(c, 12, score); to_title(c); best_ = max(best_, score); c = on_key(c.key()); assert best(c) == (best_, 12), score
+        seen_ = set()
+        for _ in range(300): frames(c); seen_.add(text(c))
+        assert seen_ == {'L01 00000 X3', f'L12 {points(best_)} HI'}, seen_
 
 def test_the_title_shows_it_at_power_on():
     c = on_key(saved(9, 4321)); seen_ = set()
@@ -46,7 +58,7 @@ def test_a_game_that_was_given_up_counts_too():
 def test_only_its_own_nine_bytes_change_and_only_once():
     old = bytes(random.Random(1).randrange(256) for _ in range(32768)); c = on_key(old); at = place_on(c)
     frames(c, 300); assert c.key() == old, 'nothing to save at power-on'
-    play(c, 9, 4321); new = c.key(); assert new[at:at + 8] == bytes([0, 9, 12, 0, 4, 3, 2, 1])
+    play(c, 9, 4321); new = c.key(); assert new[at:at + 8] == bytes([0, 9, build_art.STATUS.index('L'), 0, 4, 3, 2, 1])
     assert new[:at] == old[:at] and new[at + 9:] == old[at + 9:], 'it wrote somewhere else'
     assert at % 64 <= 55, 'a write must not cross into another page of 64 bytes'
     c.lib.bf_eeprom()[at] = 77; to_title(c); frames(c, 200); assert c.key()[at] == 77, 'it saved the same score again'
@@ -59,6 +71,16 @@ def test_nonsense_on_the_key_is_no_score():
     for i in range(9):                                                     # one digit or one bit wrong
         for bit in (1, 8, 128):
             bad = bytearray(good); bad[at + i] ^= bit; assert best(on_key(bad)) == NONE, (i, bit)
+
+def test_scores_from_before_do_not_count():
+    """Until 2026-12-31 there were other points for everything, and the characters had other numbers."""
+    for seed in (0x5A, 0xA5):
+        key = bytearray(saved(9, 4321)); at = place_on(boot()); key[at + 8] = (seed + sum(key[at:at + 8])) & 255; assert best(on_key(key)) == NONE
+
+def test_only_the_first_digit_can_be_a_letter():
+    at = place_on(boot()); good = saved(9, 4321)
+    for i, code, fine in ((3, 22, True), (3, 23, False), (3, 200, False), (4, 10, False), (5, 10, False), (7, 10, False), (7, 9, True)):
+        key = bytearray(good); key[at + 8] = (key[at + 8] + code - key[at + i]) & 255; key[at + i] = code; assert (best(on_key(key)) != NONE) == fine, (i, code)
 
 def test_without_a_key_nothing_is_different():
     c = boot(); play(c, 9, 4321); assert lines(c) == says(9, 4321, 9, 4321); to_title(c); assert best(c) == (4321, 9)
