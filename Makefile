@@ -5,7 +5,7 @@
 #             there every level is over at the first move
 # make solve  finds and records new solutions for every level (minutes); needed after changes to the game's rules or timing
 # make critic judges all levels in short; make critic LEVEL="3 4" these two with every check and pictures in build/critic
-# make print  draws the cartridge's labels and the manual for the printer, into print/
+# make print  draws the box, the cartridge's labels, the manual and the booklet on how the game works for the printer, into print/
 ROM := build/backfill.bin
 PALROM := build/backfill-pal60.bin
 all: $(ROM) $(PALROM)

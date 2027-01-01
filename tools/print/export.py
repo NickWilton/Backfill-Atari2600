@@ -1,4 +1,4 @@
-"""make print: writes the labels and the manual as files for the printer, into print/. Needs Google Chrome, qpdf, and the fonts of a Mac."""
+"""make print: writes the box, the labels, the manual and the booklet on how the game works as files for the printer, into print/. Needs Google Chrome, qpdf, and the fonts of a Mac."""
 import os, re, struct, subprocess, sys, zlib
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT, TMP = ROOT + '/print', ROOT + '/build/print'
 for d in (OUT, TMP): os.makedirs(d, exist_ok=True)
@@ -6,10 +6,20 @@ SHOT = '''import sys; sys.path[:0] = ['tests', 'tools/harness', 'tools']
 from core import png
 from test_game import game, frames
 n = int(sys.argv[1]); c = game(n); frames(c, 40); png(c.screen(), sys.argv[2])'''
-for s in [subprocess.Popen([sys.executable, '-c', SHOT, str(n), f'{TMP}/level{n:02d}.png'], cwd=ROOT, stdout=subprocess.DEVNULL) for n in (1,)]: assert s.wait() == 0
+# a level after so many frames of its recording. In level 20 all four Stokers have booked their rows by then: BOOKED in howto.py says which
+LATER = '''import sys; sys.path[:0] = ['tools/harness']
+import replay; from core import png
+level, left = int(sys.argv[1]), int(sys.argv[2]); c = replay.begin(level)
+for keys, n in replay.read(replay.keys_path(level)):
+    c.joy(keys); c.frame(min(n, left)); left -= min(n, left)
+    if not left: break
+print([(c.peek('guardLo', i), c.peek('guardHi', i)) for i in range(4)]); png(c.screen(), sys.argv[3])'''
+shots = [subprocess.Popen([sys.executable, '-c', *a], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True) for a in ((SHOT, '1', f'{TMP}/level01.png'), (LATER, '20', '300', f'{TMP}/level20.png'), (LATER, '32', '800', f'{TMP}/level32.png'))]
+said = [s.communicate()[0] for s in shots]; assert not any(s.returncode for s in shots)
 os.environ['SCREENS'] = TMP
 from label import main_label, end_label, svg
-import manual
+import box, howto, manual
+assert str([b[:2] for b in howto.BOOKED]) in said[1], 'the picture on page 8 of the booklet has changed: ' + said[1]
 def run(*a): subprocess.run(a, check=True)
 def dpi(path, d=600):
     b = open(path, 'rb').read(); n = round(d / .0254); c = b'pHYs' + struct.pack('>IIB', n, n, 1); b = re.sub(rb'\x00\x00\x00\x09pHYs.{13}', b'', b, flags=re.S)
@@ -30,8 +40,20 @@ for name, label, pw, ph in (('main', main_label(), 1800, 2175), ('end', end_labe
     open(t, 'w').write(f'<!doctype html><title>Backfill: {name} label</title><style>@page{{size:{pw}in {ph}in;margin:0}}*{{margin:0}}html{{-webkit-print-color-adjust:exact}}body{{height:{ph - .02}in;overflow:hidden}}svg{{display:block;width:{pw}in;height:{ph}in}}</style>'
                        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-250 -250 {w + 500} {h + 500}">{o}</svg>')
     jobs.append(subprocess.Popen([HERE + '/pdf.sh', t, f'{OUT}/backfill-label-{name}.pdf']))
-for name, bleed in (('backfill-manual', False), ('backfill-manual-print', True)):
-    t = f'{TMP}/{name}.html'; open(t, 'w').write(manual.html(bleed)); jobs.append(subprocess.Popen([HERE + '/pdf.sh', t, f'{OUT}/{name}.pdf']))
+BOOKS = ('backfill-manual', manual), ('backfill-how-it-works', howto)
+for name, book, bleed in [(n + '-print' * b, m, b) for n, m in BOOKS for b in (False, True)]:
+    t = f'{TMP}/{name}.html'; open(t, 'w').write(book.html(bleed)); jobs.append(subprocess.Popen([HERE + '/pdf.sh', t, f'{OUT}/{name}.pdf']))
+# the box: in the screen's colours for the picture of it, and in those of ink for the printer
+def sheet(name, o, pw):
+    ph = round(pw * box.SIZE[1] / box.SIZE[0]); open(f'{TMP}/{name}.svg', 'w').write(box.sheet(o).replace('<svg ', f'<svg width="{pw}" height="{ph}" ', 1))
+    return subprocess.Popen([HERE + '/shoot.sh', f'{TMP}/{name}.svg', f'{TMP}/{name}.png', str(pw), str(ph)])
+jobs += [sheet('box', box.art(), 4200), sheet('box-paper', box.paper(box.art()), 8400)]      # 8400 dots are 14 inches: 600 dpi
 for j in jobs: assert j.wait() == 0
 for n in ('main', 'end'): dpi(f'{OUT}/backfill-label-{n}.png')
-boxes(f'{OUT}/backfill-manual-print.pdf', 378, 522, 9); boxes(f'{OUT}/backfill-label-main.pdf', 216, 261, 9); boxes(f'{OUT}/backfill-label-end.pdf', 216, 58.5, 9)
+for name, _ in BOOKS: boxes(f'{OUT}/{name}-print.pdf', 378, 522, 9)
+boxes(f'{OUT}/backfill-label-main.pdf', 216, 261, 9); boxes(f'{OUT}/backfill-label-end.pdf', 216, 58.5, 9)
+quiet = lambda *a: subprocess.run(a, check=True, stdout=subprocess.DEVNULL)
+quiet('sips', '-s', 'format', 'tiff', '--matchTo', '/System/Library/ColorSync/Profiles/Generic CMYK Profile.icc', f'{TMP}/box-paper.png', '--out', f'{TMP}/box-paper.tif')
+box.picture_pdf(f'{TMP}/box-paper.tif', f'{OUT}/backfill-box.pdf'); os.remove(f'{TMP}/box-paper.tif'); box.die_pdf(f'{OUT}/backfill-box-die.pdf')
+open(f'{TMP}/folded.html', 'w').write(box.folded('box.png')); run(HERE + '/shoot.sh', f'{TMP}/folded.html', f'{TMP}/folded.png', '1600', '1040')
+quiet('sips', '-s', 'format', 'jpeg', '-s', 'formatOptions', '90', f'{TMP}/folded.png', '--out', f'{ROOT}/docs/images/box.jpg')

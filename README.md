@@ -4,7 +4,8 @@ https://github.com/user-attachments/assets/c7ec4d0a-a2a9-4222-a06e-163ca266df80
 
 <p align="center">
   <a href="https://github.com/NickWilton/Backfill-Atari2600/releases/latest"><b>Download the game</b></a> ·
-  <a href="print/backfill-manual.pdf"><b>Read the manual</b></a>
+  <a href="print/backfill-manual.pdf"><b>Read the manual</b></a> ·
+  <a href="print/backfill-how-it-works.pdf"><b>See how it works</b></a>
 </p>
 
 The old boilerworks has been closed for years, but its embers are still glowing. You are Jack, a salvager with a shovel and a sack. Grab every ember and climb out before the robots catch you. Nobody ever told them to stop working.
@@ -65,7 +66,11 @@ Download a file from the [latest release](https://github.com/NickWilton/Backfill
 
 **On a console:** use an SD card cartridge that supports the E7 format, and change the end of the file's name to `.e7`.
 
-**On a cartridge of your own:** the label art is in [`print`](print), ready for the printer. Anyone is welcome to have one made.
+**On a cartridge of your own:** the box, the labels and the manual are in [`print`](print), ready for the printer. Anyone is welcome to have one made.
+
+<p align="center"><img src="docs/images/box.jpg" width="640" alt="The front and the back of the Backfill box"></p>
+
+The box is the size of Atari's own: 5.5 × 7.5 × 15/16 inches. [`backfill-box.pdf`](print/backfill-box.pdf) is the picture, in CMYK at 600 dpi with a quarter of an inch of bleed. [`backfill-box-die.pdf`](print/backfill-box-die.pdf) shows where to cut (pink), fold (blue) and glue (grey).
 
 Set both difficulty switches to **B** first. The right one on A turns the music off.
 
@@ -102,7 +107,7 @@ To run the tests, or to use `make play`, you also need the [source of Stella 7.0
 | `make play LEVEL=6` | Start on level 6 |
 | `make test` | Run every test |
 | `make critic LEVEL=6` | Have level 6 judged: is it fair, and is it dangerous enough? |
-| `make print` | Draw the labels and the manual again (needs Google Chrome) |
+| `make print` | Draw the box, the labels, the manual and the booklet again (needs a Mac with Google Chrome and qpdf) |
 
 The tests play the real game in Stella's core. Every level has a recorded run that has to finish it, and every frame of that run has to be on time.
 
